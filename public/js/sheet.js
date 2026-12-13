@@ -2,6 +2,7 @@
 import { getBlob, getArrayBuffer, getFileResponse } from './sync.js';
 import { renderChart } from './chart.js';
 import { loadVexFlow, renderScore, measureCap, timeSigOf } from './score.js';
+import { buildTimeline, barAt } from './theory.js';
 
 let pdfjsReady = null;
 function loadPdfJs() {
@@ -19,34 +20,28 @@ function loadPdfJs() {
 const urls = new Set();
 export function releaseSheetUrls() { urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); }
 
-// Score playhead: highlight measure for an absolute beat (beat 0 = bar 1 downbeat, negative = pickup)
-function scoreController(box, score, layout, bpb) {
+// Score playhead: highlight the measure at timeline time t (0 = bar 1 downbeat; follows tempo/meter changes)
+function scoreController(box, score, layout, tl) {
   const hl = document.createElement('div'); hl.className = 'score-hl';
   const ph = document.createElement('div'); ph.className = 'score-ph'; hl.appendChild(ph);
   box.appendChild(hl);
-  const capBeats = (mi) => measureCap(score, mi) / (1920 / timeSigOf(score).unit);
-  const pickupBeats = score.pickupTicks ? capBeats(0) : 0;
   let last = -1, lastScroll = 0;
   return {
-    setBeat(beat) {
-      if (beat == null) { hl.style.display = 'none'; last = -1; return; }
-      let mi, frac;
-      if (pickupBeats) {
-        if (beat < 0) { mi = 0; frac = (beat + pickupBeats) / pickupBeats; }
-        else { mi = 1 + Math.floor(beat / bpb); frac = (beat % bpb) / bpb; }
-      } else { mi = Math.floor(beat / bpb); frac = (beat - mi * bpb) / bpb; }
+    setTime(t) {
+      if (t == null) { hl.style.display = 'none'; last = -1; return; }
+      const bar = barAt(tl, t);
+      const mi = score.pickupTicks ? bar.n : bar.n - 1;
+      const frac = (t - bar.t) / bar.dur;
       const m = layout.measures.find(x => x.m === mi);
       if (!m) { hl.style.display = 'none'; return; }
       const k = box.clientWidth / (layout.width || box.clientWidth);
       const sc = layout.scale * k;
       hl.style.display = 'block';
       hl.style.left = (m.x * sc) + 'px'; hl.style.top = (m.y * sc) + 'px'; hl.style.width = (m.w * sc) + 'px'; hl.style.height = (m.h * sc) + 'px';
-      const inner = ((m.sx - m.x) + (m.x + m.w - m.sx) * Math.max(0, Math.min(1, frac))) * sc;
-      ph.style.left = inner + 'px';
+      ph.style.left = (((m.sx - m.x) + (m.x + m.w - m.sx) * Math.max(0, Math.min(1, frac))) * sc) + 'px';
       if (mi !== last) {
         last = mi;
-        const now = performance.now();
-        const r = hl.getBoundingClientRect();
+        const now = performance.now(); const r = hl.getBoundingClientRect();
         if (now - lastScroll > 500 && (r.top < 120 || r.bottom > innerHeight - 160)) { hl.scrollIntoView({ block: 'center', behavior: 'smooth' }); lastScroll = now; }
       }
     },
@@ -58,7 +53,7 @@ export async function renderSheets(el, song, opts = {}) {
   el.innerHTML = '';
   const ctrls = [];
   const token = (el._tok = Symbol());
-  const bpb = timeSigOf({ timeSig: song.timeSig }).beats;
+  const tl = buildTimeline(song);
   if (song.chart && (song.chart.sections?.length)) {
     const d = document.createElement('div'); el.appendChild(d);
     ctrls.push(renderChart(d, song, { ...(opts.chart || {}), scroller: window }));
@@ -83,7 +78,7 @@ export async function renderSheets(el, song, opts = {}) {
         const layout = renderScore(VF, inner, score, { width: w, scale });
         layout.width = w;
         const svg = inner.querySelector('svg'); if (!svg.getAttribute('viewBox')) svg.setAttribute('viewBox', `0 0 ${w / scale} ${layout.height}`); svg.removeAttribute('width'); svg.removeAttribute('height'); svg.style.width = '100%'; svg.style.height = 'auto';
-        ctrls.push(scoreController(box, score, layout, bpb));
+        ctrls.push(scoreController(box, score, layout, tl));
       } else if (type === 'pdf') {
         const ab = await getArrayBuffer(sh.file);
         if (!ab) throw new Error('missing');

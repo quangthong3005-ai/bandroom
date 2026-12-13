@@ -124,7 +124,14 @@ h3 .sp { flex: 1; }
 .sl-wrap { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
 .items { display: grid; gap: 6px; }
 .it { display: grid; grid-template-columns: 22px 28px 1fr 70px 1fr 30px; gap: 8px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
-.it.brk { grid-template-columns: 22px 28px 1fr 30px; background: transparent; border-style: dashed; }
+.it.brk { grid-template-columns: 22px 28px 1fr 30px; background: repeating-linear-gradient(135deg, #FFF8E6 0 10px, #FFFDF6 10px 20px); border: 1px dashed #F0B429; }
+.brkf { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12px; color: #7A4B00; font-weight: 700; }
+.brkf > input { flex: 1 1 200px; }
+.brkf label { display: flex; gap: 4px; align-items: center; }
+.brkf label input[type=number] { width: 70px; }
+.brkf select { width: auto; padding: 4px 6px; }
+.brkf .ck input { width: auto; }
+.brkf .bdur { margin-left: auto; color: #9A5B00; }
 .it.dragging { opacity: .4; }
 .it.over { border-color: var(--hl); }
 .handle { cursor: grab; color: var(--mu); text-align: center; user-select: none; }
@@ -192,3 +199,10 @@ dialog pre { background: var(--bg); padding: 12px; border-radius: 8px; max-heigh
 .chip .ctl .bt:hover, .chip .ctl .bt:focus { border-color: var(--line); background: #fff; color: var(--tx); box-shadow: none; }
 .livebox { margin-top: 18px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); display: grid; gap: 6px; }
 .livebox input { font-size: 13px; }
+.tmrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 8px; font-size: 12px; color: var(--mu); font-weight: 600; }
+.tmrow label { display: flex; align-items: center; gap: 5px; }
+.tmrow select, .tmrow input { width: auto; padding: 4px 6px; font-size: 12px; }
+.tmrow input { width: 96px; }
+.tmlbl { background: var(--s3); color: var(--tx); padding: 2px 8px; border-radius: 6px; font-weight: 800; }
+.tmchg { color: #B42318; background: #FEF3F2; border: 1px solid #FDA29B; border-radius: 6px; padding: 2px 8px; font-weight: 800; }
+.sec.tm { border-color: #FDA29B; }

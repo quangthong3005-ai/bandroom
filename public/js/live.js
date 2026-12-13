@@ -17,14 +17,30 @@ const emit = (type, detail) => live.dispatchEvent(new CustomEvent(type, { detail
 export const liveAvailable = () => !/github\.io$/.test(location.hostname) && location.protocol !== 'file:'; // LAN server reachable on this origin
 export const isLocalHost = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 export const isActive = () => !!st.want;
-export function serverNow() { return performance.now() + st.offset; }
+// true once the clock offset to the Leader is estimated (or when running locally)
+export const clockReady = () => !st.want || st.role === 'leader' || st.samples.length >= 4;
+// Without Live Sync the clock is the AudioContext itself (exact for single-device setlist chaining)
+const localClock = () => !st.want;
+export function serverNow() { return localClock() ? getCtx().currentTime * 1000 : performance.now() + st.offset; }
 
 export function ctxTimeForServer(serverMs) {
+  if (localClock()) return serverMs / 1000;
   const ctx = getCtx();
   const localPerf = serverMs - st.offset - st.manualMs;
   let ts = null; try { ts = ctx.getOutputTimestamp && ctx.getOutputTimestamp(); } catch {}
   if (ts && ts.performanceTime > 0 && ts.contextTime > 0) return ts.contextTime + (localPerf - ts.performanceTime) / 1000;
   return ctx.currentTime + (localPerf - performance.now()) / 1000 - (ctx.outputLatency || ctx.baseLatency || 0);
+}
+
+// inverse of ctxTimeForServer: clock time (ms) at which AudioContext time ctxT is heard
+export function serverForCtx(ctxT) {
+  if (localClock()) return ctxT * 1000;
+  const ctx = getCtx();
+  let ts = null; try { ts = ctx.getOutputTimestamp && ctx.getOutputTimestamp(); } catch {}
+  let localPerf;
+  if (ts && ts.performanceTime > 0 && ts.contextTime > 0) localPerf = ts.performanceTime + (ctxT - ts.contextTime) * 1000;
+  else localPerf = performance.now() + (ctxT - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
+  return localPerf + st.offset + st.manualMs;
 }
 
 /* ---------------- room logic (runs in the Leader's browser for 'online' mode) ---------------- */

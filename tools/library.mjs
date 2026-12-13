@@ -39,7 +39,7 @@ function normChart(c) {
   return {
     pickup: Math.max(0, +c.pickup || 0),
     pickupChords: (c.pickupChords || []).filter(x => x && x.c).map(x => ({ c: String(x.c), beats: +x.beats || 1 })),
-    sections: (c.sections || []).map(sec => ({ name: sec.name || '', bars: +sec.bars || 0, chords: (sec.chords || []).filter(x => x && x.c).map(x => ({ c: String(x.c), beats: +x.beats || 1 })) })),
+    sections: (c.sections || []).map(sec => ({ name: sec.name || '', bars: +sec.bars || 0, ...(/^\d+\/\d+$/.test(sec.timeSig || '') ? { timeSig: sec.timeSig } : {}), ...(+sec.bpm > 0 ? { bpm: Math.round(+sec.bpm * 100) / 100 } : {}), chords: (sec.chords || []).filter(x => x && x.c).map(x => ({ c: String(x.c), beats: +x.beats || 1 })) })),
   };
 }
 
@@ -60,7 +60,7 @@ export function normalize(lib) {
   for (const s of lib.songs) s.duration = Math.round(Math.max(0, ...s.stems.map(x => x.duration), +s.durationManual || 0) * 100) / 100;
   lib.setlists = (lib.setlists || []).map(sl => ({
     id: sl.id, name: sl.name || 'Setlist', date: sl.date || '', time: sl.time || '', venue: sl.venue || '', notes: sl.notes || '',
-    items: (sl.items || []).map(it => it.type === 'break' ? { type: 'break', label: it.label || 'Nghỉ' } : { songId: it.songId, key: it.key || '', note: it.note || '' }),
+    items: (sl.items || []).map(it => it.type === 'break' ? { type: 'break', label: it.label ?? '', bars: Math.max(0, +it.bars || 0), ...(/^\d+\/\d+$/.test(it.timeSig || '') ? { timeSig: it.timeSig } : {}), ...(+it.bpm > 0 ? { bpm: +it.bpm } : {}), click: it.click !== false } : { songId: it.songId, key: it.key || '', note: it.note || '' }),
   }));
   return lib;
 }

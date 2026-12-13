@@ -1,4 +1,5 @@
 // BandRoom audio engine: sample-accurate multi-stem player + click + metronome (Web Audio API)
+import { buildTimeline, barAt, nextBeat } from './theory.js';
 
 let ctx = null;
 let unlocked = false;
@@ -67,6 +68,18 @@ export function parseTimeSig(ts) {
   return m ? { beats: +m[1], unit: +m[2] } : { beats: 4, unit: 4 };
 }
 
+/* ---------------- decoded-audio cache (preloading the next song of a setlist) ---------------- */
+const decodeCache = new Map(); // file -> Promise<AudioBuffer|null>
+export function decodeCached(file, getBuffer) {
+  if (decodeCache.has(file)) { const v = decodeCache.get(file); decodeCache.delete(file); decodeCache.set(file, v); return v; }
+  const pr = (async () => { const ab = await getBuffer(file); if (!ab) throw new Error('missing'); return await getCtx().decodeAudioData(ab); })();
+  pr.catch(() => decodeCache.delete(file));
+  decodeCache.set(file, pr);
+  while (decodeCache.size > 16) decodeCache.delete(decodeCache.keys().next().value);
+  return pr;
+}
+export function preloadStems(stems, getBuffer) { for (const st of stems || []) decodeCached(st.file, getBuffer).catch(() => {}); }
+
 /* ---------------- Stem player ---------------- */
 export class StemPlayer extends EventTarget {
   constructor() {
@@ -90,10 +103,35 @@ export class StemPlayer extends EventTarget {
     this.disposed = false;
   }
 
-  setSongInfo({ bpm, timeSig, offset }) {
-    this.bpm = +bpm || 0;
-    this.beats = parseTimeSig(timeSig).beats;
-    this.offset = +offset || 0;
+  // song: {bpm, timeSig, offset, chart} — click/count-in follow the song's tempo & meter map
+  setSongInfo(song) {
+    this.tl = buildTimeline(song);
+    this.bpm = this.tl.noTempo ? 0 : this.tl.first.bpm;
+    this.beats = this.tl.first.ts.beats;
+    this.offset = +song.offset || 0;
+  }
+
+  // next click at/after song position pos (respects clickRate ×2 / ÷2)
+  _nextClick(pos) {
+    const r = this.clickRate || 1; const t = pos - this.offset;
+    let b = nextBeat(this.tl, t);
+    if (r === 2) { const m = b.t - b.beatDur / 2; if (m >= t - 1e-6) return { p: m + this.offset, whole: false }; }
+    let g = 0;
+    while (r === 0.5 && b.beat % 2 === 1 && g++ < 16) b = nextBeat(this.tl, b.t + 1e-4);
+    return { p: b.t + this.offset, whole: true, accent: b.accent, beat: b.beat, beats: b.beats };
+  }
+
+  // Count-in plan: N bars ending at the downbeat of the bar that contains pos (or bar 1 if pos is before it)
+  _countIn(pos, n) {
+    let t = pos - this.offset;
+    const origin = 0;
+    let downT, bar;
+    if (t <= origin + 0.01) { downT = origin; bar = barAt(this.tl, 0); }
+    else { bar = barAt(this.tl, t); downT = bar.t; }
+    const bd = bar.beatDur, B = bar.full;
+    const clicks = [];
+    for (let k = 0; k < n * B; k++) clicks.push({ dt: -(n * B - k) * bd, beat: k % B, accent: k % B === 0, n: n * B - k });
+    return { downPos: this.offset + downT, lead: n * B * bd, clicks, snapPos: t > origin + 0.01 ? this.offset + downT : pos };
   }
 
   async load(defs, getBuffer, onProgress) {
@@ -101,9 +139,7 @@ export class StemPlayer extends EventTarget {
     const results = await Promise.all(defs.map(async (d) => {
       let buffer = null, error = null;
       try {
-        const ab = await getBuffer(d.file);
-        if (!ab) throw new Error('missing');
-        buffer = await this.ctx.decodeAudioData(ab);
+        buffer = await decodeCached(d.file, getBuffer);
       } catch (e) { error = e; }
       done++; onProgress && onProgress(done / defs.length);
       return { d, buffer, error };
@@ -213,16 +249,14 @@ export class StemPlayer extends EventTarget {
     pos = Math.max(0, pos);
     if (ctxStart < now) { pos += now - ctxStart; ctxStart = now; }
     if (pos >= this.duration - 0.01) { this.pos = 0; this.dispatchEvent(new Event('state')); return; }
-    const beat = this.bpm ? 60 / this.bpm : 0;
-    if (countInBars && beat) {
-      const ciDur = countInBars * this.beats * beat;
-      const downCtx = ctxStart + Math.max(0, this.offset - pos);
-      const n = countInBars * this.beats;
-      for (let k = 0; k < n; k++) {
-        const t = downCtx - ciDur + k * beat;
+    if (countInBars && this.bpm) {
+      const ci = this._countIn(pos, countInBars);
+      const downCtx = ctxStart + (ci.downPos - pos);
+      for (const k of ci.clicks) {
+        const t = downCtx + k.dt;
         if (t < now) continue;
-        if (!this.silentCountIn) scheduleClick(c, this.master, t, k % this.beats === 0, 0.9);
-        this.beatQueue.push({ t, beat: k % this.beats, countIn: true, n: n - k });
+        if (!this.silentCountIn) scheduleClick(c, this.master, t, k.accent, 0.9);
+        this.beatQueue.push({ t, beat: k.beat, countIn: true, n: k.n });
       }
     }
     this._launch(ctxStart, pos);
@@ -241,9 +275,12 @@ export class StemPlayer extends EventTarget {
   }
 
   setOutput(on) { this.master.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.02); }
+  // chained setlist: the outgoing song's tail fades out when the next one starts
+  fadeOutAt(ctxT, dur = 0.3) { const g = this.master.gain; const t = Math.max(this.ctx.currentTime, ctxT); try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + dur); } catch {} }
 
   _launch(startCtx, pos) {
     const c = this.ctx;
+    this.clickEndPos = null;
     this.rate = 1;
     this.sources = [];
     for (const s of this.stems) {
@@ -268,25 +305,19 @@ export class StemPlayer extends EventTarget {
     const c = this.ctx;
     if (c.state === 'suspended') c.resume();
     const now = c.currentTime + 0.08;
-    const beat = this.bpm ? 60 / this.bpm : 0;
     let startCtx = now;
     this.beatQueue = [];
-
-    if (countIn && beat) {
-      const barDur = beat * this.beats;
-      if (pos > this.offset) pos = this.offset + Math.floor((pos - this.offset) / barDur + 1e-6) * barDur;
-      const downPos = Math.max(pos, this.offset);
-      const ciDur = this.countInBars * barDur;
-      const lead = downPos - pos; // silence before the first downbeat
-      startCtx = now + Math.max(0, ciDur - lead);
-      const downCtx = startCtx + lead;
-      const n = this.countInBars * this.beats;
-      for (let k = 0; k < n; k++) {
-        const t = downCtx - ciDur + k * beat;
+    if (countIn && this.bpm) {
+      const ci = this._countIn(pos, this.countInBars);
+      pos = ci.snapPos;
+      const lead = ci.downPos - pos; // audio before the downbeat (pickup / intro silence)
+      const downCtx = now + Math.max(ci.lead, lead);
+      startCtx = downCtx - lead;
+      for (const k of ci.clicks) {
+        const t = downCtx + k.dt;
         if (t < now - 0.001) continue;
-        const acc = k % this.beats === 0;
-        if (!this.silentCountIn) scheduleClick(c, this.master, t, acc, 0.9);
-        this.beatQueue.push({ t, beat: k % this.beats, countIn: true, n: n - k });
+        if (!this.silentCountIn) scheduleClick(c, this.master, t, k.accent, 0.9);
+        this.beatQueue.push({ t, beat: k.beat, countIn: true, n: k.n });
       }
     }
     this._launch(startCtx, pos);
@@ -309,30 +340,25 @@ export class StemPlayer extends EventTarget {
       this.dispatchEvent(new Event('ended'));
       return;
     }
-    if (!this.bpm) return;
-    const rate = this.clickRate || 1;
-    const beat = 60 / this.bpm / rate;
+    if (!this.bpm || !this.tl) return;
     const horizon = c.currentTime + 0.15;
     let guard = 0;
     while (guard++ < 64) {
-      let idx = Math.ceil((this.schedPos - this.offset) / beat - 1e-6);
-      let bp = this.offset + idx * beat;
-      if (this.loop.on && bp >= this.loop.b) {
+      const ev = this._nextClick(this.schedPos);
+      if (this.loop.on && ev.p >= this.loop.b) {
         this.schedCtx += (this.loop.b - this.schedPos) / (this.rate || 1);
         this.schedPos = this.loop.a;
         if (this.schedCtx > horizon) break;
         continue;
       }
-      if (bp > this.duration) break;
-      const t = this.schedCtx + (bp - this.schedPos) / (this.rate || 1);
+      if (ev.p > this.duration || (this.clickEndPos != null && ev.p >= this.clickEndPos - 1e-6)) break;
+      const t = this.schedCtx + (ev.p - this.schedPos) / (this.rate || 1);
       if (t > horizon) break;
-      const sb = idx / rate; const whole = Math.abs(sb - Math.round(sb)) < 1e-6;
-      const inBar = ((Math.round(sb) % this.beats) + this.beats) % this.beats;
-      if (bp >= 0 && t >= c.currentTime - 0.01) {
-        if (this.clickOn) scheduleClick(c, this.clickBus, t, whole && inBar === 0, whole ? 1 : 0.7);
-        if (whole) this.beatQueue.push({ t, beat: inBar });
+      if (ev.p >= 0 && t >= c.currentTime - 0.01) {
+        if (this.clickOn) scheduleClick(c, this.clickBus, t, !!(ev.whole && ev.accent), ev.whole ? 1 : 0.7);
+        if (ev.whole) this.beatQueue.push({ t, beat: ev.beat, beats: ev.beats });
       }
-      this.schedPos = bp + 1e-4; this.schedCtx = t + 1e-4;
+      this.schedPos = ev.p + 1e-4; this.schedCtx = t + 1e-4;
     }
   }
 
@@ -388,6 +414,48 @@ export class Metronome {
     while (this.queue.length && this.queue[0].t <= now) out.push(this.queue.shift());
     return out;
   }
+}
+
+/* ---------------- Song metronome: follows a song's tempo/meter map ---------------- */
+export class GridMetronome {
+  constructor(song) { this.setSong(song); this.rate = 1; this.scale = 1; this.running = false; this.queue = []; this.vol = 0.9; this.silent = false; }
+  setSong(song) { this.tl = buildTimeline(song); }
+  // start so that timeline time `fromT` (0 = bar 1 downbeat) is heard at ctx time `atCtx` (default: now)
+  start(fromT = 0, atCtx = null) {
+    const c = unlockAudio();
+    this.out = this.out || (() => { const g = c.createGain(); g.connect(c.destination); return g; })();
+    this.out.gain.value = this.silent ? 0 : this.vol;
+    this.t0Ctx = atCtx ?? c.currentTime + 0.06; this.t0 = fromT;
+    this.schedT = fromT - 1e-4; this.running = true; this.queue = [];
+    clearInterval(this.timer); this.timer = setInterval(() => this._tick(), 25); this._tick();
+  }
+  stop() { this.running = false; clearInterval(this.timer); this.queue = []; }
+  setVol(v) { this.vol = v; if (this.out) this.out.gain.value = this.silent ? 0 : v; }
+  // current timeline time
+  now() { return this.t0 + (getCtx().currentTime - this.t0Ctx) * this.scale; }
+  setScale(k) { if (this.running) { const t = this.now(); this.t0 = t; this.t0Ctx = getCtx().currentTime; this.schedT = t; } this.scale = k; }
+  ctxOf(t) { return this.t0Ctx + (t - this.t0) / this.scale; }
+  _next(t) {
+    let b = nextBeat(this.tl, t);
+    if (this.rate === 2) { const m = b.t - b.beatDur / 2; if (m >= t - 1e-6) return { t: m, whole: false }; }
+    let g = 0; while (this.rate === 0.5 && b.beat % 2 === 1 && g++ < 16) b = nextBeat(this.tl, b.t + 1e-4);
+    return { t: b.t, whole: true, accent: b.accent, beat: b.beat, beats: b.beats, bpm: b.bpm, bar: b.bar };
+  }
+  _tick() {
+    const c = getCtx(); let guard = 0;
+    while (guard++ < 64) {
+      const ev = this._next(this.schedT);
+      if (this.endT != null && ev.t >= this.endT - 1e-6) break;
+      const at = this.ctxOf(ev.t);
+      if (at > c.currentTime + 0.12) break;
+      if (at >= c.currentTime - 0.01) {
+        scheduleClick(c, this.out, at, !!(ev.whole && ev.accent), ev.whole ? 1 : 0.7);
+        if (ev.whole) this.queue.push({ t: at, beat: ev.beat, beats: ev.beats, bpm: ev.bpm, bar: ev.bar });
+      }
+      this.schedT = ev.t + 1e-4;
+    }
+  }
+  popBeats() { const now = getCtx().currentTime; const out = []; while (this.queue.length && this.queue[0].t <= now) out.push(this.queue.shift()); return out; }
 }
 
 export class TapTempo {

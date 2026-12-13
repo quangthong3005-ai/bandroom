@@ -1,6 +1,6 @@
 import { StemPlayer, unlockAudio } from '/app/js/audio.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
-import { chartLayout, timing, parseTimeSig } from '/app/js/theory.js';
+import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
 const $ = (s, e = document) => e.querySelector(s);
 const $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -138,7 +138,7 @@ function chartToText(chart, bpb) {
   const lines = [];
   if (chart.pickup) lines.push(`[Lấy đà ${chart.pickup}] ` + (chart.pickupChords || []).map(c => c.c + (c.beats !== chart.pickup ? ':' + c.beats : '')).join(' '));
   for (const s of chart.sections || []) {
-    lines.push(`[${s.name || 'Đoạn'}${!s.chords?.length && s.bars ? ' ' + s.bars + ' ô' : ''}]`);
+    lines.push(`[${s.name || 'Đoạn'}${s.timeSig ? ' ' + s.timeSig : ''}${s.bpm ? ' ' + s.bpm + 'bpm' : ''}${!s.chords?.length && s.bars ? ' ' + s.bars + ' ô' : ''}]`);
     let row = [], acc = 0;
     for (const c of s.chords || []) { row.push(c.c + (c.beats !== bpb ? ':' + c.beats : '')); acc += c.beats; if (acc >= bpb * 4) { lines.push(row.join(' ')); row = []; acc = 0; } }
     if (row.length) lines.push(row.join(' '));
@@ -147,7 +147,7 @@ function chartToText(chart, bpb) {
 }
 function textToChart(text, bpb) {
   const chart = { pickup: 0, pickupChords: [], sections: [] };
-  let cur = null;
+  let cur = null; let beatsNow = bpb;
   for (const raw of text.split('\n')) {
     const line = raw.trim(); if (!line) continue;
     const h = /^\[(.+?)\]\s*(.*)$/.exec(line);
@@ -155,14 +155,18 @@ function textToChart(text, bpb) {
       const name = h[1].trim();
       const pk = /^(lấy đà|lay da|pickup)\s*(\d+(?:[.,]\d+)?)?/i.exec(name);
       if (pk) { chart.pickup = parseFloat((pk[2] || "1").replace(",", ".")) || 1; chart.pickupChords = parseChordTokens(h[2], chart.pickup); cur = null; continue; }
-      const nb = /^(.*?)\s+(\d+)\s*ô$/i.exec(name);
-      cur = { name: nb ? nb[1] : name, bars: nb ? +nb[2] : 0, chords: [] };
+      let nm = name; const ex = {};
+      nm = nm.replace(/\s+(\d+(?:[.,]\d+)?)\s*bpm\b/i, (_, v) => { ex.bpm = parseFloat(v.replace(',', '.')); return ''; });
+      nm = nm.replace(/\s+(\d{1,2}\/\d{1,2})\b/, (_, v) => { ex.timeSig = v; return ''; });
+      const nb = /^(.*?)\s+(\d+)\s*ô$/i.exec(nm);
+      cur = { name: (nb ? nb[1] : nm).trim(), bars: nb ? +nb[2] : 0, chords: [], ...ex };
+      if (ex.timeSig) beatsNow = parseTimeSig(ex.timeSig).beats;
       chart.sections.push(cur);
-      if (h[2]) cur.chords.push(...parseChordTokens(h[2], bpb));
+      if (h[2]) cur.chords.push(...parseChordTokens(h[2], beatsNow));
       continue;
     }
     if (!cur) { cur = { name: 'Đoạn', bars: 0, chords: [] }; chart.sections.push(cur); }
-    cur.chords.push(...parseChordTokens(line, bpb, cur.chords[cur.chords.length - 1]));
+    cur.chords.push(...parseChordTokens(line, beatsNow, cur.chords[cur.chords.length - 1]));
   }
   return chart;
 }
@@ -233,32 +237,38 @@ function songEditor(song) {
   const chart = () => (song.chart ||= { pickup: 0, pickupChords: [], sections: [] });
   let textMode = false;
   function renderPreview() {
-    preview = renderChart($('#chprev', main), song, { onBarClick: (bar, from) => { if (adminPlayer?.duration) adminPlayer.seek(Math.max(0, timing(song).toTime(from))); } });
+    preview = renderChart($('#chprev', main), song, { onBarClick: (bar, fromT) => { if (adminPlayer?.duration) adminPlayer.seek(Math.max(0, (+song.offset || 0) + fromT)); } });
   }
   function renderChartEditor() {
     const el = $('#cheditor', main); const c = chart(); const bpb = bpbOf();
     if (textMode) {
       el.innerHTML = `<textarea class="ch-text" rows="16">${esc(chartToText(c, bpb))}</textarea>
-        <div class="help">Mỗi đoạn mở đầu bằng <b>[Tên]</b>. Hợp âm cách nhau bằng dấu cách; mặc định mỗi hợp âm = 1 ô (${bpb} phách). Ghi <b>Am:2</b> = 2 phách, <b>Am:0.5</b> = nửa phách (chia tới 0.25), <b>%</b> = lặp hợp âm trước 1 ô. <b>[Lấy đà 1] G</b> = ô lấy đà 1 phách. <b>[Solo 8 ô]</b> = đoạn 8 ô không ghi hợp âm.</div>
+        <div class="help">Mỗi đoạn mở đầu bằng <b>[Tên]</b>. Hợp âm cách nhau bằng dấu cách; mặc định mỗi hợp âm = 1 ô (${bpb} phách). Ghi <b>Am:2</b> = 2 phách, <b>Am:0.5</b> = nửa phách (chia tới 0.25), <b>%</b> = lặp hợp âm trước 1 ô. <b>[Lấy đà 1] G</b> = ô lấy đà 1 phách. <b>[Solo 8 ô]</b> = đoạn 8 ô không ghi hợp âm. Marker: <b>[Verse 6/8 150bpm]</b> = từ đoạn này đổi sang 6/8, 150 BPM.</div>
         <div class="row-actions"><button class="btn small primary" id="chapply">Áp dụng</button><button class="btn small" id="chcancel">Huỷ</button></div>`;
       $('#chapply', el).onclick = () => { song.chart = textToChart($('textarea', el).value, bpb); textMode = false; renderChartEditor(); save(); };
       $('#chcancel', el).onclick = () => { textMode = false; renderChartEditor(); };
       renderPreview(); return;
     }
-    const L = chartLayout(c, song.timeSig); const T = timing(song);
-    const chipHtml = (ch, si, ci, cum) => `<div class="chip" style="--b:${Math.min(ch.beats, bpb * 2)}" data-si="${si}" data-ci="${ci}">
+    const TL = buildTimeline(song); const off = +song.offset || 0;
+    const chipHtml = (ch, si, ci, cum, bpb) => `<div class="chip" style="--b:${Math.min(ch.beats, bpb * 2)}" data-si="${si}" data-ci="${ci}">
         <input value="${esc(ch.c)}" data-k="c" aria-label="Hợp âm">
         <div class="ctl"><button data-k="minus" title="Bớt phách">−</button><span><input class="bt" data-k="bt" type="number" step="0.25" min="0.25" value="${ch.beats}" aria-label="Số phách">ph</span><button data-k="plus" title="Thêm phách">+</button><button class="del" data-k="del" title="Xoá">✕</button></div></div>${(cum % bpb === 0) ? '<span class="barline"></span>' : ''}`;
-    const chipsOf = (arr, si) => { let cum = 0; return arr.map((ch, ci) => { cum += ch.beats; return chipHtml(ch, si, ci, cum); }).join(''); };
+    const chipsOf = (arr, si) => { const bpb = TL.sections[si]?.ts.beats || bpbOf(); let cum = 0; return arr.map((ch, ci) => { cum += ch.beats; return chipHtml(ch, si, ci, cum, bpb); }).join(''); };
+    const TS_OPTS = ['2/4', '3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '9/8', '12/8'];
     el.innerHTML = `
       <div class="ch-pick"><b>Ô lấy đà</b><select id="pk"><option value="0">Không có</option>${Array.from({ length: bpb * 4 - 1 }, (_, i) => (i + 1) / 4).map(v => `<option value="${v}" ${c.pickup === v ? 'selected' : ''}>${v} phách</option>`).join('')}</select>
         ${c.pickup ? `<input id="pkch" placeholder="Hợp âm trong ô lấy đà (tuỳ chọn)" value="${esc((c.pickupChords || []).map(x => x.c + (x.beats !== c.pickup ? ':' + x.beats : '')).join(' '))}">` : ''}</div>
       <div class="secs">${(c.sections || []).map((s, si) => {
-        const ls = L.sections[si];
-        return `<div class="sec" data-si="${si}">
+        const ls = TL.sections[si]; const prev = si ? TL.sections[si - 1] : null;
+        const inhTs = prev ? prev.timeSig : `${TL.first.ts.beats}/${TL.first.ts.unit}`, inhBpm = prev ? prev.bpm : (song.bpm || '');
+        return `<div class="sec ${s.timeSig || s.bpm ? 'tm' : ''}" data-si="${si}">
           <div class="sec-h"><input list="secnames" value="${esc(s.name)}" data-k="name" placeholder="Tên đoạn">
-            <span class="info">Ô <b>${ls.startBar}–${ls.endBar}</b> · ${ls.bars} ô${song.bpm ? ' · vào lúc ' + fmtT(Math.max(0, T.toTime(ls.start))) : ''}${ls.incomplete ? ` · <span class="warn">ô cuối thiếu ${bpb - ls.beats % bpb} phách</span>` : ''}</span>
+            <span class="info">Ô <b>${ls.startBar}–${ls.endBar}</b> · ${ls.bars} ô${!TL.noTempo ? ' · vào lúc ' + fmtT(Math.max(0, off + ls.t)) : ''}${ls.oddLast ? ` · <span class="warn">ô cuối ${ls.oddLast}/${ls.ts.unit} (ô lẻ)</span>` : ''}</span>
             <button class="icb" data-k="up" title="Lên">↑</button><button class="icb" data-k="down" title="Xuống">↓</button><button class="icb" data-k="dup" title="Nhân bản đoạn">⧉</button><button class="icb x" data-k="rm" title="Xoá đoạn">✕</button></div>
+          <div class="tmrow"><span class="tmlbl">Marker</span>
+            <label>Nhịp <select data-k="ts"><option value="">${si ? 'giữ ' + inhTs : 'theo bài (' + inhTs + ')'}</option>${TS_OPTS.map(t => `<option ${s.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+            <label>BPM <input type="number" min="20" max="400" step="0.01" data-k="sbpm" value="${s.bpm || ''}" placeholder="${si ? 'giữ ' + inhBpm : 'theo bài ' + inhBpm}"></label>
+            ${ls.tempoChange || ls.meterChange ? `<span class="tmchg">Đổi: ${ls.tempoChange ? ls.bpm + ' BPM' : ''}${ls.tempoChange && ls.meterChange ? ' · ' : ''}${ls.meterChange ? ls.timeSig : ''}</span>` : ''}</div>
           <div class="chips">${chipsOf(s.chords || [], si)}</div>
           <div class="add-chords"><input data-k="add" placeholder="Gõ hợp âm rồi Enter — VD: C G Am F  ·  Am:2 G:2  ·  %">
             ${(s.chords || []).length ? '' : `<input class="nb" type="number" min="0" data-k="bars" value="${s.bars || ''}" placeholder="Số ô" title="Đoạn không ghi hợp âm: số ô">`}</div>
@@ -266,7 +276,7 @@ function songEditor(song) {
       }).join('')}</div>
       <datalist id="secnames">${SECTION_NAMES.map(n => `<option value="${n}">`).join('')}</datalist>
       <div class="quick-secs"><span class="help" style="margin:0 6px 0 0">Thêm đoạn:</span>${SECTION_NAMES.slice(0, 8).map(n => `<button class="btn tiny" data-addsec="${n}">+ ${n}</button>`).join('')}</div>
-      <div class="help">Thêm hợp âm: mặc định <b>${bpb} phách = 1 ô</b> theo nhịp ${song.timeSig}; chỉnh bằng −/+ hoặc gõ số phách (bước 0.25, VD 0.5 = nửa phách). Vạch xanh đậm = vạch nhịp.</div>`;
+      <div class="help">Thêm hợp âm: mặc định <b>1 hợp âm = 1 ô</b> theo nhịp của đoạn; chỉnh bằng −/+ hoặc gõ số phách (bước 0.25). Vạch xanh đậm = vạch nhịp.<br><b>Marker</b>: đoạn nào đổi nhịp/tempo thì chọn ở dòng Marker của đoạn đó — áp dụng từ đoạn đó trở đi. BPM tính theo phách của nhịp (6/8, 7/8 → BPM của nốt móc đơn).</div>`;
     renderPreview();
   }
   const ce = $('#cheditor', main);
@@ -278,6 +288,8 @@ function songEditor(song) {
     const k = e.target.dataset.k;
     if (k === 'name') { s.name = e.target.value; renderPreview(); save(); }
     if (k === 'bars') { s.bars = +e.target.value || 0; renderChartEditor(); save(); }
+    if (k === 'ts') { if (e.target.value) s.timeSig = e.target.value; else delete s.timeSig; renderChartEditor(); save(); }
+    if (k === 'sbpm') { const v = +e.target.value; if (v > 0) s.bpm = v; else delete s.bpm; renderChartEditor(); save(); }
     if (k === 'bt') { const chip = e.target.closest('.chip'); const v = Math.round(parseFloat(String(e.target.value).replace(',', '.')) * 4) / 4; s.chords[+chip.dataset.ci].beats = v >= 0.25 ? v : 0.25; renderChartEditor(); save(); }
     if (k === 'c') { const chip = e.target.closest('.chip'); const ch = s.chords[+chip.dataset.ci]; if (e.target.value.trim()) ch.c = e.target.value.trim(); else s.chords.splice(+chip.dataset.ci, 1); renderChartEditor(); save(); }
   });
@@ -286,7 +298,7 @@ function songEditor(song) {
     if (e.target.dataset.k === 'add') {
       e.preventDefault();
       const sec = e.target.closest('.sec'); const s = chart().sections[+sec.dataset.si];
-      s.chords = s.chords || []; s.chords.push(...parseChordTokens(e.target.value, bpbOf(), s.chords[s.chords.length - 1]));
+      s.chords = s.chords || []; s.chords.push(...parseChordTokens(e.target.value, buildTimeline(song).sections[+sec.dataset.si]?.ts.beats || bpbOf(), s.chords[s.chords.length - 1]));
       e.target.value = ''; renderChartEditor(); save();
       $(`.sec[data-si="${sec.dataset.si}"] input[data-k="add"]`, ce)?.focus();
     } else if (e.target.dataset.k === 'c' || e.target.dataset.k === 'name' || e.target.id === 'pkch') e.target.blur();
@@ -452,9 +464,9 @@ function songEditor(song) {
         $('#mxplay', box).textContent = p.playing ? '❚❚' : '▶';
         $('#mxtime', box).textContent = `${fmtT(pos)} / ${fmtT(p.duration)}`;
         if (!seeking) $('#mxseek', box).value = pos;
-        const T = timing(song); const beat = song.bpm ? T.toBeat(pos) : null;
-        if (beat != null) { const bpb = parseTimeSig(song.timeSig).beats; $('#mxbar', box).textContent = beat < 0 ? 'Lấy đà' : `Ô ${Math.floor(beat / bpb) + 1} · phách ${Math.floor(beat % bpb) + 1}`; }
-        preview?.setBeat(p.playing || pos > 0 ? beat : null);
+        const tlx = buildTimeline(song); const t = pos - (+song.offset || 0);
+        if (!tlx.noTempo) { const b = barAt(tlx, t); $('#mxbar', box).textContent = b.pickup ? 'Lấy đà' : `Ô ${b.n} · phách ${Math.floor((t - b.t) / b.beatDur) + 1} · ${b.bpm} BPM ${b.full}/${b.unit}`; }
+        preview?.setTime(p.playing || pos > 0 ? t : null);
       };
       mixRaf = requestAnimationFrame(frame);
     };
@@ -497,32 +509,53 @@ function setlistEditor(sl) {
       </div>
       <div class="picker"><input id="pf" placeholder="Tìm bài để thêm…"><div id="plist" style="margin-top:8px"></div></div>
     </div>`;
-  main.addEventListener('input', (e) => {
+  const onSl = (e) => {
     const f = e.target.dataset.f;
     if (f) { sl[f] = e.target.value; if (f === 'name') $('h2', main).textContent = sl.name; save(); return; }
-    const it = e.target.closest('.it'); if (it && e.target.dataset.k) { sl.items[+it.dataset.i][e.target.dataset.k] = e.target.value; save(); }
-  });
+    const it = e.target.closest('.it'); if (it && e.target.dataset.k) {
+      const item = sl.items[+it.dataset.i]; const k = e.target.dataset.k;
+      if (k === 'click') item.click = e.target.checked;
+      else if (k === 'bars' || k === 'bpm') { const v = +e.target.value; if (v > 0) item[k] = v; else if (k === 'bpm') delete item.bpm; else item.bars = 0; }
+      else if (k === 'timeSig') { if (e.target.value) item.timeSig = e.target.value; else delete item.timeSig; }
+      else item[k] = e.target.value;
+      save();
+      if (e.type === 'change' && k !== 'label' && k !== 'note' && k !== 'key') renderItems();
+    }
+  };
+  main.addEventListener('input', onSl); main.addEventListener('change', onSl);
   $('#delsl').onclick = async () => { if (!confirm('Xoá setlist này?')) return; lib.setlists = lib.setlists.filter(x => x !== sl); await save(true); sel = null; renderList(); main.innerHTML = '<div class="placeholder">Đã xoá.</div>'; };
   $('#dup').onclick = async () => {
     const name = prompt('Tên setlist mới?', sl.name + ' (copy)'); if (!name) return;
     const { id } = await (await fetch('/api/new-id?kind=setlist&title=' + encodeURIComponent(name))).json();
     lib.setlists.push({ ...structuredClone(sl), id, name }); await save(true); open('setlist', id);
   };
-  $('#addbrk').onclick = () => { sl.items.push({ type: 'break', label: 'Nghỉ 15 phút' }); renderItems(); save(); };
+  $('#addbrk').onclick = () => { sl.items.push({ type: 'break', label: '', bars: 4, click: true }); renderItems(); save(); };
 
   let dragFrom = null;
   function renderItems() {
     let n = 0; let total = 0;
     $('#items').innerHTML = sl.items.map((it, i) => {
-      if (it.type === 'break') return `<div class="it brk" draggable="true" data-i="${i}"><span class="handle">⋮⋮</span><span class="n">—</span><input data-k="label" value="${esc(it.label)}"><button class="x" data-rm="${i}">×</button></div>`;
-      const s = lib.songs.find(x => x.id === it.songId); total += s?.duration || 0;
+      if (it.type === 'break') {
+        const nxIt = sl.items.slice(i + 1).find(x => x.type !== 'break'); const nx = nxIt && lib.songs.find(x => x.id === nxIt.songId);
+        const bs = breakSong(it, nx); const bdur = +it.bars > 0 ? buildTimeline(bs).end : 0; total += bdur;
+        return `<div class="it brk" draggable="true" data-i="${i}"><span class="handle">⋮⋮</span><span class="n">⏸</span>
+          <div class="brkf"><input data-k="label" value="${esc(it.label)}" placeholder="Tên đoạn nghỉ (VD: Chuyển bài, MC nói)">
+            <label>Số ô <input type="number" min="0" step="1" data-k="bars" value="${it.bars || 0}" title="0 = nghỉ tự do (không đếm, không chạy liền)"></label>
+            <label>Nhịp <select data-k="timeSig"><option value="">theo bài sau (${esc(bs.timeSig)})</option>${['2/4', '3/4', '4/4', '6/8', '7/8', '12/8'].map(t => `<option ${it.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+            <label>BPM <input type="number" min="20" max="400" data-k="bpm" value="${it.bpm || ''}" placeholder="${bs.bpm}"></label>
+            <label class="ck"><input type="checkbox" data-k="click" ${it.click !== false ? 'checked' : ''}> Click</label>
+            <span class="bdur">${+it.bars > 0 ? fmtT(bdur) : 'tự do'}</span></div>
+          <button class="x" data-rm="${i}">×</button></div>`;
+      }
+      const s = lib.songs.find(x => x.id === it.songId); const tlS = s ? buildTimeline(s) : null; total += s?.duration || (tlS && !tlS.noTempo ? tlS.end : 0);
+      const tm = s ? tempoMarkers(s) : [];
       return `<div class="it" draggable="true" data-i="${i}"><span class="handle">⋮⋮</span><span class="n">${++n}</span>
-        <b>${esc(s?.title || '(bài đã xoá)')}<small>${esc(s?.key || '?')} · ${s?.bpm || '?'} BPM · ${fmtT(s?.duration)}</small></b>
+        <b>${esc(s?.title || '(bài đã xoá)')}<small>${esc(s?.key || '?')} · ${tm.map((x, k) => (k ? `ô ${x.bar}: ` : '') + x.bpm + ' ' + x.timeSig).join(' → ') || '? BPM'} · ${fmtT(s?.duration || (tlS && !tlS.noTempo ? tlS.end : 0))}</small></b>
         <input data-k="key" value="${esc(it.key)}" placeholder="${esc(s?.key || 'Tone')}" title="Đổi tone cho buổi này">
         <input data-k="note" value="${esc(it.note)}" placeholder="Ghi chú (VD: nối liền bài sau)">
         <button class="x" data-rm="${i}">×</button></div>`;
     }).join('') || '<div class="placeholder">Bấm bài bên phải để thêm vào setlist</div>';
-    $('#total').innerHTML = `<b>${n}</b> bài · tổng nhạc <b>${fmtT(total)}</b>`;
+    $('#total').innerHTML = `<b>${n}</b> bài · tổng thời lượng (gồm đoạn nghỉ có đếm ô) <b>${fmtT(total)}</b>`;
     $$('#items .it').forEach(el => {
       el.addEventListener('dragstart', () => { dragFrom = +el.dataset.i; el.classList.add('dragging'); });
       el.addEventListener('dragend', () => el.classList.remove('dragging'));

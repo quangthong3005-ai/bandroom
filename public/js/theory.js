@@ -78,11 +78,103 @@ export function timing(song) {
   };
 }
 
-// Markers (for jump/loop) derived from chart sections; fallback to legacy song.markers
+/* ---------- Tempo / meter timeline ----------
+ Sections may change meter and tempo: section.timeSig ('7/8') and section.bpm (per beat of that meter's unit).
+ Changes carry forward to later sections. Time t is in seconds, 0 = downbeat of bar 1 (audio time = song.offset + t).
+ A section whose chords don't fill the last bar ends with a shorter (odd) bar.
+*/
+export function buildTimeline(song) {
+  const chart = song.chart || {};
+  const base = parseTimeSig(song.timeSig);
+  const baseBpm = +song.bpm || 0;
+  const secs = chart.sections || [];
+  // meter/tempo in force at bar 1 (section 0 may override)
+  let ts = secs[0]?.timeSig ? parseTimeSig(secs[0].timeSig) : base;
+  let bpm = +secs[0]?.bpm || baseBpm || 60;
+  const out = { bars: [], sections: [], chords: [], pickup: null, end: 0, noTempo: !baseBpm && !secs.some(x => +x.bpm), first: { ts: { ...ts }, bpm } };
+  const pk = Math.max(0, +chart.pickup || 0);
+  if (pk) {
+    const bd = 60 / bpm;
+    out.pickup = { n: 0, t: -pk * bd, dur: pk * bd, beats: pk, full: ts.beats, unit: ts.unit, bpm, beatDur: bd, sec: -1, pickup: true };
+    let p = out.pickup.t;
+    for (const c of chart.pickupChords || []) { const bb = +c.beats || 1; out.chords.push({ c: c.c, t: p, dur: bb * bd, beats: bb, sec: -1 }); p += bb * bd; }
+  }
+  let t = 0, barNo = 1;
+  secs.forEach((sec, si) => {
+    const pts = ts, pbpm = bpm;
+    if (sec.timeSig) ts = parseTimeSig(sec.timeSig);
+    if (+sec.bpm) bpm = +sec.bpm;
+    const bd = 60 / bpm;
+    const cb = (sec.chords || []).reduce((n, c) => n + (+c.beats || 0), 0);
+    const len = cb > 0 ? cb : (+sec.bars || 0) * ts.beats;
+    const nBars = Math.ceil(len / ts.beats - 1e-9);
+    const rem = Math.round((len % ts.beats) * 1000) / 1000;
+    const S = { name: sec.name || '', si, t, startBar: barNo, bars: nBars, endBar: barNo + Math.max(1, nBars) - 1, beats: len, ts: { ...ts }, timeSig: `${ts.beats}/${ts.unit}`, bpm,
+      tempoChange: si > 0 && bpm !== pbpm, meterChange: si > 0 && (ts.beats !== pts.beats || ts.unit !== pts.unit), oddLast: rem > 0 ? rem : 0, dur: len * bd };
+    for (let k = 0; k < nBars; k++) {
+      const bb = k === nBars - 1 && rem > 0 ? rem : ts.beats;
+      out.bars.push({ n: barNo + k, t: t + k * ts.beats * bd, dur: bb * bd, beats: bb, full: ts.beats, unit: ts.unit, bpm, beatDur: bd, sec: si });
+    }
+    let p = t;
+    for (const c of sec.chords || []) { const bb = +c.beats || ts.beats; out.chords.push({ c: c.c, t: p, dur: bb * bd, beats: bb, sec: si }); p += bb * bd; }
+    out.sections.push(S);
+    t += len * bd; barNo += nBars;
+  });
+  out.end = t; out.totalBars = barNo - 1;
+  out.last = { ts: { ...ts }, bpm };
+  return out;
+}
+
+// Bar containing time t (extrapolates before the start and after the end with the first/last tempo & meter)
+export function barAt(tl, t) {
+  const bars = tl.bars;
+  if (tl.pickup && t >= tl.pickup.t - 1e-9 && t < 0) return tl.pickup;
+  if (bars.length && t >= 0 && t < tl.end) {
+    let lo = 0, hi = bars.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (bars[mid].t <= t + 1e-9) lo = mid; else hi = mid - 1; }
+    return bars[lo];
+  }
+  if (t >= tl.end && (bars.length || t >= 0)) {
+    const { ts, bpm } = bars.length ? tl.last : tl.first; const bd = 60 / bpm; const bdur = ts.beats * bd;
+    const k = Math.floor((t - tl.end) / bdur + 1e-9);
+    return { n: (tl.totalBars || 0) + 1 + k, t: tl.end + k * bdur, dur: bdur, beats: ts.beats, full: ts.beats, unit: ts.unit, bpm, beatDur: bd, sec: -2, virtual: true };
+  }
+  const origin = tl.pickup ? tl.pickup.t : 0;
+  const { ts, bpm } = tl.first; const bd = 60 / bpm; const bdur = ts.beats * bd;
+  const k = Math.floor((origin - t) / bdur - 1e-9) + 1;
+  return { n: -k, t: origin - k * bdur, dur: bdur, beats: ts.beats, full: ts.beats, unit: ts.unit, bpm, beatDur: bd, sec: -3, virtual: true };
+}
+
+// First beat at time >= t: { t, beat (index in full bar), accent, bar, beatDur, bpm, beats }
+export function nextBeat(tl, t) {
+  let b = barAt(tl, t);
+  let k = Math.ceil((t - b.t) / b.beatDur - 1e-6);
+  if (k < 0) k = 0;
+  if (k >= b.beats - 1e-6) { b = barAt(tl, b.t + b.dur + 1e-7); k = 0; }
+  const beat = b.pickup ? Math.round(b.full - b.beats) + k : k;
+  return { t: b.t + k * b.beatDur, beat, accent: beat === 0, bar: b.n, beatDur: b.beatDur, bpm: b.bpm, beats: b.full, unit: b.unit, barObj: b };
+}
+
+// Tempo / meter markers of a song: [{bar, bpm, timeSig}]
+export function tempoMarkers(song) {
+  const tl = buildTimeline(song);
+  const out = [{ bar: tl.pickup ? 0 : 1, bpm: tl.first.bpm, timeSig: `${tl.first.ts.beats}/${tl.first.ts.unit}` }];
+  for (const s of tl.sections) if (s.tempoChange || s.meterChange) out.push({ bar: s.startBar, bpm: s.bpm, timeSig: s.timeSig, name: s.name });
+  return out;
+}
+
+// Pseudo-song for a setlist break: N bars of click at its own (or the next song's) tempo & meter
+export function breakSong(item, nextSong) {
+  const bars = Math.max(0, +item.bars || 0);
+  return { id: '__break', title: item.label || 'Nghỉ', bpm: +item.bpm || +nextSong?.bpm || 100, timeSig: item.timeSig || nextSong?.timeSig || '4/4', offset: 0,
+    chart: { pickup: 0, sections: bars ? [{ name: item.label || 'Nghỉ', bars, chords: [] }] : [] } };
+}
+
+// Markers (for jump/loop) from chart sections (time-accurate with tempo changes); fallback to legacy song.markers
 export function songMarkers(song) {
-  if (song.chart?.sections?.length && song.bpm) {
-    const L = chartLayout(song.chart, song.timeSig); const T = timing(song);
-    return L.sections.map(s => ({ t: Math.max(0, T.toTime(s.start)), label: s.name, startBar: s.startBar, endBar: s.endBar }));
+  if (song.chart?.sections?.length && (song.bpm || song.chart.sections.some(s => +s.bpm))) {
+    const tl = buildTimeline(song); const off = +song.offset || 0;
+    return tl.sections.map(s => ({ t: Math.max(0, off + s.t), label: s.name, startBar: s.startBar, endBar: s.endBar }));
   }
   return (song.markers || []).slice().sort((a, b) => a.t - b.t);
 }

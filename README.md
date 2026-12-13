@@ -92,6 +92,22 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 - Mỗi lệnh Phát được hẹn trước khoảng 1,5 giây cộng thời gian đếm vào. Đồng hồ của mọi máy được đồng bộ theo máy Leader. Trong lúc phát, các máy tự chỉnh tốc độ cực nhỏ để không bị trôi.
 - **Mã buổi diễn** được Admin tự tạo (cột trái). Sau khi Publish, mã này nằm sẵn trong app của mọi người.
 
+
+**Marker nhịp/tempo trong bài (bài đổi nhịp, đổi tempo):**
+- Mỗi đoạn trong "Cấu trúc & hợp âm" có dòng **Marker**: chọn **Nhịp** (2/4 … 12/8) và/hoặc **BPM**. Thay đổi áp dụng từ đoạn đó trở đi.
+- Khi nhập nhanh bằng chữ: `[Chorus 6/8 150bpm]`.
+- BPM tính theo phách của nhịp. Ví dụ 6/8 và 7/8 thì BPM là của nốt móc đơn.
+- Click khi tập, đếm vào, metronome nhỏ, thanh chạy, chord chart và bản nhạc đều đi theo marker.
+- Đoạn nào hợp âm không đủ ô thì ô cuối thành **ô lẻ**, ví dụ một ô 2/4 chen giữa bài 4/4.
+
+**Setlist dài, có đoạn nghỉ, chạy liền:**
+- Trong Admin, **+ Thêm đoạn nghỉ** → nhập **số ô**, nhịp, BPM (mặc định theo bài sau), bật/tắt click. Để 0 ô nghĩa là nghỉ tự do, ví dụ MC nói.
+- App hiện marker tempo của từng bài (VD `100 4/4 → ô 5: 150 6/8`) và đoạn nghỉ (VD `NGHỈ · 4 ô · 120 BPM 3/4`). Tổng thời lượng đã cộng cả đoạn nghỉ.
+- Bật **Chạy liền setlist** (trong trang setlist hoặc nút "Chạy liền" trong bài), rồi bấm ▶ ở bài đầu:
+  - Hết ô cuối của bài, khung vàng **ĐOẠN NGHỈ** hiện ra với số ô đang đếm, chấm phách, thời gian còn lại và bài tiếp theo.
+  - Hết đoạn nghỉ, bài sau vào **đúng phách 1**, có backing track hoặc chỉ có click.
+- Khi Live Sync, Leader bật Chạy liền rồi ▶ là cả band chạy liền theo.
+
 **Dự phòng khi nơi diễn không có internet (mạng nội bộ):**
 - Mac và điện thoại bắt chung router của band. Trên trang Live của Mac chọn **Mở buổi diễn qua mạng nội bộ**. Thành viên quét QR, hoặc bấm **"Không có internet? Vào qua Wi-Fi của band"** nếu bạn đã đặt **địa chỉ Mac (IP cố định)** trong Admin.
 - Cách đặt IP cố định: trong trang quản lý router đặt *DHCP reservation* cho Mac, hoặc trên Mac vào Cài đặt → Wi-Fi → Chi tiết → TCP/IP → **Dùng DHCP với địa chỉ thủ công**.

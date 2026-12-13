@@ -1,5 +1,5 @@
-import { StemPlayer, Metronome, TapTempo, unlockAudio, parseTimeSig, getCtx } from './audio.js';
-import { songMarkers, timing, semitonesBetween } from './theory.js';
+import { StemPlayer, Metronome, GridMetronome, TapTempo, unlockAudio, parseTimeSig, getCtx, preloadStems } from './audio.js';
+import { songMarkers, timing, semitonesBetween, buildTimeline, tempoMarkers, breakSong, barAt } from './theory.js';
 import * as L from './live.js';
 import * as S from './sync.js';
 import { renderSheets, releaseSheetUrls } from './sheet.js';
@@ -50,6 +50,7 @@ let playerSongId = null;
 let cleanup = null;     // current view cleanup
 let wakeLock = null;
 const metro = new Metronome();
+let liveMm = null; // performance-mode click (follows the song's tempo map)
 const tapper = new TapTempo();
 
 function disposePlayer() { if (player) { player.dispose(); player = null; playerSongId = null; } }
@@ -95,7 +96,11 @@ function route() {
 
 /* ---------------- helpers ---------------- */
 const songItems = (sl) => (sl.items || []).filter(it => !it.type || it.type === 'song');
-const setlistDuration = (sl) => songItems(sl).reduce((n, it) => n + (S.songById(it.songId)?.duration || 0), 0);
+const songLen = (song) => { if (!song) return 0; const tl = buildTimeline(song); return song.duration || (tl.bars.length && !tl.noTempo ? tl.end + (tl.pickup ? -tl.pickup.t : 0) : 0); };
+const nextSongAfter = (sl, idx) => { const it = sl.items.slice(idx + 1).find(x => !x.type || x.type === 'song'); return it && S.songById(it.songId); };
+const breakLen = (sl, idx) => { const it = sl.items[idx]; return +it.bars > 0 ? buildTimeline(breakSong(it, nextSongAfter(sl, idx))).end : 0; };
+const setlistDuration = (sl) => (sl.items || []).reduce((n, it, idx) => n + (it.type === 'break' ? breakLen(sl, idx) : songLen(S.songById(it.songId))), 0);
+const tempoLine = (song) => { const tm = tempoMarkers(song); if (buildTimeline(song).noTempo) return ''; return tm.map((x, k) => `${k ? `<em>ô ${x.bar}</em> ` : ''}${x.bpm}<small>${x.timeSig}</small>`).join(' → '); };
 function syncButton() { return `<button class="icon-btn sync-btn ${S.isSyncing() ? 'spin' : ''}" data-act="sync" aria-label="Đồng bộ">${ICON.sync}</button>`; }
 function bindCommon(view) {
   view.addEventListener('click', (e) => {
@@ -144,13 +149,16 @@ function viewSetlist(view, id) {
   const d = parseDate(sl.date);
   let n = 0;
   const rows = (sl.items || []).map((it) => {
-    if (it.type === 'break') return `<div class="row brk"><span>${esc(it.label || 'Nghỉ')}</span></div>`;
+    if (it.type === 'break') {
+      const nx = nextSongAfter(sl, sl.items.indexOf(it)); const bs = breakSong(it, nx);
+      return `<div class="row brk2"><span class="bk-ic">⏸</span><div class="row-main"><b>NGHỈ${+it.bars > 0 ? ` · ${it.bars} ô` : ''}</b><small>${esc(it.label || '')}${+it.bars > 0 ? `${it.label ? ' · ' : ''}${bs.bpm} BPM ${bs.timeSig}${it.click === false ? ' · không click' : ' · có click'} · ${fmtT(breakLen(sl, sl.items.indexOf(it)))}` : ''}</small></div></div>`;
+    }
     const song = S.songById(it.songId); const idx = n++;
     if (!song) return `<div class="row missing"><span class="num">${idx + 1}</span><div class="row-main"><b>Bài đã bị xoá</b></div></div>`;
     return `<a class="row" href="#/song/${encodeURIComponent(song.id)}?sl=${encodeURIComponent(sl.id)}&i=${idx}">
       <span class="num">${idx + 1}</span>
-      <div class="row-main"><b>${esc(song.title)}</b><small>${esc([song.artist, it.note].filter(Boolean).join(' · '))}</small></div>
-      <div class="row-tags">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${song.bpm ? `<span class="tag">${song.bpm}</span>` : ''}${offlineDot(song)}</div></a>`;
+      <div class="row-main"><b>${esc(song.title)}</b><small>${esc([song.artist, it.note].filter(Boolean).join(' · '))}</small>${tempoLine(song) ? `<span class="tline">${tempoLine(song)}</span>` : ''}</div>
+      <div class="row-tags">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${offlineDot(song)}</div></a>`;
   }).join('');
   view.innerHTML = `
     <header class="bar"><button class="icon-btn" data-act="back" data-to="#/setlists">${ICON.back}</button>
@@ -161,10 +169,12 @@ function viewSetlist(view, id) {
         <div class="sl-stats"><span><b>${songItems(sl).length}</b> bài</span><span><b>${fmtLong(setlistDuration(sl))}</b> tổng</span></div>
         ${sl.notes ? `<p class="notes">${esc(sl.notes)}</p>` : ''}
         <a class="btn primary wide" href="#/live/${encodeURIComponent(sl.id)}/0">${ICON.stage} Chế độ diễn</a>
+        <label class="set-row chainrow"><div><b>Chạy liền setlist</b><small>Hết bài → đoạn nghỉ (đếm ô, có click) → bài sau tự vào đúng phách. Bấm ▶ ở bài đầu.</small></div><input type="checkbox" class="sw" id="chainsw" ${S.getPrefs().chain ? 'checked' : ''}></label>
       </div>
       <div class="rows">${rows || '<div class="empty">Setlist trống</div>'}</div>
     </div>`;
   bindCommon(view);
+  $('#chainsw', view)?.addEventListener('change', (e) => S.setPrefs({ chain: e.target.checked }));
 }
 
 /* ---------------- views: songs ---------------- */
@@ -199,7 +209,9 @@ function setlistNav(q) {
   const sl = S.setlistById(q.sl); if (!sl) return null;
   const items = songItems(sl); const i = +q.i || 0;
   const mk = (j) => items[j] && S.songById(items[j].songId) ? { href: `#/song/${encodeURIComponent(items[j].songId)}?sl=${encodeURIComponent(sl.id)}&i=${j}&tab=${q.tab || ''}`, song: S.songById(items[j].songId) } : null;
-  return { sl, i, count: items.length, item: items[i], prev: mk(i - 1), next: mk(i + 1) };
+  const idx = sl.items.indexOf(items[i]); const after = sl.items[idx + 1];
+  const brk = after?.type === 'break' ? after : null;
+  return { sl, i, count: items.length, item: items[i], prev: mk(i - 1), next: mk(i + 1), brk };
 }
 
 function viewSong(view, id, q) {
@@ -223,6 +235,8 @@ function viewSong(view, id, q) {
       ${key ? `<span class="chip key"><i>Tone</i>${esc(key)}</span>` : ''}
       ${song.bpm ? `<span class="chip"><i>BPM</i>${song.bpm}</span>` : ''}
       <span class="chip"><i>Nhịp</i>${ts.beats}/${ts.unit}</span>
+      ${(() => { const tm = tempoMarkers(song); return tm.length > 1 ? `<span class="chip tmk"><i>Đổi</i>${tm.slice(1).map(x => `ô ${x.bar}: ${x.bpm} · ${x.timeSig}`).join(' → ')}</span>` : ''; })()}
+      ${nav ? `<button class="chip chainbtn ${S.getPrefs().chain ? 'on' : ''}" data-act="chain"><i>Chạy liền</i>${S.getPrefs().chain ? 'Bật' : 'Tắt'}</button>` : ''}
       ${song.duration ? `<span class="chip"><i>Dài</i>${fmtT(song.duration)}</span>` : ''}
       ${nav?.item?.note ? `<span class="chip note">${esc(nav.item.note)}</span>` : ''}
     </div>
@@ -253,7 +267,7 @@ function viewSong(view, id, q) {
       </div>` : ''}
     ${nav ? `<nav class="songnav">
       ${nav.prev ? `<a href="${nav.prev.href}" class="sn prev">${ICON.prev}<span><small>Trước</small>${esc(nav.prev.song.title)}</span></a>` : '<span></span>'}
-      ${nav.next ? `<a href="${nav.next.href}" class="sn next"><span><small>Tiếp theo</small>${esc(nav.next.song.title)}</span>${ICON.next}</a>` : '<span></span>'}
+      ${nav.next ? `<a href="${nav.next.href}" class="sn next"><span><small>Tiếp theo${nav.brk ? ` · sau nghỉ ${+nav.brk.bars || 0} ô` : ''}</small>${esc(nav.next.song.title)}</span>${ICON.next}</a>` : '<span></span>'}
     </nav>` : ''}`;
   bindCommon(view);
 
@@ -262,46 +276,50 @@ function viewSong(view, id, q) {
   let zoom = +localStorage.getItem('br.zoom') || 100;
   const applyZoom = () => { sheetEl.style.width = zoom + '%'; };
   applyZoom();
-  const T = timing(song);
   const semis = nav?.item?.key && song.key ? semitonesBetween(song.key, nav.item.key) : 0;
-  const ctx = { ctrls: [], T, mm: new Metronome(), beat0: 0, song };
-  let startBeat = 0;
-  renderSheets(sheetEl, song, { chart: { semis, targetKey: key, onBarClick: (bar, fromBeat) => {
-    if (player && playerSongId === song.id && player.duration) { player.seek(Math.max(0, T.toTime(fromBeat))); if (!player.playing) toast('Đã tua tới ô ' + (bar || 'lấy đà')); return; }
-    startBeat = fromBeat;
+  const ctx = { ctrls: [], mm: new GridMetronome(song), song, off: +song.offset || 0 };
+  let startT = buildTimeline(song).pickup ? buildTimeline(song).pickup.t : 0;
+  renderSheets(sheetEl, song, { chart: { semis, targetKey: key, onBarClick: (bar, fromT) => {
+    if (player && playerSongId === song.id && player.duration) { player.seek(Math.max(0, ctx.off + fromT)); if (!player.playing) toast('Đã tua tới ô ' + (bar || 'lấy đà')); return; }
+    startT = fromT;
     if (ctx.mm.running) mmStart(); else toast('Metronome sẽ chạy từ ô ' + (bar || 'lấy đà'));
   } } }).then(c => { ctx.ctrls = c; });
-  // mini metronome on the sheet page
-  const mm = ctx.mm; mm.bpm = song.bpm || 120; mm.beats = ts.beats; mm.sub = 1;
+  // mini metronome on the sheet page — follows the song's tempo & meter map
+  const mm = ctx.mm; const baseBpm = song.bpm || mm.tl.first.bpm || 120;
   const rateKey = 'br.rate.' + song.id;
   mm.rate = +localStorage.getItem(rateKey) || 1;
+  ctx.curBpm = baseBpm;
   const showRate = () => {
     const r = mm.rate; const lbl = $('#mmrate', view); if (!lbl) return;
-    lbl.textContent = r === 1 ? 'BPM' : `click ${Math.round(mm.bpm * r)}`;
+    const shown = Math.round(ctx.curBpm * mm.scale);
+    $('#mmbpm', view).textContent = shown;
+    lbl.textContent = r === 1 ? (mm.scale !== 1 ? Math.round(mm.scale * 100) + '%' : 'BPM') : `click ${Math.round(shown * r)}`;
     $$('#mmet .rate', view).forEach(b => b.classList.toggle('on', +b.dataset.mm.slice(1) === r));
-    $('#mmet', view)?.classList.toggle('rated', r !== 1);
+    $('#mmet', view)?.classList.toggle('rated', r !== 1 || mm.scale !== 1);
   };
+  ctx.showRate = showRate;
   const setRate = (r, toggle = true) => {
     if (toggle && mm.rate === r) r = 1; // tap again to go back to ×1
-    if (mm.running) { ctx.beat0 += (getCtx().currentTime - mm.t0) / (60 / mm.bpm); mm.stop(); mm.rate = r; mm.start(); }
-    else mm.rate = r;
+    if (mm.running) { const t = mm.now(); mm.stop(); mm.rate = r; mm.start(t); } else mm.rate = r;
     localStorage.setItem(rateKey, String(r));
     if (player && playerSongId === song.id) player.clickRate = r;
     showRate(); syncRateSel();
   };
   const syncRateSel = () => { const sel = $('.clickrate', view); if (sel) sel.value = String(mm.rate); };
   ctx.setRate = setRate;
-  function mmStart() { if (mm.running) mm.stop(); if (player?.playing) player.pause(); mm.start(); ctx.beat0 = startBeat; $('[data-mm="go"]', view).innerHTML = ICON.pause; $('[data-mm="go"]', view).classList.add('on'); }
-  function mmStop() { mm.stop(); const b = $('[data-mm="go"]', view); if (b) { b.innerHTML = ICON.play; b.classList.remove('on'); } $$('#mmet .dots i', view).forEach(d => d.classList.remove('on')); }
-  ctx.mmStop = mmStop;
+  function mmStart() { if (L.live.state.role === 'leader') { leaderToggle(song, nav); return; } if (mm.running) mm.stop(); if (player?.playing) player.pause(); mm.endT = null; mm.start(startT); $('[data-mm="go"]', view).innerHTML = ICON.pause; $('[data-mm="go"]', view).classList.add('on'); ctx.chainLocal?.({ pos: ctx.off + startT, at: L.serverForCtx(mm.t0Ctx) }); }
+  function mmStopUi() { const b = $('[data-mm="go"]', view); if (b) { b.innerHTML = ICON.play; b.classList.remove('on'); } $$('#mmet .dots i', view).forEach(d => d.classList.remove('on')); }
+  function mmStop() { if (L.live.state.role === 'leader' && L.isActive()) { L.command('stop', { songId: song.id }); return; } mm.stop(); chainClear(); const b = $('[data-mm="go"]', view); if (b) { b.innerHTML = ICON.play; b.classList.remove('on'); } $$('#mmet .dots i', view).forEach(d => d.classList.remove('on')); }
+  ctx.mmStop = mmStop; ctx.mmStopUi = mmStopUi;
   const mmTap = new TapTempo();
-  const setMmBpm = (v) => { v = Math.max(30, Math.min(300, Math.round(v))); if (mm.running) { ctx.beat0 += (getCtx().currentTime - mm.t0) / (60 / mm.bpm); mm.t0 = getCtx().currentTime; } mm.bpm = v; $('#mmbpm', view).textContent = v; showRate(); };
+  // +/- and Tap scale the whole tempo map (song with tempo changes keeps its proportions)
+  const setMmBpm = (v) => { v = Math.max(30, Math.min(300, Math.round(v))); mm.setScale(v / ctx.curBpm * 1); showRate(); };
   $('#mmet', view)?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-mm]'); if (!b) return; unlockAudio();
     const a = b.dataset.mm;
     if (a === 'open') $('#mmet', view).classList.toggle('open');
     if (a === 'go') mm.running ? mmStop() : mmStart();
-    if (a === '-' || a === '+') setMmBpm(mm.bpm + (a === '+' ? 1 : -1));
+    if (a === '-' || a === '+') setMmBpm(Math.round(ctx.curBpm * mm.scale) + (a === '+' ? 1 : -1));
     if (a === 'tap') { const v = mmTap.tap(); if (v) setMmBpm(v); }
     if (a === 'r2' || a === 'r0.5') setRate(+a.slice(1));
   });
@@ -318,8 +336,31 @@ function viewSong(view, id, q) {
     if (t === 'mix') ensurePlayer();
   };
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+  view.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act="chain"]'); if (!b) return;
+    const v = !S.getPrefs().chain; S.setPrefs({ chain: v });
+    b.classList.toggle('on', v); b.innerHTML = `<i>Chạy liền</i>${v ? 'Bật' : 'Tắt'}`;
+    toast(v ? 'Chạy liền: hết bài → đoạn nghỉ → bài sau tự vào' : 'Đã tắt chạy liền');
+    if (!v) chainClear();
+  });
+  if (!hasStems) view.addEventListener('click', (e) => { // Leader button on songs without backing track
+    if (e.target.closest('[data-act="toggle"]') && L.live.state.role === 'leader') { unlockAudio(); leaderToggle(song, nav); }
+  });
   setTab(tab);
-  songCtl = { songId: song.id, ensurePlayer: hasStems ? () => ensurePlayer() : async () => {}, nav };
+  songCtl = { songId: song.id, ensurePlayer: hasStems ? () => ensurePlayer() : async () => {}, nav, mm: ctx.mm,
+    // start the song's click so that audio position m.pos is heard at clock time m.at (count-in before it)
+    startMetronomeAt: (m) => {
+      const t = (m.pos || 0) - ctx.off; let fromT = t, at = L.ctxTimeForServer(m.at);
+      if (m.countIn && !ctx.mm.tl.noTempo) { const b = barAt(ctx.mm.tl, Math.max(0, t)); const d = m.countIn * b.full * b.beatDur; fromT -= d; at -= d; }
+      if (ctx.mm.running) ctx.mm.stop();
+      ctx.mm.silent = L.isActive() && L.live.state.role === 'leader';
+      ctx.mm.start(fromT, at);
+      const g = $('[data-mm="go"]', view); if (g) { g.innerHTML = ICON.pause; g.classList.add('on'); }
+    },
+    stopMetronome: () => { ctx.mm.stop(); ctx.mmStopUi?.(); },
+  };
+  // local "chạy liền": after a manual start, plan the rest of the setlist
+  ctx.chainLocal = (m) => { if (nav && S.getPrefs().chain && !L.isActive()) { chainClear(); planChain(song, { ...m, songId: song.id, sl: nav.sl.id, i: nav.i, chain: true }); } };
   if (liveOn) {
     const paint = () => renderLiveBar($('#livebar', view), song, nav);
     paint();
@@ -488,8 +529,10 @@ function viewSong(view, id, q) {
     unlockAudio();
     if (ctx.mm.running) ctx.mmStop();
     if (L.live.state.role === 'leader') { leaderToggle(song, nav); return; }
-    if (!player || playerSongId !== song.id) { a.classList.add('busy'); ensurePlayer().then(() => { a.classList.remove('busy'); player?.duration && player.play(); }); return; }
-    if (player.duration) player.toggle();
+    const startLocal = () => { player.play(); if (player.playing) ctx.chainLocal({ pos: player.startPos, at: L.serverForCtx(player.startCtx) }); };
+    if (!player || playerSongId !== song.id) { a.classList.add('busy'); ensurePlayer().then(() => { a.classList.remove('busy'); player?.duration && startLocal(); }); return; }
+    if (!player.duration) return;
+    if (player.playing) { player.pause(); chainClear(); } else startLocal();
   });
   const mbar = $('#mbar', view);
   mbar?.addEventListener('click', (e) => { if (!player?.duration || playerSongId !== song.id) return; const r = mbar.getBoundingClientRect(); player.seek((e.clientX - r.left) / r.width * player.duration); });
@@ -508,15 +551,20 @@ function startBeatLoop(view, sctx) {
     const p = player;
     // playhead on chart / score: from backing track, else from the mini metronome
     if (sctx) {
-      let beat = null;
+      let t = null;
       const mm = sctx.mm;
-      if (p && p.duration && sctx.song.bpm && (p.playing || p.pos > 0)) beat = sctx.T.toBeat(p.currentPos());
+      if (sctx.chainT != null) t = sctx.chainT();
+      else if (p && p.duration && !mm.tl.noTempo && (p.playing || p.pos > 0)) t = p.currentPos() - sctx.off;
       else if (mm.running) {
-        beat = sctx.beat0 + (getCtx().currentTime - mm.t0) / (60 / mm.bpm);
-        const dots = $$('#mmet .dots i', view);
-        for (const b of mm.popBeats()) { dots.forEach((d, i) => d.classList.toggle('on', i === b.beat)); flash(b); }
+        t = mm.now();
+        for (const b of mm.popBeats()) {
+          let dots = $$('#mmet .dots i', view);
+          if (dots.length !== b.beats) { $('#mmet .dots', view).innerHTML = Array.from({ length: b.beats }, (_, i) => `<i class="${i ? '' : 'a'}"></i>`).join(''); dots = $$('#mmet .dots i', view); }
+          dots.forEach((d, i) => d.classList.toggle('on', i === b.beat)); flash(b);
+          if (b.bpm !== sctx.curBpm) { sctx.curBpm = b.bpm; sctx.showRate?.(); }
+        }
       }
-      for (const c of sctx.ctrls) c.setBeat(beat);
+      for (const c of sctx.ctrls) c.setTime(t);
     }
     if (!p || !p.duration) return;
     const pos = p.currentPos();
@@ -537,7 +585,7 @@ function startBeatLoop(view, sctx) {
     drawWave(view, p, pos);
   };
   raf = requestAnimationFrame(frame);
-  return () => { cancelAnimationFrame(raf); document.body.classList.remove('is-playing'); if (player) player.pause(); if (sctx?.mm.running) sctx.mm.stop(); };
+  return () => { cancelAnimationFrame(raf); document.body.classList.remove('is-playing'); if (player) player.pause(); if (sctx?.mm.running && !sctx.mm.keepAlive) sctx.mm.stop(); };
 }
 
 function drawWave(view, p, pos) {
@@ -575,7 +623,7 @@ function viewLive(view, slId, i) {
       <header class="live-top">
         <a class="icon-btn" href="#/setlist/${encodeURIComponent(sl.id)}" aria-label="Thoát">${ICON.close}</a>
         <div class="live-title"><span class="live-n">${i + 1}/${items.length}</span><b>${esc(song.title)}</b></div>
-        <div class="live-meta">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${song.bpm ? `<button class="tag bpm ${metro.running ? 'on' : ''}" data-act="lclick">${song.bpm}<span class="beat-dot" id="ldot"></span></button>` : ''}</div>
+        <div class="live-meta">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${song.bpm ? `<button class="tag bpm ${liveMm?.running ? 'on' : ''}" data-act="lclick">${song.bpm}<span class="beat-dot" id="ldot"></span></button>` : ''}</div>
       </header>
       ${it.note ? `<div class="live-note">${esc(it.note)}</div>` : ''}
       <div class="live-sheet"><div class="sheet ${prefs.darkSheet ? 'dark' : ''}" id="lsheet"></div>
@@ -594,11 +642,11 @@ function viewLive(view, slId, i) {
     if (z) scroller.scrollBy({ top: (+z.dataset.scroll) * scroller.clientHeight * 0.8, behavior: 'smooth' });
     if (e.target.closest('[data-act="lclick"]')) {
       unlockAudio();
-      if (metro.running) metro.stop(); else { metro.bpm = song.bpm; metro.beats = parseTimeSig(song.timeSig).beats; metro.sub = 1; metro.start(); }
-      e.target.closest('[data-act="lclick"]').classList.toggle('on', metro.running);
+      if (liveMm?.running) liveMm.stop(); else { liveMm?.stop(); liveMm = new GridMetronome(song); liveMm.rate = +localStorage.getItem('br.rate.' + song.id) || 1; const tl = liveMm.tl; liveMm.start(tl.pickup ? tl.pickup.t : 0); }
+      e.target.closest('[data-act="lclick"]').classList.toggle('on', !!liveMm?.running);
     }
   });
-  if (metro.running && song.bpm) { metro.bpm = song.bpm; metro.beats = parseTimeSig(song.timeSig).beats; }
+  if (liveMm?.running) { liveMm.stop(); liveMm = new GridMetronome(song); liveMm.start(liveMm.tl.pickup ? liveMm.tl.pickup.t : 0); }
   // swipe between songs
   let sx = null, sy = null;
   scroller.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
@@ -613,9 +661,9 @@ function viewLive(view, slId, i) {
   };
   document.addEventListener('keydown', onKey);
   let raf = 0; const dot = $('#ldot', view);
-  const frame = () => { raf = requestAnimationFrame(frame); for (const b of metro.popBeats()) if (dot) { dot.classList.remove('flash', 'acc'); void dot.offsetWidth; dot.classList.add('flash'); if (b.beat === 0) dot.classList.add('acc'); } };
+  const frame = () => { raf = requestAnimationFrame(frame); for (const b of (liveMm?.popBeats() || [])) if (dot) { dot.classList.remove('flash', 'acc'); void dot.offsetWidth; dot.classList.add('flash'); if (b.beat === 0) dot.classList.add('acc'); } };
   raf = requestAnimationFrame(frame);
-  return () => { document.removeEventListener('keydown', onKey); cancelAnimationFrame(raf); if (!location.hash.startsWith('#/live/')) { metro.stop(); } };
+  return () => { document.removeEventListener('keydown', onKey); cancelAnimationFrame(raf); if (!location.hash.startsWith('#/live/')) { liveMm?.stop(); } };
 }
 
 /* ---------------- view: metronome ---------------- */
@@ -765,11 +813,13 @@ function applyLiveToPlayer(p) {
 function leaderToggle(song, nav) {
   const p = player && playerSongId === song.id ? player : null;
   if (p?.playing) { L.command('stop', { songId: song.id, pos: p.currentPos() }); return; }
-  const pos = p ? p.pos : 0;
+  if (!p && songCtl?.mm?.running) { L.command('stop', { songId: song.id }); return; }
+  const tl = buildTimeline(song);
+  const pos = p ? p.pos : (+song.offset || 0) + (tl.pickup ? tl.pickup.t : 0);
   const ci = S.getPrefs().countInBars || 0;
-  const ts = parseTimeSig(song.timeSig);
-  const ciDur = song.bpm ? ci * ts.beats * 60 / song.bpm : 0;
-  L.command('play', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos, countIn: ci, at: L.serverNow() + 1500 + ciDur * 1000 });
+  const b0 = barAt(tl, Math.max(0, pos - (+song.offset || 0)));
+  const ciDur = tl.noTempo ? 0 : ci * b0.full * b0.beatDur;
+  L.command('play', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos, countIn: ci, at: L.serverNow() + 1500 + ciDur * 1000, chain: !!(nav && S.getPrefs().chain) });
 }
 function leaderLoad(slId, i) {
   const sl = S.setlistById(slId); const it = sl && songItems(sl)[i]; if (!it) return;
@@ -801,18 +851,121 @@ function goSong(m) {
   if (document.body.dataset.view === 'song' && songCtl?.songId === m.songId) return;
   location.hash = `#/song/${encodeURIComponent(m.songId)}` + (m.sl != null ? `?sl=${encodeURIComponent(m.sl)}&i=${m.i}` : '');
 }
-L.live.addEventListener('cmd', async (e) => {
-  const m = e.detail;
-  if (!S.songById(m.songId)) { if (m.cmd !== 'stop') toast('Leader chọn bài chưa có trên máy — hãy đồng bộ'); return; }
-  if (m.cmd === 'load') { L.stopDrift(); if (player?.playing) player.pause(); goSong(m); }
+/* ---------------- Setlist chain: song → break (N bars) → next song, sample-accurate ----------------
+ Commands (same shape locally and over Live Sync):
+   play  {songId, sl, i, pos, at, countIn, chain}  — `at` = clock time (ms) when audio position `pos` is heard
+   break {sl, item, at}                              — break item starts at `at`
+   stop / load
+ Locally the clock is performance.now(); in Live Sync it is the Leader's clock (L.serverNow()). */
+const chain = { timers: [], keep: [], breakMm: null, raf: 0 };
+const chainOwner = () => !L.isActive() || L.live.state.role === 'leader';
+function chainClear() {
+  chain.timers.forEach(clearTimeout); chain.timers = [];
+  chain.breakMm?.stop(); chain.breakMm = null; hideBreak();
+  chain.keep.forEach(x => { try { x.dispose ? x.dispose() : x.stop(); } catch {} }); chain.keep = [];
+}
+function dispatch(m) {
+  if (L.isActive() && L.live.state.role === 'leader') L.command(m.cmd, m);
+  else handleCmd({ ...m, t: 'cmd' });
+}
+const later = (fn, ms) => chain.timers.push(setTimeout(fn, Math.max(0, ms)));
+function slIndex(slId, i) { // item index of the i-th song of a setlist
+  const sl = S.setlistById(slId); if (!sl) return null;
+  let n = -1; const idx = sl.items.findIndex(it => (!it.type || it.type === 'song') && ++n === i);
+  return idx < 0 ? null : { sl, idx };
+}
+function planChain(song, m) {
+  const loc = m.sl != null ? slIndex(m.sl, m.i) : null; if (!loc) return;
+  const tl = buildTimeline(song); const off = +song.offset || 0;
+  const endT = tl.bars.length ? tl.end : (song.duration || 0) - off;
+  if (!(endT > 0)) return;
+  const endAt = m.at + (off + endT - (m.pos || 0)) * 1000;
+  if (songCtl?.songId === song.id && songCtl.mm) songCtl.mm.endT = endT;
+  if (player && playerSongId === song.id) player.clickEndPos = off + endT; // no click past the song's last bar
+  const items = loc.sl.items; let k = loc.idx + 1;
+  const brk = items[k]?.type === 'break' ? items[k] : null;
+  const brkIdx = k; if (brk) k++;
+  let nextI = m.i; const nextIt = items.slice(k).find(it => !it.type || it.type === 'song');
+  if (nextIt) nextI = items.slice(0, items.indexOf(nextIt) + 1).filter(it => !it.type || it.type === 'song').length - 1;
+  const nextSong = nextIt && S.songById(nextIt.songId);
+  let down = endAt;
+  const sendAt = endAt - 3500 - L.serverNow();
+  if (brk && +brk.bars > 0) { down += buildTimeline(breakSong(brk, nextSong)).end * 1000; later(() => dispatch({ cmd: 'break', sl: m.sl, item: brkIdx, at: endAt }), sendAt); }
+  if (!nextSong) { later(() => { if (!song.stems?.length && songCtl?.songId === song.id) songCtl.stopMetronome?.(); if (!L.isActive()) toast('Hết setlist 🎉'); }, endAt - L.serverNow() + 300); return; }
+  const ntl = buildTimeline(nextSong);
+  if (!(brk && +brk.bars > 0) && ntl.pickup) down += -ntl.pickup.t * 1000; // pickup after the previous song ends
+  const at = down - (+nextSong.offset || 0) * 1000;
+  later(() => dispatch({ cmd: 'play', songId: nextSong.id, sl: m.sl, i: nextI, pos: 0, at, countIn: 0, chain: true }), sendAt + 50);
+}
+async function handleCmd(m) {
+  if (m.cmd === 'play' || m.cmd === 'break') { for (let k = 0; k < 40 && !L.clockReady(); k++) await new Promise(r => setTimeout(r, 75)); }
+  if (m.cmd === 'stop') { chainClear(); L.stopDrift(); if (player) { player.pause(); if (m.pos != null && playerSongId === m.songId) player.seek(m.pos); } songCtl?.stopMetronome?.(); return; }
+  if (m.cmd === 'break') { scheduleBreak(m); return; }
+  let song = S.songById(m.songId);
+  if (!song && m.songId) { // just joined: the library may still be syncing
+    for (let k = 0; k < 40 && !song; k++) { await new Promise(r => setTimeout(r, 150)); song = S.songById(m.songId); }
+  }
+  if (!song) { toast('Bài chưa có trên máy — hãy đồng bộ'); return; }
+  if (m.cmd === 'load') { chainClear(); L.stopDrift(); if (player?.playing) player.pause(); goSong(m); return; }
   if (m.cmd === 'play') {
-    goSong(m);
-    const ctl = await waitCtl(m.songId); if (!ctl) return;
+    if (song.stems?.length) preloadStems(song.stems, S.getArrayBuffer);
+    const lead = Math.max(1200, ((+song.offset || 0) - (m.pos || 0)) * 1000 + 900) + (m.countIn ? 0 : 0);
+    const wait = (m.at - L.serverNow()) - lead;
+    if (wait > 30) { later(() => startSongAt(m, song), wait); return; }
+    startSongAt(m, song);
+  }
+}
+async function startSongAt(m, song) {
+  // whatever still sounds from the previous song keeps playing until it ends by itself
+  if (player && playerSongId !== m.songId) { const old = player; player = null; playerSongId = null; chain.keep.push(old); old.fadeOutAt(L.ctxTimeForServer(m.at) - 0.05); setTimeout(() => { try { old.dispose(); } catch {} chain.keep = chain.keep.filter(x => x !== old); }, 9000); }
+  if (songCtl && songCtl.songId !== m.songId && songCtl.mm?.running) { const mm = songCtl.mm; mm.keepAlive = true; chain.keep.push(mm); setTimeout(() => mm.stop(), Math.max(0, m.at - L.serverNow()) + 500); }
+  goSong(m);
+  const ctl = await waitCtl(m.songId); if (!ctl) return;
+  if (song.stems?.length) {
     await ctl.ensurePlayer();
     if (player && playerSongId === m.songId && player.duration) { applyLiveToPlayer(player); L.startSynced(player, m); }
-  }
-  if (m.cmd === 'stop') { L.stopDrift(); if (player && playerSongId === m.songId) { player.pause(); if (m.pos != null) player.seek(m.pos); } }
-});
+  } else ctl.startMetronomeAt?.(m);
+  if (m.chain && chainOwner()) planChain(song, m);
+}
+L.live.addEventListener('cmd', (e) => handleCmd(e.detail));
+
+/* ---------- break overlay ---------- */
+function hideBreak() { cancelAnimationFrame(chain.raf); $('#breakov')?.remove(); }
+function scheduleBreak(m) {
+  const sl = S.setlistById(m.sl); const item = sl?.items[m.item]; if (!item) return;
+  const nextIt = sl.items.slice(m.item + 1).find(it => !it.type || it.type === 'song');
+  const next = nextIt && S.songById(nextIt.songId);
+  const bs = breakSong(item, next); const tl = buildTimeline(bs);
+  const mm = new GridMetronome(bs); mm.endT = tl.end;
+  mm.silent = item.click === false || (L.isActive() && L.live.state.role === 'leader'); // FOH gets no click
+  later(() => {
+    chain.breakMm?.stop(); chain.breakMm = mm;
+    mm.start(0, L.ctxTimeForServer(m.at));
+    showBreak(item, next, mm, tl);
+  }, m.at - L.serverNow() - 400);
+}
+function showBreak(item, next, mm, tl) {
+  hideBreak();
+  const nm = next ? tempoMarkers(next) : [];
+  const el = document.createElement('div'); el.id = 'breakov';
+  el.innerHTML = `<div class="bk-top"><span class="bk-tag">ĐOẠN NGHỈ</span><b>${esc(item.label || 'Nghỉ')}</b><button class="bk-min" aria-label="Thu nhỏ">▾</button></div>
+    <div class="bk-main"><div class="bk-bar"><span id="bkbar">–</span><small>/ ${tl.totalBars} ô</small></div><div class="bk-dots" id="bkdots"></div><div class="bk-left" id="bkleft"></div></div>
+    ${next ? `<div class="bk-next"><small>Tiếp theo</small><b>${esc(next.title)}</b><span>${nm.map(x => `${x.bpm} BPM ${x.timeSig}`).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3).join(' → ')}${next.key ? ' · Tone ' + esc(next.key) : ''}</span></div>` : ''}`;
+  document.body.appendChild(el);
+  el.querySelector('.bk-min').onclick = () => el.classList.toggle('mini');
+  const frame = () => {
+    chain.raf = requestAnimationFrame(frame);
+    const t = mm.now();
+    if (t >= tl.end - 0.02) { hideBreak(); return; }
+    if (t < 0) { $('#bkleft').textContent = 'Bắt đầu sau ' + Math.ceil(-t) + 's'; return; }
+    const b = barAt(tl, t);
+    $('#bkbar').textContent = b.n;
+    $('#bkleft').textContent = `còn ${Math.max(0, Math.ceil(tl.end - t))} giây · ${b.full}/${b.unit} · ${b.bpm} BPM`;
+    for (const x of mm.popBeats()) $('#bkdots').innerHTML = Array.from({ length: x.beats }, (_, i) => `<i class="${i === x.beat ? (i ? 'on' : 'on a') : ''}"></i>`).join('');
+  };
+  chain.raf = requestAnimationFrame(frame);
+}
+
 setInterval(() => {
   const st = L.live.state; if (!st.connected) return;
   L.sendStatus({ song: songCtl?.songId || null, ready: !!(player && player.duration && playerSongId === songCtl?.songId), err: L.live.track ? Math.round(L.live.track.err * 1000) : null, rtt: st.rtt != null ? Math.round(st.rtt) : null, sound: st.sound, lat: st.manualMs });
@@ -956,7 +1109,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const bootAt = Date.now(); let reloaded = false; const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloaded || !hadController) return; // first install: nothing to refresh
-    const busy = player?.playing || document.body.dataset.view === 'live' || metro.running;
+    const busy = player?.playing || document.body.dataset.view === 'live' || metro.running || liveMm?.running || chain.timers.length;
     if (Date.now() - bootAt < 8000 && !busy) { reloaded = true; location.reload(); return; }
     const b = $('#update'); b.classList.add('show'); b.onclick = () => { reloaded = true; location.reload(); };
   });
