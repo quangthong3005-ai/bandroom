@@ -94,15 +94,16 @@ function toast(msg, ms = 2600) {
 }
 
 /* ---------------- router ---------------- */
+let lastRouteHash = null;
 function route() {
   const hash = location.hash.slice(1) || '/setlists';
   const [pathPart, qs] = hash.split('?');
   const parts = pathPart.split('/').filter(Boolean);
   const q = Object.fromEntries(new URLSearchParams(qs || ''));
   if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
+  const same = location.hash === lastRouteHash; lastRouteHash = location.hash; const keepY = same ? window.scrollY : 0;
   const old = $('#view'); const view = old.cloneNode(false); old.replaceWith(view); // drop old listeners
-  view.classList.add('enter');
-  window.scrollTo(0, 0);
+  if (!same) view.classList.add('enter');
   const name = parts[0];
   if (name !== 'song' || decodeURIComponent(parts[1] || '') !== playerSongId) disposePlayer();
   if (name !== 'metronome' && name !== 'live' && metro.running) metro.stop();
@@ -120,6 +121,7 @@ function route() {
     case 'sync': cleanup = viewSync(view); break;
     default: cleanup = viewSetlists(view);
   }
+  window.scrollTo(0, keepY); if (keepY) requestAnimationFrame(() => window.scrollTo(0, keepY)); // re-render of the same page keeps its scroll position
 }
 
 /* ---------------- helpers ---------------- */
@@ -1103,6 +1105,7 @@ setInterval(() => {
 /* ---------- member in a live show: follow-only ----------
    Nothing on a member's phone may move playback away from the leader: no seeking by tapping bars,
    no start/stop/tempo, no navigating to another song. Personal things stay: zoom, dark sheet, notes, sound on/off, click subdivision. */
+let liveSig = '';
 const memberLocked = () => L.isActive() && L.live.state.role === 'member';
 const LOCK_SEL = '#sheet, [data-mm="go"], [data-mm="-"], [data-mm="+"], [data-mm="tap"], [data-act="toggle"], [data-act="start"], [data-act="rew"], [data-act="fwd"], [data-act="loop"], [data-mk], [data-act="chain"], .songnav a, [data-act="back"], .wave-wrap, .mini-bar, #tabbar a:not([href="#/sync"]), [data-load], .row[href]';
 let lockToastT = 0;
@@ -1118,6 +1121,8 @@ const lockGuard = (e) => {
 L.live.addEventListener('change', () => {
   document.body.classList.toggle('live-on', L.live.state.connected);
   document.body.classList.toggle('live-member', memberLocked());
+  const st = L.live.state; const sig = [st.connected, st.role, st.mode, st.error].join('|');
+  if (sig === liveSig) return; liveSig = sig;
   if (document.body.dataset.view === 'sync') route();
 });
 
@@ -1164,7 +1169,7 @@ function viewSync(view) {
         <div class="rows" id="lvsongs" style="margin-top:10px"></div>
         <p class="muted">Chạm vào bài để đưa cả band tới bài đó. Trong trang bài: ▶ trên thanh LEADER phát cho cả band (có đếm vào), ⏮ ⏭ chuyển bài.</p></div>
       ${canTracks() ? '<div class="card"><b>Âm thanh ra (máy leader)</b><div id="outpanel" style="margin-top:8px"></div></div>' : ''}
-      <div class="card"><b>Đang kết nối (${st.members.length})</b><div class="rows" style="margin-top:8px">${memberRows()}</div></div>`;
+      <div class="card"><b>Đang kết nối (<span id="lvcount">${st.members.length}</span>)</b><div class="rows" id="lvmem" style="margin-top:8px">${memberRows()}</div></div>`;
   } else {
     body = `
       <div class="card"><div class="set-row"><div><b>Đã vào buổi diễn</b><small>${st.mode === 'lan' ? 'mạng nội bộ' : 'online'} · ping ${st.rtt != null ? Math.round(st.rtt) : '–'} ms · độ chính xác ±${st.rtt != null ? Math.max(1, Math.round(st.rtt / 2)) : '–'} ms</small></div><button class="btn danger" data-sx="leave">Rời</button></div>
@@ -1173,7 +1178,7 @@ function viewSync(view) {
         <div class="set-row" style="display:block"><div><b>Bù trễ máy này: <span id="latv">${st.manualMs > 0 ? '+' : ''}${st.manualMs}</span> ms</b><small>Nghe máy mình <b>chậm</b> hơn band → kéo sang +, <b>nhanh</b> hơn → kéo sang −</small></div>
           <input type="range" id="lvlat" min="-120" max="120" step="1" value="${st.manualMs}" style="width:100%"></div>
         <p class="muted">App tự chuyển tới bài Leader chọn. Mix riêng (click ×2…) chỉnh trong tab "Tập với stems".</p></div>
-      <div class="card"><b>Đang kết nối (${st.members.length})</b><div class="rows" style="margin-top:8px">${memberRows()}</div></div>`;
+      <div class="card"><b>Đang kết nối (<span id="lvcount">${st.members.length}</span>)</b><div class="rows" id="lvmem" style="margin-top:8px">${memberRows()}</div></div>`;
   }
   view.innerHTML = `<header class="bar"><div class="bar-title"><h1>Live</h1><small>Cả band chạy chung một đồng hồ</small></div></header><div class="content settings">${body}</div>`;
 
@@ -1220,7 +1225,11 @@ function viewSync(view) {
     }).catch(() => {});
   }
   if ($('#outpanel', view)) renderOutputPanel($('#outpanel', view));
-  let t = null; const deb = () => { clearTimeout(t); t = setTimeout(() => { if (document.body.dataset.view === 'sync') route(); }, 400); };
+  let t = null; const deb = () => { clearTimeout(t); t = setTimeout(() => {
+    if (document.body.dataset.view !== 'sync') return;
+    const box = $('#lvmem', view); if (!box) return route();
+    box.innerHTML = memberRows(); const c = $('#lvcount', view); if (c) c.textContent = st.members.length;
+  }, 300); };
   L.live.addEventListener('presence', deb);
   return () => L.live.removeEventListener('presence', deb);
 }
