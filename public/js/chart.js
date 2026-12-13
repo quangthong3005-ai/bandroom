@@ -31,7 +31,7 @@ export const CHART_CSS = `
 .cc-pick{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr));border-left:2px solid var(--cc-ink)}
 .cc-bar.cur{background:var(--cc-hlbg)}
 .cc-seg.on{color:var(--cc-hl)}
-.cc-ph{position:absolute;top:0;bottom:0;width:3px;background:var(--cc-hl);border-radius:2px;pointer-events:none;box-shadow:0 0 0 2px rgba(31,111,235,.18)}
+.cc-ph{position:absolute;top:0;bottom:0;left:0;width:3px;will-change:transform;background:var(--cc-hl);border-radius:2px;pointer-events:none;box-shadow:0 0 0 2px rgba(31,111,235,.18)}
 .cc-empty{color:var(--cc-mu);padding:18px 4px}
 .cc.dark{--cc-ink:#E6EDF7;--cc-line:#2C3A52;--cc-mu:#8FA1BC;--cc-hl:#6EA8FF;--cc-hlbg:#16284A;--cc-bg:#0B1424}
 .cc.dark .cc-sec-h b{background:#E6EDF7;color:#0B1424}
@@ -98,15 +98,23 @@ export function renderChart(el, song, opts = {}) {
   const barEls = [...root.querySelectorAll('.cc-bar')];
   if (opts.onBarClick) root.addEventListener('click', (e) => { const b = e.target.closest('.cc-bar'); if (b) opts.onBarClick(+b.dataset.bar, +b.dataset.from); });
 
-  let curBar = null, curSeg = null, ph = null, lastScroll = 0;
+  let curBar = null, curSeg = null, ph = null, lastScroll = 0, barW = 0, segs = [];
+  // per bar: its chord segments with their time spans (no DOM queries per frame)
+  const segMap = new Map(barEls.map(b => [b, [...b.querySelectorAll('.cc-seg')].map(sg => { const ct = +sg.dataset.ct; const ch = tl.chords.find(c => Math.abs(c.t - ct) < 1e-6); return ch ? { sg, a: ch.t, b: ch.t + ch.dur } : null; }).filter(Boolean)]));
+  const spans = barEls.map(b => [+b.dataset.from, +b.dataset.to]);
+  let lastIdx = 0;
+  const findBar = (t) => { // bars are in time order: check the last one and its neighbour first
+    for (const i of [lastIdx, lastIdx + 1]) if (spans[i] && t >= spans[i][0] - 1e-6 && t < spans[i][1] - 1e-6) return (lastIdx = i), barEls[i];
+    const i = spans.findIndex(([a, z]) => t >= a - 1e-6 && t < z - 1e-6); if (i >= 0) lastIdx = i; return i >= 0 ? barEls[i] : null;
+  };
   function setTime(t) {
-    if (t == null || !isFinite(t)) { curBar?.classList.remove('cur'); curSeg?.classList.remove('on'); ph?.remove(); curBar = curSeg = ph = null; return; }
-    const bar = barEls.find(b => t >= +b.dataset.from - 1e-6 && t < +b.dataset.to - 1e-6);
+    if (t == null || !isFinite(t)) { if (curBar || ph) { curBar?.classList.remove('cur'); curSeg?.classList.remove('on'); ph?.remove(); curBar = curSeg = ph = null; } return; }
+    const bar = findBar(t);
     if (bar !== curBar) {
       curBar?.classList.remove('cur'); curBar = bar || null; curBar?.classList.add('cur');
       if (curBar) {
         if (!ph) { ph = document.createElement('div'); ph.className = 'cc-ph'; }
-        curBar.appendChild(ph);
+        curBar.appendChild(ph); barW = curBar.clientWidth; segs = segMap.get(curBar) || [];
         const now = performance.now(); const sc = opts.scroller;
         if (sc && now - lastScroll > 400) {
           const r = curBar.getBoundingClientRect(), sr = sc === window ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
@@ -117,33 +125,40 @@ export function renderChart(el, song, opts = {}) {
     }
     if (curBar && ph) {
       const f = +curBar.dataset.from, to = +curBar.dataset.to;
-      ph.style.left = `calc(${((t - f) / (to - f) * 100).toFixed(2)}% - 1px)`;
-      const seg = [...curBar.querySelectorAll('.cc-seg')].find(sg => { const ct = +sg.dataset.ct; const ch = tl.chords.find(c => Math.abs(c.t - ct) < 1e-6); return ch && t >= ch.t && t < ch.t + ch.dur; });
-      if (seg !== curSeg) { curSeg?.classList.remove('on'); curSeg = seg || null; curSeg?.classList.add('on'); }
+      ph.style.transform = `translate3d(${(((t - f) / (to - f)) * barW - 1).toFixed(1)}px,0,0)`; // compositor only — no layout per frame
+      let seg = null; for (const x of segs) if (t >= x.a && t < x.b) { seg = x.sg; break; }
+      if (seg !== curSeg) { curSeg?.classList.remove('on'); curSeg = seg; curSeg?.classList.add('on'); }
     }
   }
   // shrink chord text until it fits its segment (long chords / several chords in one bar on phones)
   const MIN = 13; // smallest readable chord size; below that, chords of a busy bar wrap onto a 2nd line
+  // batched: all writes, then all reads — one layout pass instead of one per chord
   const fit = () => {
-    for (const bar of root.querySelectorAll('.cc-bar')) bar.classList.remove('wrapped');
-    for (const sg of root.querySelectorAll('.cc-seg')) {
-      const tx = sg.querySelector('.tx'); if (!tx) continue;
-      sg.style.fontSize = ''; sg.classList.remove('stack', 'nat');
-      const cs = getComputedStyle(sg); let fs = parseFloat(cs.fontSize);
-      const avail = sg.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      if (avail <= 0) continue;
-      let g = 0;
-      while (tx.scrollWidth > avail + 0.5 && fs > MIN && g++ < 16) { fs -= 1; sg.style.fontSize = fs + 'px'; }
-      if (tx.scrollWidth <= avail + 0.5) continue;
-      if (tx.querySelector('.sl')) { sg.classList.add('stack'); if (tx.scrollWidth <= avail + 0.5) continue; sg.classList.remove('stack'); }
-      // still too wide: give this bar's chords their natural width and let them wrap
-      const bar = sg.closest('.cc-bar'); bar.classList.add('wrapped');
-      bar.querySelectorAll('.cc-seg').forEach(x => { x.classList.add('nat'); x.style.fontSize = MIN + 'px'; });
+    const all = [...root.querySelectorAll('.cc-seg')].map(sg => ({ sg, tx: sg.querySelector('.tx') })).filter(x => x.tx);
+    for (const bar of barEls) bar.classList.remove('wrapped');
+    for (const x of all) { x.sg.style.fontSize = ''; x.sg.classList.remove('stack', 'nat'); }
+    if (!all.length) return;
+    const cs0 = getComputedStyle(all[0].sg); const pad = parseFloat(cs0.paddingLeft) + parseFloat(cs0.paddingRight);
+    for (const x of all) { x.avail = x.sg.clientWidth - pad; x.w = x.tx.scrollWidth; }
+    const over = all.filter(x => x.avail > 0 && x.w > x.avail + 0.5);
+    if (!over.length) { if (ph && curBar) barW = curBar.clientWidth; return; }
+    for (const x of over) x.fs = parseFloat(getComputedStyle(x.sg).fontSize);
+    for (const x of over) x.sg.style.fontSize = Math.max(MIN, Math.floor(x.fs * x.avail / x.w)) + 'px'; // text width scales with font size
+    let still = over.filter(x => x.tx.scrollWidth > x.avail + 0.5);
+    const slash = still.filter(x => x.tx.querySelector('.sl')); slash.forEach(x => x.sg.classList.add('stack'));
+    still = still.filter(x => !slash.includes(x) || x.tx.scrollWidth > x.avail + 0.5);
+    for (const x of still) {
+      x.sg.classList.remove('stack');
+      const bar = x.sg.closest('.cc-bar'); if (bar.classList.contains('wrapped')) continue;
+      bar.classList.add('wrapped');
+      bar.querySelectorAll('.cc-seg').forEach(y => { y.classList.add('nat'); y.style.fontSize = MIN + 'px'; });
     }
+    if (ph && curBar) barW = curBar.clientWidth;
   };
-  requestAnimationFrame(fit);
-  if (window.ResizeObserver) { let w = 0, tm = 0; const ro = new ResizeObserver(() => { if (root.clientWidth === w) return; w = root.clientWidth; clearTimeout(tm); tm = setTimeout(fit, 80); }); ro.observe(root); }
-  if (document.fonts?.ready) document.fonts.ready.then(fit);
+  let fitT = 0; const schedFit = (ms = 0) => { clearTimeout(fitT); fitT = setTimeout(fit, ms); };
+  schedFit(0);
+  if (window.ResizeObserver) { let w = 0; const ro = new ResizeObserver(() => { const cw = root.clientWidth; if (cw === w) return; const first = !w; w = cw; if (!first) schedFit(80); }); ro.observe(root); }
+  if (document.fonts?.ready) document.fonts.ready.then(() => schedFit(0));
   return { setTime, setBeat: (b) => setTime(b == null ? null : b * 60 / tl.first.bpm), timeline: tl, fit };
 }
 

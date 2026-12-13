@@ -127,6 +127,10 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 - Kết nối online qua 4G thường lệch vài ms đến khoảng 20 ms, tuỳ mạng (ước tính). Một số nhà mạng chặn kết nối thẳng giữa các máy (NAT); khi đó máy đó không vào được, hãy dùng chế độ mạng nội bộ.
 - Đo thử chế độ mạng nội bộ trên máy ảo: các máy lệch nhau **1–5 ms**. Nên chạy thử cả band trước buổi diễn.
 
+**Dừng và chọn ô (Leader)**: bấm ■ để dừng, cả band dừng và hiện **SẴN SÀNG · vào từ ô X**, tức ô đang dừng. Leader chạm vào ô khác trên chord chart thì cả band (kể cả backing track) chuyển tới ô đó. Bấm ▶: có đếm vào ít nhất 1 ô (click ra cổng in-ear nếu đã bật định tuyến, không ra FOH), rồi backing và metronome của mọi máy cùng vào đúng ô đã chọn. Khi đang phát thì không chọn ô được, phải dừng trước.
+
+**Nối bài liền (không đoạn nghỉ)**: nếu khoảng nghỉ đã nằm sẵn trong phần đầu backing (click trước intro), không cần đặt đoạn nghỉ trong setlist. Bài sau được giải mã và hẹn giờ trước. Máy leader tính thời điểm bắt đầu bài sau theo đúng đồng hồ audio của bài trước, nên file bài sau vào **liền mẫu** với lúc hết chart bài trước: không hở, không chồng. Đuôi ngân của bài trước được giữ (không cắt). Trang sheet chuyển ngay lúc hết bài.
+
 **Máy thành viên khi đang Live chỉ để theo dõi**: không chạm vào ô nhịp để tua, không bật/tắt hay đổi tempo metronome, không chuyển bài hay chuyển tab được. Vẫn chỉnh được những thứ chỉ ảnh hưởng máy mình: phóng to, sheet nền tối, ghi chú, bật/tắt tiếng, kiểu click (×2 ×3 ÷2 ÷3). Muốn thoát thì vào tab Live → Rời.
 
 **Chia click**: ×2 (móc đơn), ×3 (chùm ba), ÷2, ÷3. Bài 6/8 và 12/8 tính BPM theo nốt móc đơn, nên ÷3 cho click theo nốt đen chấm (phách 1 · 4 · 7 · 10).

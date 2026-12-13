@@ -51,6 +51,7 @@ export function attachLive(server, { leaderPin = process.env.LEADER_PIN || '' } 
       const out = { ...msg, t: 'cmd', seq: ++seq, from: c.name, s: now() };
       if (msg.cmd === 'load') { room.load = out; room.transport = null; }
       if (msg.cmd === 'play' || msg.cmd === 'stop') room.transport = out;
+      if (msg.cmd === 'cue') { room.load = { ...out, cmd: 'load' }; room.transport = out; }
       broadcast(out);
     }
   }

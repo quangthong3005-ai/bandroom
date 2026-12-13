@@ -70,6 +70,7 @@ class Room {
     const out = { ...m, t: 'cmd', seq: ++this.seq, s: performance.now() };
     if (m.cmd === 'load') { this.state.load = out; this.state.transport = null; }
     if (m.cmd === 'play' || m.cmd === 'stop') this.state.transport = out;
+    if (m.cmd === 'cue') { this.state.load = { ...out, cmd: 'load' }; this.state.transport = out; }
     this.broadcast(out);
   }
 }

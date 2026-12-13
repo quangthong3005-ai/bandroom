@@ -68,6 +68,19 @@ let liveMm = null; // performance-mode click (follows the song's tempo map)
 const tapper = new TapTempo();
 
 function disposePlayer() { if (player) { player.dispose(); player = null; playerSongId = null; } }
+// Build a player for a song outside any view (so the next song of a setlist is decoded & scheduled before its page opens)
+function makePlayer(song, onProgress) {
+  const p = new StemPlayer(); const prefs = S.getPrefs(); const mix = S.getMix(song.id);
+  p.setSongInfo(song);
+  p.countInBars = prefs.countInBars;
+  p.clickOn = mix?.clickOn ?? false; p.clickVol = mix?.clickVol ?? prefs.clickVol;
+  p.clickRate = parseRate(localStorage.getItem('br.rate.' + song.id) || 1);
+  p._loading = p.load(audioDefs(song), getAudioBuf, onProgress).catch(e => console.error(e)).then(() => {
+    if (mix?.stems) for (const s of p.stems) { const m = mix.stems[s.name]; if (m) Object.assign(s, { vol: m.vol ?? 1, mute: !!m.mute, solo: !!m.solo }); }
+    p.applyGains(); applyLiveToPlayer(p);
+  });
+  return p;
+}
 async function keepAwake(on) {
   try {
     if (on && !wakeLock && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
@@ -88,6 +101,7 @@ function route() {
   const q = Object.fromEntries(new URLSearchParams(qs || ''));
   if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
   const old = $('#view'); const view = old.cloneNode(false); old.replaceWith(view); // drop old listeners
+  view.classList.add('enter');
   window.scrollTo(0, 0);
   const name = parts[0];
   if (name !== 'song' || decodeURIComponent(parts[1] || '') !== playerSongId) disposePlayer();
@@ -295,6 +309,11 @@ function viewSong(view, id, q) {
   const ctx = { ctrls: [], mm: new GridMetronome(song), song, off: +song.offset || 0 };
   let startT = buildTimeline(song).pickup ? buildTimeline(song).pickup.t : 0;
   renderSheets(sheetEl, song, { chart: { semis, targetKey: key, onBarClick: (bar, fromT) => {
+    if (L.isActive() && L.live.state.role === 'leader') { // leader: cue the whole band to this bar
+      if ((player?.playing && playerSongId === song.id) || ctx.mm.running) { toast('Dừng trước, rồi chọn ô để cả band vào từ ô đó'); return; }
+      L.command('cue', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos: ctx.off + fromT });
+      return;
+    }
     if (player && playerSongId === song.id && player.duration) { player.seek(Math.max(0, ctx.off + fromT)); if (!player.playing) toast('Đã tua tới ô ' + (bar || 'lấy đà')); return; }
     startT = fromT;
     if (ctx.mm.running) mmStart(); else toast('Metronome sẽ chạy từ ô ' + (bar || 'lấy đà'));
@@ -362,10 +381,15 @@ function viewSong(view, id, q) {
     if (e.target.closest('[data-act="toggle"]') && L.live.state.role === 'leader') { unlockAudio(); leaderToggle(song, nav); }
   });
   setTab(tab);
+  ctx.cueT = null; ctx.countTo = null;
   songCtl = { songId: song.id, ensurePlayer: hasStems ? () => ensurePlayer() : async () => {}, nav, mm: ctx.mm,
+    // ready position (bar start) chosen by the leader / where the band stopped
+    setCue: (pos) => { const tl = ctx.mm.tl; const t = pos - ctx.off; if (pos == null || pos <= 0.001 || tl.noTempo || t < (tl.pickup ? tl.pickup.t : 0) - 1e-3) { ctx.cueT = null; return; } ctx.cueT = t <= (tl.pickup ? tl.pickup.t : 0) + 1e-3 ? t : barAt(tl, t).t; },
+    cuePos: () => ctx.cueT == null ? null : ctx.cueT + ctx.off,
     // start the song's click so that audio position m.pos is heard at clock time m.at (count-in before it)
     startMetronomeAt: (m) => {
       const t = (m.pos || 0) - ctx.off; let fromT = t, at = L.ctxTimeForServer(m.at);
+      ctx.cueT = null; ctx.countTo = t > 0.01 ? t : null; // countdown targets the chosen bar
       if (m.countIn && !ctx.mm.tl.noTempo) { const b = barAt(ctx.mm.tl, Math.max(0, t)); const d = m.countIn * b.full * b.beatDur; fromT -= d; at -= d; }
       if (ctx.mm.running) ctx.mm.stop();
       ctx.mm.silent = L.isActive() && L.live.state.role === 'leader' && !routingOn(); // routed: click goes to the in-ear outputs only
@@ -400,24 +424,10 @@ function viewSong(view, id, q) {
   async function ensurePlayer() {
     if (player && playerSongId === song.id) { await player._loading; if (!built && player.duration) buildMixer(); return; }
     disposePlayer();
-    player = new StemPlayer(); playerSongId = song.id;
-    const p = player;
-    let done; p._loading = new Promise(r => { done = r; });
-    p.setSongInfo(song);
-    const mix = S.getMix(song.id);
-    p.countInBars = prefs.countInBars;
-    p.clickOn = mix?.clickOn ?? false; p.clickVol = mix?.clickVol ?? prefs.clickVol;
-    p.clickRate = parseRate(localStorage.getItem('br.rate.' + song.id) || 1);
-    try {
-      await p.load(audioDefs(song), getAudioBuf, (f) => { const i = $('#mixload .pbar i', view); if (i) i.style.width = Math.round(f * 100) + '%'; });
-    } catch (e) { console.error(e); }
-    done();
-    applyLiveToPlayer(p);
+    const p = player = makePlayer(song, (f) => { const i = $('#mixload .pbar i', view); if (i) i.style.width = Math.round(f * 100) + '%'; }); playerSongId = song.id;
+    await p._loading;
     if (p !== player) return;
     if (!p.duration) { $('#mix', view).innerHTML = `<div class="empty">${navigator.onLine ? 'Không nạp được backing track.' : 'Backing track chưa tải về máy. Hãy online và đồng bộ (bật "Tải backing track" trong Cài đặt).'}</div>`; return; }
-    if (mix?.stems) for (const s of p.stems) { const m = mix.stems[s.name]; if (m) Object.assign(s, { vol: m.vol ?? 1, mute: !!m.mute, solo: !!m.solo }); }
-    else if (prefs.role) { /* default: everything on */ }
-    p.applyGains();
     buildMixer();
   }
 
@@ -561,7 +571,7 @@ function viewSong(view, id, q) {
 // per-frame UI updates for the song view (time, waveform, beat flash, play state)
 function startBeatLoop(view, sctx) {
   let raf = 0, lastPlaying = null;
-  const dot = $('#beatdot', view);
+  const dot = $('#beatdot', view); const preEl = $('#preroll', view);
   const flash = (b) => { if (dot && S.getPrefs().flash) { dot.classList.remove('flash', 'acc'); void dot.offsetWidth; dot.classList.add('flash'); if (b.beat === 0) dot.classList.add('acc'); } };
   const frame = () => {
     raf = requestAnimationFrame(frame);
@@ -570,7 +580,9 @@ function startBeatLoop(view, sctx) {
     if (sctx) {
       let t = null;
       const mm = sctx.mm;
+      let target = sctx.countTo;
       if (sctx.chainT != null) t = sctx.chainT();
+      else if (p && p.duration && !mm.tl.noTempo && p.playing && p.isCountingIn()) { t = p.startPos + (p.ctx.currentTime - p.startCtx) - sctx.off; target = p.startPos - sctx.off; }
       else if (p && p.duration && !mm.tl.noTempo && (p.playing || p.pos > 0)) t = p.currentPos() - sctx.off;
       else if (mm.running) {
         t = mm.now();
@@ -581,17 +593,26 @@ function startBeatLoop(view, sctx) {
           if (b.bpm !== sctx.curBpm) { sctx.curBpm = b.bpm; sctx.showRate?.(); }
         }
       }
-      for (const c of sctx.ctrls) c.setTime(t);
-      // count-in / pre-roll before bar 1: big countdown so nobody has to count bars
-      const pre = $('#preroll', view);
-      if (pre) {
-        const tl = sctx.mm.tl, st = tl.pickup ? tl.pickup.t : 0;
-        if (t != null && !tl.noTempo && t < st - 0.02) {
-          const b = barAt(tl, t); const left = Math.max(1, Math.ceil(-t / (b.full * b.beatDur) - 1e-6)); const beat = Math.floor((t - b.t) / b.beatDur + 1e-6) + 1;
-          const key = left + '/' + beat;
-          if (pre.dataset.k !== key) { pre.dataset.k = key; pre.innerHTML = `<b>ĐẾM VÀO</b><span>còn <em>${left}</em> ô</span><i>${Array.from({ length: b.beats }, (_, k) => `<u class="${k < beat ? 'on' : ''}${k ? '' : ' a'}"></u>`).join('')}</i><small>${b.bpm} BPM · ${b.full}/${b.unit}</small>`; }
-          pre.hidden = false;
-        } else if (!pre.hidden) { pre.hidden = true; pre.dataset.k = ''; }
+      const running = !!((p && p.playing) || mm.running);
+      if (t == null && !running && sctx.cueT != null) t = sctx.cueT; // ready position chosen by the leader
+      if (target == null) target = mm.tl.pickup ? mm.tl.pickup.t : 0;
+      // counting in to a chosen bar: keep the playhead parked on that bar instead of running through the bars before it
+      const shown = running && t != null && target > 0.01 && t < target - 0.02 ? target : t;
+      for (const c of sctx.ctrls) c.setTime(shown);
+      // countdown before bar 1 / before the chosen bar, and "ready from bar X" while waiting for the leader
+      if (preEl) {
+        const tl = mm.tl;
+        let html = null, key = '';
+        if (running && t != null && !tl.noTempo && t < target - 0.02) {
+          const b = barAt(tl, t); const left = Math.max(1, Math.ceil((target - t) / (b.full * b.beatDur) - 1e-6)); const beat = Math.floor((t - b.t) / b.beatDur + 1e-6) + 1;
+          const tb = barAt(tl, target + 1e-4); key = 'c' + left + '/' + beat + '/' + tb.n;
+          if (preEl.dataset.k !== key) html = `<b>ĐẾM VÀO</b><span>còn <em>${left}</em> ô</span><i>${Array.from({ length: b.beats }, (_, k) => `<u class="${k < beat ? 'on' : ''}${k ? '' : ' a'}"></u>`).join('')}</i><small>${target > 0.01 ? 'vào ô ' + tb.n + ' · ' : ''}${b.bpm} BPM · ${b.full}/${b.unit}</small>`;
+        } else if (!running && sctx.cueT != null && !tl.noTempo && L.isActive()) {
+          const tb = barAt(tl, sctx.cueT + 1e-4); key = 'r' + sctx.cueT;
+          if (preEl.dataset.k !== key) html = `<b class="rdy">SẴN SÀNG</b><span>vào từ <em>${tb.pickup ? 'lấy đà' : 'ô ' + tb.n}</em></span><i></i><small>${L.live.state.role === 'leader' ? 'Bấm ▶ để cả band vào' : 'Chờ Leader bấm ▶'}</small>`;
+        }
+        if (key) { if (html != null) { preEl.dataset.k = key; preEl.innerHTML = html; } if (preEl.hidden) preEl.hidden = false; }
+        else if (!preEl.hidden) { preEl.hidden = true; preEl.dataset.k = ''; }
       }
     }
     if (!p || !p.duration) return;
@@ -613,7 +634,7 @@ function startBeatLoop(view, sctx) {
     drawWave(view, p, pos);
   };
   raf = requestAnimationFrame(frame);
-  return () => { cancelAnimationFrame(raf); document.body.classList.remove('is-playing'); if (player) player.pause(); if (sctx?.mm.running && !sctx.mm.keepAlive) sctx.mm.stop(); };
+  return () => { cancelAnimationFrame(raf); document.body.classList.remove('is-playing'); if (player && (!sctx || playerSongId === sctx.song.id)) player.pause(); /* never the next song's player (already scheduled) */ if (sctx?.mm.running && !sctx.mm.keepAlive) sctx.mm.stop(); };
 }
 
 function drawWave(view, p, pos) {
@@ -835,8 +856,8 @@ function applyLiveToPlayer(p) {
     p.freeRun = true; p.setOutput(true);
     // Count track present → it carries count-in + click. Otherwise, with routing, the app click goes to the in-ear outputs.
     const hasCount = p.stems.some(s => s.name === 'count' && s.buffer);
-    const appClick = routingOn() && !hasCount;
-    p.silentCountIn = !appClick; p.clickOn = appClick;
+    p.clickOn = routingOn() && !hasCount;
+    p.silentCountIn = !routingOn(); // count-in (e.g. starting from a chosen bar) only to the in-ear outputs, never FOH
   }
   else {
     p.setOutput(L.live.state.sound);
@@ -847,11 +868,14 @@ function applyLiveToPlayer(p) {
 function leaderToggle(song, nav) {
   const p = player && playerSongId === song.id ? player : null;
   if (p?.playing) { L.command('stop', { songId: song.id, pos: p.currentPos() }); return; }
-  if (!p && songCtl?.mm?.running) { L.command('stop', { songId: song.id }); return; }
-  const tl = buildTimeline(song); const pr = prerollDur(song, tl);
+  if (!p && songCtl?.mm?.running) { L.command('stop', { songId: song.id, pos: (+song.offset || 0) + songCtl.mm.now() }); return; }
+  const tl = buildTimeline(song); const pr = prerollDur(song, tl); const off = +song.offset || 0;
+  const cue = songCtl?.songId === song.id ? songCtl.cuePos() : null;
   // song with recorded pre-roll: start at the top of the file, no extra count-in (the Count track already counts)
-  const pos = p ? p.pos : (+song.offset || 0) + (pr ? -pr : (tl.pickup ? tl.pickup.t : 0));
-  const ci = pr ? 0 : (S.getPrefs().countInBars || 0);
+  const pos = p ? p.pos : (cue ?? off + (pr ? -pr : (tl.pickup ? tl.pickup.t : 0)));
+  const fromTop = pr ? pos <= 0.001 : pos <= off + (tl.pickup ? tl.pickup.t : 0) + 0.001;
+  const prefCi = S.getPrefs().countInBars || 0;
+  const ci = pr && pos <= 0.001 ? 0 : fromTop ? prefCi : Math.max(1, prefCi); // from a chosen bar: always count the band in
   const b0 = barAt(tl, Math.max(0, pos - (+song.offset || 0)));
   const ciDur = tl.noTempo ? 0 : ci * b0.full * b0.beatDur;
   L.command('play', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos, countIn: ci, at: L.serverNow() + 1500 + ciDur * 1000, chain: !!(nav && S.getPrefs().chain) });
@@ -898,6 +922,7 @@ function chainClear() {
   chain.timers.forEach(clearTimeout); chain.timers = [];
   chain.breakMm?.stop(); chain.breakMm = null; hideBreak();
   chain.keep.forEach(x => { try { x.dispose ? x.dispose() : x.stop(); } catch {} }); chain.keep = [];
+  if (nextUp && nextUp.p !== player && nextUp.p.playing) nextUp.p.pause();
 }
 function dispatch(m) {
   if (L.isActive() && L.live.state.role === 'leader') L.command(m.cmd, m);
@@ -931,38 +956,104 @@ function planChain(song, m) {
   if (!npr && !(brk && +brk.bars > 0) && ntl.pickup) down += -ntl.pickup.t * 1000; // pickup after the previous song ends
   // pre-roll (N bars of click/count recorded before the intro): the file starts right after the break, bar 1 follows N bars later
   const at = down - ((+nextSong.offset || 0) - npr) * 1000;
-  later(() => dispatch({ cmd: 'play', songId: nextSong.id, sl: m.sl, i: nextI, pos: 0, at, countIn: 0, chain: true }), sendAt + 50);
+  // link: devices playing audio derive the next start from this song's own audio clock → no gap, no overlap, sample-accurate
+  const link = { songId: song.id, endPos: off + endT, off, delta: (at - endAt) / 1000 };
+  if (hasAudio(nextSong)) later(() => prepPlayer(nextSong), 1500); // decode + build the next player while this song plays
+  later(() => dispatch({ cmd: 'play', songId: nextSong.id, sl: m.sl, i: nextI, pos: 0, at, showAt: endAt, countIn: 0, chain: true, link }), sendAt + 50);
 }
+let nextUp = null; // { songId, p } — next song's player, prepared off-page
+function prepPlayer(song) {
+  if (nextUp?.songId === song.id) return nextUp.p;
+  if (nextUp && nextUp.p !== player) { try { nextUp.p.dispose(); } catch {} }
+  const p = makePlayer(song); nextUp = { songId: song.id, p }; return p;
+}
+// ctx time of the next song's start, from the previous song's audio timeline (leader / local playback)
+function linkCtx(m) {
+  const k = m.link; if (!k) return null;
+  const old = player;
+  if (old && playerSongId === k.songId && old.playing && old.freeRun !== false && !old.isCountingIn()) return old.startCtx + (k.endPos - old.startPos) / (old.rate || 1) + k.delta;
+  const mm = songCtl?.songId === k.songId ? songCtl.mm : null;
+  if (mm?.running && mm.scale === 1) return mm.ctxOf(k.endPos - k.off) + k.delta;
+  return null;
+}
+function countInMs(song, m) {
+  if (!m.countIn) return 0; const tl = buildTimeline(song); if (tl.noTempo) return 0;
+  const b = barAt(tl, Math.max(0, (m.pos || 0) - (+song.offset || 0))); return m.countIn * b.full * b.beatDur * 1000;
+}
+function startAudio(p, m, ctxAt) {
+  if (L.isActive() && L.live.state.role !== 'leader') { L.startSynced(p, m); return; } // members with practice stems: drift-corrected
+  L.stopDrift(); p.playAt(ctxAt ?? L.ctxTimeForServer(m.at), m.pos || 0, m.countIn || 0); // leader / local: free-running reference
+}
+function retire(old, nextSong, ctxAt) {
+  chain.keep.push(old);
+  // next song starts with its own pre-roll → let this song's tail ring out; otherwise a short fade where they meet
+  if (!prerollDur(nextSong)) old.fadeOutAt((ctxAt ?? old.ctx.currentTime) - 0.05);
+  const tail = Math.max(0, old.duration - old.currentPos());
+  setTimeout(() => { try { old.dispose(); } catch {} chain.keep = chain.keep.filter(x => x !== old); }, (tail + 1.5) * 1000);
+}
+const snapCue = (song, pos) => { // stop/cue position → start of its bar
+  if (pos == null || !song) return pos; const tl = buildTimeline(song); const off = +song.offset || 0; const t = pos - off;
+  if (pos <= 0.001 || tl.noTempo) return 0;
+  if (t < (tl.pickup ? tl.pickup.t : 0) - 1e-3) return 0; // stopped inside the pre-roll / intro silence → back to the top of the file
+  if (t <= (tl.pickup ? tl.pickup.t : 0) + 1e-3) return pos;
+  return off + barAt(tl, t).t;
+};
+function haltAll() { chainClear(); L.stopDrift(); if (nextUp?.p.playing) nextUp.p.pause(); if (player?.playing) player.pause(); songCtl?.stopMetronome?.(); }
 async function handleCmd(m) {
   if (m.cmd === 'play' || m.cmd === 'break') { for (let k = 0; k < 40 && !L.clockReady(); k++) await new Promise(r => setTimeout(r, 75)); }
-  if (m.cmd === 'stop') { chainClear(); L.stopDrift(); if (player) { player.pause(); if (m.pos != null && playerSongId === m.songId) player.seek(m.pos); } songCtl?.stopMetronome?.(); return; }
+  if (m.cmd === 'stop') {
+    haltAll();
+    const cue = snapCue(S.songById(m.songId), m.pos);
+    if (player && cue != null && playerSongId === m.songId) player.seek(cue);
+    if (songCtl?.songId === m.songId) songCtl.setCue(cue > 0.001 ? cue : null);
+    return;
+  }
   if (m.cmd === 'break') { scheduleBreak(m); return; }
   let song = S.songById(m.songId);
   if (!song && m.songId) { // just joined: the library may still be syncing
     for (let k = 0; k < 40 && !song; k++) { await new Promise(r => setTimeout(r, 150)); song = S.songById(m.songId); }
   }
   if (!song) { toast('Bài chưa có trên máy — hãy đồng bộ'); return; }
-  if (m.cmd === 'load') { chainClear(); L.stopDrift(); if (player?.playing) player.pause(); goSong(m); return; }
-  if (m.cmd === 'play') {
-    preloadSong(song);
-    const lead = Math.max(1200, ((+song.offset || 0) - (m.pos || 0)) * 1000 + 900) + (m.countIn ? 0 : 0);
-    const wait = (m.at - L.serverNow()) - lead;
-    if (wait > 30) { later(() => startSongAt(m, song), wait); return; }
-    startSongAt(m, song);
+  if (m.cmd === 'load') { haltAll(); goSong(m); return; }
+  if (m.cmd === 'cue') { // leader stopped and picked a bar: everyone gets ready there
+    haltAll();
+    if (songCtl?.songId !== m.songId || document.body.dataset.view !== 'song') { goSong(m); await waitCtl(m.songId); }
+    if (hasAudio(song) && songCtl?.songId === m.songId) await songCtl.ensurePlayer();
+    if (player && playerSongId === m.songId) player.seek(m.pos);
+    songCtl?.setCue(m.pos);
+    return;
   }
+  if (m.cmd === 'play') { preloadSong(song); startSongAt(m, song); }
 }
 async function startSongAt(m, song) {
-  // whatever still sounds from the previous song keeps playing until it ends by itself
-  if (player && playerSongId !== m.songId) { const old = player; player = null; playerSongId = null; chain.keep.push(old); old.fadeOutAt(L.ctxTimeForServer(m.at) - 0.05); setTimeout(() => { try { old.dispose(); } catch {} chain.keep = chain.keep.filter(x => x !== old); }, 9000); }
-  if (songCtl && songCtl.songId !== m.songId && songCtl.mm?.running) { const mm = songCtl.mm; mm.keepAlive = true; chain.keep.push(mm); setTimeout(() => mm.stop(), Math.max(0, m.at - L.serverNow()) + 500); }
-  goSong(m);
-  const ctl = await waitCtl(m.songId); if (!ctl) return;
-  if (hasAudio(song)) {
-    await ctl.ensurePlayer();
-    if (player && playerSongId === m.songId && player.duration) { applyLiveToPlayer(player); L.startSynced(player, m); }
-  } else ctl.startMetronomeAt?.(m);
+  const same = songCtl?.songId === m.songId && document.body.dataset.view === 'song';
+  if (same) { // resume / start from a chosen bar on the page already open
+    if (hasAudio(song)) {
+      await songCtl.ensurePlayer();
+      if (player && playerSongId === m.songId && player.duration) { applyLiveToPlayer(player); startAudio(player, m); }
+    } else songCtl.startMetronomeAt?.(m);
+    afterStart(song, m); return;
+  }
+  // another song (setlist chain or leader's choice): prepare its audio first, swap the page right at the boundary
+  let p = null;
+  if (hasAudio(song)) { p = prepPlayer(song); await p._loading; if (!p.duration) { p = null; } }
+  const ctxAt = p ? linkCtx(m) : null; // while the previous song is still the current player
+  if (p) { const prevEnd = player && m.link && playerSongId === m.link.songId ? player.startCtx + (m.link.endPos - player.startPos) : null; startAudio(p, m, ctxAt); window.__br.lastLink = { prevEnd, ctxAt, start: p.startCtx, startPos: p.startPos }; }
+  const switchAt = (m.showAt ?? m.at) - countInMs(song, m) - 120;
+  later(async () => {
+    const old = player;
+    if (old && old !== p) { player = null; playerSongId = null; retire(old, song, ctxAt); }
+    if (songCtl && songCtl.songId !== m.songId && songCtl.mm?.running) { const mm = songCtl.mm; mm.keepAlive = true; chain.keep.push(mm); setTimeout(() => mm.stop(), Math.max(0, (m.showAt ?? m.at) - L.serverNow()) + 300); }
+    if (p) { player = p; playerSongId = song.id; if (nextUp?.p === p) nextUp = null; }
+    goSong(m);
+    const ctl = await waitCtl(m.songId); if (!ctl) return;
+    if (!p) ctl.startMetronomeAt?.(m);
+    afterStart(song, m);
+  }, switchAt - L.serverNow());
+}
+function afterStart(song, m) {
   if (m.chain && chainOwner()) planChain(song, m);
-  // leader: decode the next song of the setlist while this one plays (large WAVs take a moment)
+  // decode the next song of the setlist while this one plays (large WAVs take a moment)
   if (m.sl != null && tracksMode(song)) setTimeout(() => { const sl = S.setlistById(m.sl); const nx = sl && songItems(sl)[(m.i ?? -1) + 1]; preloadSong(nx && S.songById(nx.songId)); }, 2500);
 }
 L.live.addEventListener('cmd', (e) => handleCmd(e.detail));
