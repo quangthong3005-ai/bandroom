@@ -397,15 +397,15 @@ body.live-on #tabbar a[data-tab="sync"] { color: #E5484D; }
 .outp-head input { width: 18px; height: 18px; margin: 0; accent-color: var(--hl); grid-row: span 2; }
 .outp-head small { color: var(--mu); font-size: 12px; }
 .outp-body { margin-top: 10px; display: grid; gap: 8px; }
-.outp-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px; align-items: center; }
+.outp-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; min-width: 0; gap: 8px; align-items: center; }
 .outp-row > span { font-weight: 650; font-size: 13px; }
-.outp-row select { width: 100%; padding: 6px 8px; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--tx); }
+.outp-row select { width: 100%; min-width: 0; text-overflow: ellipsis; padding: 6px 8px; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--tx); }
 .outp-info { font-size: 12px; color: var(--mu); }
 .outp-info .warn, .outp-warn { color: #C2410C; }
 .outp-warn { font-size: 12.5px; background: #FFF4E5; border: 1px solid #F5C58A; border-radius: 8px; padding: 8px 10px; }
 .btn-mini { height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: #fff; color: var(--tx); font: 600 12px/1 inherit; cursor: pointer; white-space: nowrap; }
 .btn-mini:hover { background: var(--s2); }
-@media (max-width: 520px) { .outp-row { grid-template-columns: 1fr auto; } .outp-row > span { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .outp-row { grid-template-columns: minmax(0, 1fr) auto; } .outp-row > span { grid-column: 1 / -1; } }
 .trk { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .trk i { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--s2); color: var(--mu); }
 .trk i.ok { background: #E0F5F2; color: #0B7A6E; }
@@ -428,3 +428,8 @@ body.live-member .cc-bar { cursor: default; }
 .preroll em { white-space: nowrap; }
 #view.enter { animation: viewin .16s ease-out; }
 @keyframes viewin { from { opacity: .35; } }
+
+.outp, .outp-body { min-width: 0; }
+.content > * { min-width: 0; }
+.outp-head > span, .outp-head b, .outp-head small { min-width: 0; }
+.btn.wide { white-space: normal; height: auto; min-height: 46px; padding-top: 10px; padding-bottom: 10px; line-height: 1.25; text-align: center; }

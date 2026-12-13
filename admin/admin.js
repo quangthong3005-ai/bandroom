@@ -55,7 +55,7 @@ async function status() {
   const s = await (await fetch('/api/status')).json();
   const total = Object.values(lib.files || {}).reduce((n, f) => n + f.size, 0);
   const parts = [`${lib.songs.length} bài · ${fmtMB(total)}`];
-  parts.push(s.converter ? `nén audio: ${s.converter}` : '<span class="warn">chưa có afconvert/ffmpeg — WAV sẽ không được nén</span>');
+  parts.push(s.converter ? 'backing gốc lưu trong media/' : '<span class="warn">chưa có afconvert/ffmpeg — AIFF sẽ không tự đổi sang WAV</span>');
   if (!s.git) parts.push('<span class="warn">thư mục chưa là git repo</span>');
   else parts.push(s.git.changes ? `<span class="warn">${s.git.changes} thay đổi chưa publish</span>` : 'đã publish hết');
   $('#status').innerHTML = parts.join('<br>');
@@ -188,7 +188,7 @@ function songEditor(song) {
       <label class="c1">Nhịp<select data-f="timeSig">${['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'].map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="c1" title="Số ô click/đếm bạn chừa trong file backing trước intro. Không cần tạo ô trống trong chart — app tự cộng vào 'Ô 1 bắt đầu lúc'.">Click trước intro (ô)<input data-f="preroll" type="number" min="0" max="64" step="1" value="${song.preroll || 0}"></label>
       <label class="c1" title="Thời điểm (giây) của phách 1 ô 1 (đầu intro) trong file backing">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
-      <label class="c2">Thời lượng (khi chưa có stems)<input data-f="durationManual" placeholder="m:ss" value="${song.durationManual ? fmtT(song.durationManual) : ''}"></label>
+      <label class="c2">Thời lượng (khi chưa có backing)<input data-f="durationManual" placeholder="m:ss" value="${song.durationManual ? fmtT(song.durationManual) : ''}"></label>
       <label class="c6">Ghi chú hiện trên sheet<input data-f="notes" value="${esc(song.notes)}" placeholder="VD: Capo 2 · intro piano solo"></label>
     </div>
     <div class="row-actions"><button class="btn danger" id="delsong">Xoá bài</button><span class="saved"></span></div></div>
@@ -365,8 +365,8 @@ function songEditor(song) {
       el.innerHTML = `<textarea class="ch-text" rows="16">${esc(chartToText(c, bpb))}</textarea>
         <div class="help">Mỗi đoạn mở đầu bằng <b>[Tên]</b>. Hợp âm cách nhau bằng dấu cách; mặc định mỗi hợp âm = 1 ô (${bpb} phách). Ghi <b>Am:2</b> = 2 phách, <b>Am:0.5</b> = nửa phách (chia tới 0.25), <b>%</b> = lặp hợp âm trước 1 ô. <b>[Lấy đà 1] G</b> = ô lấy đà 1 phách. <b>[Solo 8 ô]</b> = đoạn 8 ô không ghi hợp âm. Marker: <b>[Verse 6/8 150bpm]</b> = từ đoạn này đổi sang 6/8, 150 BPM.</div>
         <div class="row-actions"><button class="btn small primary" id="chapply">Áp dụng</button><button class="btn small" id="chcancel">Huỷ</button></div>`;
-      $('#chapply', el).onclick = () => { song.chart = textToChart($('textarea', el).value, bpb); textMode = false; renderChartEditor(); save(); };
-      $('#chcancel', el).onclick = () => { textMode = false; renderChartEditor(); };
+      $('#chapply', el).onclick = () => { song.chart = textToChart($('textarea', el).value, bpb); textMode = false; $('#chtext', main).textContent = 'Nhập nhanh bằng chữ'; renderChartEditor(); save(); };
+      $('#chcancel', el).onclick = () => { textMode = false; $('#chtext', main).textContent = 'Nhập nhanh bằng chữ'; renderChartEditor(); };
       renderPreview(); return;
     }
     const TL = buildTimeline(song); const off = +song.offset || 0;
@@ -438,7 +438,12 @@ function songEditor(song) {
     if (k === 'del') s.chords.splice(ci, 1);
     renderChartEditor(); save();
   });
-  $('#chtext', main).onclick = () => { textMode = !textMode; renderChartEditor(); };
+  $('#chtext', main).onclick = () => { // in text mode the same button applies the text (never silently drops what was typed)
+    if (textMode) { const ta = $('#cheditor textarea', main); if (ta) { song.chart = textToChart(ta.value, bpbOf()); save(); } textMode = false; }
+    else textMode = true;
+    $('#chtext', main).textContent = textMode ? '✓ Áp dụng chữ' : 'Nhập nhanh bằng chữ';
+    renderChartEditor();
+  };
   $('#chpdf', main).onclick = () => {
     const tmp = document.createElement('div'); renderChart(tmp, song, { header: true });
     const w = window.open('', '_blank'); w.document.write(chartPrintHtml(song, tmp.innerHTML)); w.document.close();

@@ -199,7 +199,7 @@ function viewSetlist(view, id) {
         <div class="sl-stats"><span><b>${songItems(sl).length}</b> bài</span><span><b>${fmtLong(setlistDuration(sl))}</b> tổng</span></div>
         ${sl.notes ? `<p class="notes">${esc(sl.notes)}</p>` : ''}
         <a class="btn primary wide" href="#/live/${encodeURIComponent(sl.id)}/0">${ICON.stage} Chế độ diễn</a>
-        <label class="set-row chainrow"><div><b>Chạy liền setlist</b><small>Hết bài → đoạn nghỉ (đếm ô, có click) → bài sau tự vào đúng phách. Bấm ▶ ở bài đầu.</small></div><input type="checkbox" class="sw" id="chainsw" ${S.getPrefs().chain ? 'checked' : ''}></label>
+        <label class="set-row chainrow"><div><b>Chạy liền setlist</b><small>Hết bài → bài sau tự vào đúng phách (kèm đoạn nghỉ nếu có). Bấm ▶ ở bài đầu.</small></div><input type="checkbox" class="sw" id="chainsw" ${S.getPrefs().chain ? 'checked' : ''}></label>
       </div>
       <div class="rows">${rows || '<div class="empty">Setlist trống</div>'}</div>
     </div>`;
@@ -419,6 +419,18 @@ function viewSong(view, id, q) {
     if (hasStems) setTimeout(() => ensurePlayer(), 50); // preload so the band is ready
   }
 
+  // keyboard (Mac): Space = ▶/■ · ← → = previous/next song of the setlist (leader moves the whole band)
+  const onKey = (e) => {
+    if (e.target.closest?.('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (memberLocked()) return;
+    const leader = L.isActive() && L.live.state.role === 'leader';
+    if (e.code === 'Space') { e.preventDefault(); unlockAudio(); if (leader || !hasStems) { if (leader) leaderToggle(song, nav); else (ctx.mm.running ? ctx.mmStop() : $('[data-mm="go"]', view)?.click()); } else $('[data-act="toggle"]', view)?.click(); }
+    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && nav) {
+      const nx = e.key === 'ArrowRight' ? nav.next : nav.prev; if (!nx) return; e.preventDefault();
+      if (leader) leaderLoad(nav.sl.id, nav.i + (e.key === 'ArrowRight' ? 1 : -1)); else location.hash = nx.href;
+    }
+  };
+  document.addEventListener('keydown', onKey); liveCleanups.push(() => document.removeEventListener('keydown', onKey));
   if (!hasStems) { const stopLoop = startBeatLoop(view, ctx); return () => { stopLoop(); liveCleanups.splice(0).forEach(f => f()); if (songCtl?.songId === song.id) songCtl = null; }; }
 
   // ---------- player ----------
@@ -776,7 +788,7 @@ function viewMetronome(view, q) {
 
 /* ---------------- view: settings ---------------- */
 function viewSettings(view) {
-  const lib = S.getLibrary(); const prefs = S.getPrefs();
+  const lib = S.getLibrary(); const prefs = S.getPrefs(); const anyStems = (lib.songs || []).some(x => x.stems?.length);
   const files = Object.entries(lib.files || {});
   const idx = S.getFileIndex();
   const total = files.reduce((n, [, f]) => n + (f.size || 0), 0);
@@ -795,12 +807,12 @@ function viewSettings(view) {
         <small class="muted">Đã tải offline ${fmtBytes(have)} / ${fmtBytes(total)} · <span id="quota"></span></small>
       </div>
       <div class="card">
-        <label class="set-row"><div><b>Phần tôi chơi</b><small>Dùng cho nút "Tắt phần của tôi" trong mixer</small></div>
+        <label class="set-row"><div><b>Phần tôi chơi</b><small>Leader thấy bạn chơi gì khi vào buổi diễn</small></div>
           <select id="role">${ROLES.map(([v, l]) => `<option value="${v}" ${prefs.role === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label class="set-row"><div><b>Tải backing track về máy</b><small>Tắt nếu máy ít dung lượng — chỉ tải sheet</small></div><input type="checkbox" class="sw" id="dlstems" ${prefs.downloadStems ? 'checked' : ''}></label>
+        ${anyStems ? `        <label class="set-row"><div><b>Tải backing track về máy</b><small>Tắt nếu máy ít dung lượng — chỉ tải sheet</small></div><input type="checkbox" class="sw" id="dlstems" ${prefs.downloadStems ? 'checked' : ''}></label>` : ''}
         <label class="set-row"><div><b>Sheet nền tối</b><small>Đỡ chói khi diễn trên sân khấu tối</small></div><input type="checkbox" class="sw" id="dark" ${prefs.darkSheet ? 'checked' : ''}></label>
         <label class="set-row"><div><b>Nháy theo nhịp</b><small>Chấm tròn nhấp nháy theo phách</small></div><input type="checkbox" class="sw" id="flash" ${prefs.flash ? 'checked' : ''}></label>
-        <label class="set-row"><div><b>Tiết kiệm RAM</b><small>Dùng cho máy yếu/cũ nếu app bị tải lại khi phát stems</small></div><input type="checkbox" class="sw" id="lowmem" ${prefs.lowMem ? 'checked' : ''}></label>
+        ${anyStems ? `        <label class="set-row"><div><b>Tiết kiệm RAM</b><small>Dùng cho máy yếu/cũ nếu app bị tải lại khi phát stems</small></div><input type="checkbox" class="sw" id="lowmem" ${prefs.lowMem ? 'checked' : ''}></label>` : ''}
       </div>
       <div class="card">
         <div class="set-row"><div><b>Xoá dữ liệu offline</b><small>Giải phóng bộ nhớ; lần sau online sẽ tải lại</small></div><button class="btn danger" data-act="clear">Xoá</button></div>
@@ -810,10 +822,10 @@ function viewSettings(view) {
   bindCommon(view);
   S.storageInfo().then(e => { const q = $('#quota', view); if (q && e) q.textContent = `bộ nhớ trình duyệt dùng ${fmtBytes(e.usage)}`; });
   $('#role', view).onchange = (e) => S.setPrefs({ role: e.target.value });
-  $('#dlstems', view).onchange = (e) => { S.setPrefs({ downloadStems: e.target.checked }); if (navigator.onLine) runSync(); };
+  const dls = $('#dlstems', view); if (dls) dls.onchange = (e) => { S.setPrefs({ downloadStems: e.target.checked }); if (navigator.onLine) runSync(); };
   $('#dark', view).onchange = (e) => S.setPrefs({ darkSheet: e.target.checked });
   $('#flash', view).onchange = (e) => S.setPrefs({ flash: e.target.checked });
-  $('#lowmem', view).onchange = (e) => { S.setPrefs({ lowMem: e.target.checked }); toast('Áp dụng sau khi mở lại app'); };
+  const lm = $('#lowmem', view); if (lm) lm.onchange = (e) => { S.setPrefs({ lowMem: e.target.checked }); toast('Áp dụng sau khi mở lại app'); };
   $('[data-act="clear"]', view).onclick = async () => { if (confirm('Xoá toàn bộ sheet & backing track đã tải?')) { await S.clearOffline(); toast('Đã xoá'); route(); } };
 }
 
@@ -954,6 +966,12 @@ function planChain(song, m) {
   const sendAt = endAt - 3500 - L.serverNow();
   if (brk && +brk.bars > 0) { down += buildTimeline(breakSong(brk, nextSong)).end * 1000; later(() => dispatch({ cmd: 'break', sl: m.sl, item: brkIdx, at: endAt }), sendAt); }
   if (!nextSong) { later(() => { if (!hasAudio(song) && songCtl?.songId === song.id) songCtl.stopMetronome?.(); if (!L.isActive()) toast('Hết setlist 🎉'); }, endAt - L.serverNow() + 300); return; }
+  if (brk && !(+brk.bars > 0)) { // free break ("Nghỉ 15 phút"): stop after this song, open the next one and wait for the leader
+    const fileEnd = player && playerSongId === song.id && player.duration ? m.at + (player.duration - (m.pos || 0)) * 1000 : endAt;
+    later(() => { if (!hasAudio(song) && songCtl?.songId === song.id) songCtl.stopMetronome?.(); }, endAt - L.serverNow() + 300);
+    later(() => dispatch({ cmd: 'load', songId: nextSong.id, sl: m.sl, i: nextI }), Math.max(endAt, fileEnd) - L.serverNow() + 600); // after the backing's tail has rung out
+    return;
+  }
   const ntl = buildTimeline(nextSong); const npr = prerollDur(nextSong, ntl);
   if (!npr && !(brk && +brk.bars > 0) && ntl.pickup) down += -ntl.pickup.t * 1000; // pickup after the previous song ends
   // pre-roll (N bars of click/count recorded before the intro): the file starts right after the break, bar 1 follows N bars later
@@ -1130,7 +1148,7 @@ let qrReady = null;
 const loadQr = () => qrReady ||= new Promise((res) => { const s = document.createElement('script'); s.src = 'vendor/qrcode.js'; s.onload = () => res(window.qrcode); s.onerror = () => res(null); document.head.appendChild(s); });
 
 function viewSync(view) {
-  const st = L.live.state; const prefs = S.getPrefs(); const lib = S.getLibrary();
+  const st = L.live.state; const prefs = S.getPrefs(); const lib = S.getLibrary(); const anyStems = (lib.songs || []).some(x => x.stems?.length);
   const lanHere = L.liveAvailable();
   const code = lib.live?.code;
   const name = localStorage.getItem('br.live.name') || '';
@@ -1148,7 +1166,7 @@ function viewSync(view) {
       <div class="card">
         <div class="set-row" style="display:block"><b>Vào buổi diễn</b><small>${connecting ? '<b style="color:var(--hl)">Đang kết nối…</b>' : 'Leader mở buổi diễn trước, sau đó bạn bấm vào. Dùng 4G hoặc Wi-Fi có internet.'}</small></div>
         <label class="set-row"><div><b>Tên của bạn</b></div><input class="txt" id="lvname" value="${esc(name)}" placeholder="VD: Minh bass"></label>
-        <label class="set-row"><div><b>Tự tắt phần của tôi</b><small>Nhạc cụ: ${instName} (đổi trong Cài đặt)</small></div><input type="checkbox" class="sw" id="lvminus" ${minusOn ? 'checked' : ''}></label>
+        ${anyStems ? `        <label class="set-row"><div><b>Tự tắt phần của tôi</b><small>Nhạc cụ: ${instName} (đổi trong Cài đặt)</small></div><input type="checkbox" class="sw" id="lvminus" ${minusOn ? 'checked' : ''}></label>` : ''}
         ${connecting ? `<button class="btn wide" data-sx="leave">Huỷ</button>` : `<button class="btn primary wide" data-sx="join" ${code ? '' : 'disabled'}>Vào buổi diễn</button>`}
         ${st.error ? `<p class="muted" style="color:var(--bad);margin-top:10px">${esc(st.error)}</p>` : ''}
         ${!code ? `<p class="muted" style="margin-top:10px">App chưa có mã buổi diễn — Leader mở Admin rồi Publish, sau đó đồng bộ lại app.</p>` : ''}
@@ -1156,7 +1174,7 @@ function viewSync(view) {
         ${lanHere ? `<button class="btn wide" data-sx="joinlan" style="margin-top:6px">Vào qua mạng nội bộ (không cần internet)</button>`
           : lib.live?.url ? `<button class="btn wide" data-sx="golan" style="margin-top:6px">Không có internet? Vào qua Wi-Fi của band</button>` : ''}
       </div>
-      ${canLead ? `<div class="card"><div class="set-row" style="display:block"><b>Máy này là Leader</b><small>Phát backing track ra FOH (không click, không đếm vào) và điều khiển cả band.</small></div>
+      ${canLead ? `<div class="card"><div class="set-row" style="display:block"><b>Máy này là Leader</b><small>Phát Backing ra FOH, Count + click ra in-ear (bật định tuyến cổng ra bên dưới) và điều khiển cả band.</small></div>
         <button class="btn primary wide" data-sx="lead" ${code ? '' : 'disabled'}>Mở buổi diễn (online)</button>
         ${lanHere ? `<button class="btn wide" data-sx="leadlan" style="margin-top:6px">Mở buổi diễn qua mạng nội bộ (không cần internet)</button>` : ''}</div>` : ''}
       ${canLead && canTracks() ? '<div class="card"><b>Âm thanh ra (máy leader)</b><div id="outpanel" style="margin-top:8px"></div></div>' : ''}`;
@@ -1173,11 +1191,11 @@ function viewSync(view) {
   } else {
     body = `
       <div class="card"><div class="set-row"><div><b>Đã vào buổi diễn</b><small>${st.mode === 'lan' ? 'mạng nội bộ' : 'online'} · ping ${st.rtt != null ? Math.round(st.rtt) : '–'} ms · độ chính xác ±${st.rtt != null ? Math.max(1, Math.round(st.rtt / 2)) : '–'} ms</small></div><button class="btn danger" data-sx="leave">Rời</button></div>
-        <label class="set-row"><div><b>Tự tắt phần của tôi</b><small>${instName}</small></div><input type="checkbox" class="sw" id="lvminus2" ${minusOn ? 'checked' : ''}></label>
-        <label class="set-row"><div><b>Phát backing track trên máy này</b><small>Tắt nếu chỉ muốn xem sheet + thanh chạy</small></div><input type="checkbox" class="sw" id="lvsound" ${st.sound ? 'checked' : ''}></label>
+        ${anyStems ? `        <label class="set-row"><div><b>Tự tắt phần của tôi</b><small>${instName}</small></div><input type="checkbox" class="sw" id="lvminus2" ${minusOn ? 'checked' : ''}></label>` : ''}
+        <label class="set-row"><div><b>${anyStems ? 'Phát backing/click trên máy này' : 'Click trên máy này'}</b><small>${anyStems ? 'Tắt nếu chỉ muốn xem sheet + thanh chạy' : 'Nghe click qua tai nghe điện thoại. Tắt nếu chỉ cần xem sheet + thanh chạy'}</small></div><input type="checkbox" class="sw" id="lvsound" ${st.sound ? 'checked' : ''}></label>
         <div class="set-row" style="display:block"><div><b>Bù trễ máy này: <span id="latv">${st.manualMs > 0 ? '+' : ''}${st.manualMs}</span> ms</b><small>Nghe máy mình <b>chậm</b> hơn band → kéo sang +, <b>nhanh</b> hơn → kéo sang −</small></div>
           <input type="range" id="lvlat" min="-120" max="120" step="1" value="${st.manualMs}" style="width:100%"></div>
-        <p class="muted">App tự chuyển tới bài Leader chọn. Mix riêng (click ×2…) chỉnh trong tab "Tập với stems".</p></div>
+        <p class="muted">App tự chuyển tới bài Leader chọn. Chia click (×2 ×3 ÷2 ÷3) chỉnh ở khung metronome trên trang bài.</p></div>
       <div class="card"><b>Đang kết nối (<span id="lvcount">${st.members.length}</span>)</b><div class="rows" id="lvmem" style="margin-top:8px">${memberRows()}</div></div>`;
   }
   view.innerHTML = `<header class="bar"><div class="bar-title"><h1>Live</h1><small>Cả band chạy chung một đồng hồ</small></div></header><div class="content settings">${body}</div>`;

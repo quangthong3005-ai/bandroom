@@ -87,7 +87,7 @@ export function renderChart(el, song, opts = {}) {
     const bars = tl.bars.filter(b => b.sec === s.si);
     const showT = s.tempoChange || (s.si === 0 && s.bpm !== baseBpm && !tl.noTempo);
     const showM = s.meterChange || (s.si === 0 && s.timeSig !== baseTs);
-    const badge = showT || showM ? `<span class="cc-tm">${showT ? `♩ = ${s.bpm}` : ''}${showT && showM ? ' · ' : ''}${showM ? s.timeSig : ''}</span>` : '';
+    const badge = showT || showM ? `<span class="cc-tm">${showT ? `${/\/8$/.test(s.timeSig) ? "♪" : "♩"} = ${s.bpm}` : ''}${showT && showM ? ' · ' : ''}${showM ? s.timeSig : ''}</span>` : '';
     html += `<div class="cc-sec"><div class="cc-sec-h"><b>${esc(s.name || 'Đoạn')}</b>${badge}<small>ô ${s.startBar}–${s.endBar} · ${s.bars} ô${s.oddLast ? ` · <span class="warn">ô cuối ${s.oddLast}/${s.ts.unit}</span>` : ''}</small></div><div class="cc-row">`;
     html += bars.map(b => barCell(b)).join('');
     html += `</div></div>`;
