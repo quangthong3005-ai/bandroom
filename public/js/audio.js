@@ -459,13 +459,17 @@ export class GridMetronome {
 }
 
 export class TapTempo {
-  constructor() { this.taps = []; }
+  constructor(max = 6) { this.taps = []; this.max = max; this.raw = null; }
+  reset() { this.taps = []; this.raw = null; }
+  get count() { return this.taps.length; }
   tap() {
     const t = performance.now();
     if (this.taps.length && t - this.taps[this.taps.length - 1] > 2000) this.taps = [];
-    this.taps.push(t); if (this.taps.length > 6) this.taps.shift();
-    if (this.taps.length < 2) return null;
-    const iv = []; for (let i = 1; i < this.taps.length; i++) iv.push(this.taps[i] - this.taps[i - 1]);
-    return Math.round(60000 / (iv.reduce((a, b) => a + b, 0) / iv.length));
+    this.taps.push(t); if (this.taps.length > this.max) this.taps.shift();
+    if (this.taps.length < 2) { this.raw = null; return null; }
+    // khoảng cách trung bình = (lần cuối − lần đầu) / số khoảng → ít bị lệch bởi 1 nhịp gõ sớm/muộn
+    const n = this.taps.length - 1;
+    this.raw = 60000 / ((this.taps[n] - this.taps[0]) / n);
+    return Math.round(this.raw);
   }
 }

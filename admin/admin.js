@@ -1,4 +1,4 @@
-import { StemPlayer, unlockAudio, GridMetronome, getCtx } from '/app/js/audio.js';
+import { StemPlayer, unlockAudio, GridMetronome, getCtx, TapTempo } from '/app/js/audio.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
 import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
@@ -205,6 +205,13 @@ function songEditor(song) {
             <select id="amci" title="Đếm vào"><option value="0">Không đếm</option><option value="1" selected>Đếm 1 ô</option><option value="2">Đếm 2 ô</option></select>
             <input type="range" id="amvol" min="0" max="1.5" step="0.01" value="0.9" title="Âm lượng">
           </div>
+          <div class="am-tap">
+            <button class="tapbtn" id="amtap" title="Gõ theo nhịp (hoặc phím T)">TAP</button>
+            <div class="am-tapv"><b id="amtapv">–</b><small id="amtapn">Gõ ≥ 4 lần · phím T</small></div>
+            <select id="amtapto" title="Đặt BPM vào"></select>
+            <select id="amtapr" title="Làm tròn"><option value="1">Số nguyên</option><option value="0.5">0.5</option><option value="0.1">0.1</option></select>
+            <button class="btn tiny blue" id="amtapok" disabled>Đặt</button>
+          </div>
         </div>
         <div class="ch-prev" id="chprev"></div></div></div>
     </div>
@@ -265,6 +272,9 @@ function songEditor(song) {
     sel.innerHTML = (tl.pickup ? `<option value="${tl.pickup.t}">Từ ô lấy đà</option>` : '') + `<option value="0">Từ ô 1</option>` +
       tl.sections.map(x => `<option value="${x.t}">Từ ${esc(x.name || 'đoạn')} (ô ${x.startBar})</option>`).join('');
     if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    const to = $('#amtapto', main); if (!to) return; const curTo = to.value;
+    to.innerHTML = `<option value="song">BPM bài</option>` + (chart().sections || []).map((x, i) => `<option value="${i}">Đoạn ${esc(x.name || i + 1)}${x.bpm ? ' (' + x.bpm + ')' : ''}</option>`).join('');
+    if ([...to.options].some(o => o.value === curTo)) to.value = curTo;
   }
   function amStart(fromT, keep = false) {
     if (adminPlayer?.playing) adminPlayer.pause();
@@ -302,6 +312,41 @@ function songEditor(song) {
   $('#amvol', main).oninput = (e) => adminMm?.setVol(+e.target.value);
   $('#amfrom', main).onchange = () => { if (adminMm) amStart(); };
   { const tl0 = buildTimeline(song); $('#ambpm', main).textContent = tl0.noTempo ? '–' : tl0.first.bpm; $('#amts', main).textContent = `BPM · ${tl0.first.ts.beats}/${tl0.first.ts.unit}`; }
+  // ---- tap tempo ----
+  const tapper = new TapTempo(16);
+  let tapFlash = 0;
+  function tapRounded() { const r = +$('#amtapr', main).value; return tapper.raw ? Math.round(tapper.raw / r) * r : null; }
+  function tapShow() {
+    const v = tapRounded(), n = tapper.count;
+    $('#amtapv', main).textContent = v ? (+v.toFixed(2)) + ' BPM' : n ? '…' : '–';
+    $('#amtapn', main).textContent = n < 2 ? (n ? 'Gõ tiếp…' : 'Gõ ≥ 4 lần · phím T') : `${n} lần gõ${n < 4 ? ' · gõ thêm cho chính xác' : ''} · thô ${tapper.raw.toFixed(2)}`;
+    $('#amtapok', main).disabled = !(v && n >= 3);
+  }
+  function doTap() {
+    tapper.tap(); tapShow();
+    const b = $('#amtap', main); b.classList.add('hit'); clearTimeout(tapFlash); tapFlash = setTimeout(() => b.classList.remove('hit'), 90);
+  }
+  $('#amtap', main).addEventListener('pointerdown', (e) => { e.preventDefault(); doTap(); });
+  $('#amtap', main).addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) doTap(); } });
+  $('#amtapr', main).onchange = tapShow;
+  $('#amtapok', main).onclick = () => {
+    const v = +tapRounded().toFixed(2); if (!(v >= 20 && v <= 400)) { toast('Tempo ngoài khoảng 20–400'); return; }
+    const to = $('#amtapto', main).value;
+    if (to === 'song') { song.bpm = v; const inp = $('[data-f="bpm"]', main); if (inp) inp.value = v; }
+    else { const sec = chart().sections[+to]; if (!sec) return; sec.bpm = v; }
+    song.updatedAt = new Date().toISOString();
+    renderChartEditor(); if (adminPlayer) adminPlayer.setSongInfo(song); save();
+    toast(`Đã đặt ${v} BPM cho ${to === 'song' ? 'bài' : 'đoạn ' + (chart().sections[+to].name || +to + 1)}`);
+    if (!adminMm) { const tl0 = buildTimeline(song); $('#ambpm', main).textContent = tl0.noTempo ? '–' : tl0.first.bpm; $('#amts', main).textContent = `BPM · ${tl0.first.ts.beats}/${tl0.first.ts.unit}`; }
+    tapper.reset(); tapShow();
+  };
+  const onTapKey = (e) => {
+    if (!main.isConnected) { document.removeEventListener('keydown', onTapKey); return; }
+    if ((e.key !== 't' && e.key !== 'T') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (document.querySelector('.se') || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault(); doTap();
+  };
+  document.addEventListener('keydown', onTapKey);
 
   function renderChartEditor() {
     const el = $('#cheditor', main); const c = chart(); const bpb = bpbOf();

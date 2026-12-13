@@ -104,7 +104,7 @@ h3 .sp { flex: 1; }
 .quick-secs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .ch-right { position: sticky; top: 70px; display: grid; gap: 10px; max-height: calc(100vh - 90px); grid-template-rows: auto minmax(0, 1fr); }
 .ch-prev { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-.ametro { display: grid; grid-template-columns: 44px auto 1fr; grid-template-areas: "go info dots" "pos pos pos" "ctl ctl ctl"; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--sh); }
+.ametro { display: grid; grid-template-columns: 44px auto 1fr; grid-template-areas: "go info dots" "pos pos pos" "ctl ctl ctl" "tap tap tap"; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--sh); }
 .ametro .mx-play { grid-area: go; }
 .am-info { grid-area: info; display: grid; line-height: 1.05; }
 .am-info b { font-size: 26px; color: var(--ac); }
@@ -220,3 +220,11 @@ dialog pre { background: var(--bg); padding: 12px; border-radius: 8px; max-heigh
 .tmlbl { background: var(--s3); color: var(--tx); padding: 2px 8px; border-radius: 6px; font-weight: 800; }
 .tmchg { color: #B42318; background: #FEF3F2; border: 1px solid #FDA29B; border-radius: 6px; padding: 2px 8px; font-weight: 800; }
 .sec.tm { border-color: #FDA29B; }
+.am-tap { grid-area: tap; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 8px; border-top: 1px dashed var(--line); }
+.tapbtn { min-width: 76px; height: 44px; border-radius: 10px; border: 2px solid var(--ac); background: #fff; color: var(--ac); font: 800 15px/1 inherit; letter-spacing: .08em; cursor: pointer; user-select: none; touch-action: manipulation; transition: background .08s, color .08s; }
+.tapbtn:hover { background: #EEF4FF; }
+.tapbtn.hit { background: var(--ac); color: #fff; }
+.am-tapv { display: grid; line-height: 1.1; min-width: 88px; flex: 1; }
+.am-tapv b { font-size: 18px; color: var(--ac); }
+.am-tapv small { font-size: 11px; color: var(--mu); font-weight: 600; }
+.am-tap select { width: auto; padding: 4px 6px; font-size: 12px; }
