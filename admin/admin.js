@@ -1,7 +1,7 @@
-import { StemPlayer, unlockAudio, GridMetronome, getCtx, TapTempo } from '/app/js/audio.js';
+import { StemPlayer, unlockAudio, GridMetronome, getCtx, TapTempo, parseRate } from '/app/js/audio.js';
 import { renderOutputPanel } from '/app/js/outputs.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
-import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong } from '/app/js/theory.js';
+import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
 const $ = (s, e = document) => e.querySelector(s);
 const $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -186,7 +186,8 @@ function songEditor(song) {
       <label class="c1">Tone<input data-f="key" value="${esc(song.key)}" placeholder="Am"></label>
       <label class="c1">BPM<input data-f="bpm" type="number" step="0.01" value="${song.bpm || ''}"></label>
       <label class="c1">Nhịp<select data-f="timeSig">${['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'].map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label class="c1" title="Thời điểm (giây) của phách 1 ô 1 trong file stems">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
+      <label class="c1" title="Số ô click/đếm bạn chừa trong file backing trước intro. Không cần tạo ô trống trong chart — app tự cộng vào 'Ô 1 bắt đầu lúc'.">Click trước intro (ô)<input data-f="preroll" type="number" min="0" max="64" step="1" value="${song.preroll || 0}"></label>
+      <label class="c1" title="Thời điểm (giây) của phách 1 ô 1 (đầu intro) trong file backing">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
       <label class="c2">Thời lượng (khi chưa có stems)<input data-f="durationManual" placeholder="m:ss" value="${song.durationManual ? fmtT(song.durationManual) : ''}"></label>
       <label class="c6">Ghi chú hiện trên sheet<input data-f="notes" value="${esc(song.notes)}" placeholder="VD: Capo 2 · intro piano solo"></label>
     </div>
@@ -202,7 +203,7 @@ function songEditor(song) {
           <div class="am-pos" id="ampos">Bấm ▶ hoặc bấm vào một ô bên dưới</div>
           <div class="am-ctl">
             <select id="amfrom" title="Bắt đầu từ"></select>
-            <select id="amrate" title="Tốc độ click"><option value="1">×1</option><option value="2">×2</option><option value="0.5">÷2</option></select>
+            <select id="amrate" title="Chia click"><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="0.5">÷2</option><option value="1/3">÷3 (6/8, 12/8)</option></select>
             <select id="amci" title="Đếm vào"><option value="0">Không đếm</option><option value="1" selected>Đếm 1 ô</option><option value="2">Đếm 2 ô</option></select>
             <input type="range" id="amvol" min="0" max="1.5" step="0.01" value="0.9" title="Âm lượng">
           </div>
@@ -234,10 +235,11 @@ function songEditor(song) {
     const f = e.target.dataset.f; if (!f) return;
     let v = e.target.value;
     if (f === 'bpm' || f === 'offset') v = +v || 0;
+    if (f === 'preroll') v = Math.max(0, Math.min(64, Math.round(+v || 0)));
     if (f === 'durationManual') { const m = /^(\d+):(\d{1,2})$/.exec(v.trim()); v = m ? +m[1] * 60 + +m[2] : 0; }
     song[f] = v; song.updatedAt = new Date().toISOString();
     if (f === 'title') $('h2', main).textContent = v;
-    if (['timeSig', 'bpm', 'offset'].includes(f)) { renderChartEditor(); if (adminPlayer) adminPlayer.setSongInfo(song); }
+    if (['timeSig', 'bpm', 'offset', 'preroll'].includes(f)) { renderChartEditor(); if (adminPlayer) adminPlayer.setSongInfo(song); }
     save();
   });
   $('#delsong').onclick = async () => {
@@ -254,7 +256,17 @@ function songEditor(song) {
   const bpbOf = () => parseTimeSig(song.timeSig).beats;
   const chart = () => (song.chart ||= { pickup: 0, pickupChords: [], sections: [] });
   let textMode = false;
+  let lastPr = prerollDur(song);
+  function syncPreroll() {
+    const pr = prerollDur(song); const d = pr - lastPr; lastPr = pr;
+    if (Math.abs(d) < 1e-6) return;
+    song.offset = Math.round(Math.max(0, (+song.offset || 0) + d) * 1000) / 1000;
+    const fi = $('[data-f="offset"]', main); if (fi) fi.value = song.offset;
+    const mo = $('#mxoff', main); if (mo) mo.value = song.offset;
+    if (adminPlayer) adminPlayer.setSongInfo(song);
+  }
   function renderPreview() {
+    syncPreroll();
     preview = renderChart($('#chprev', main), song, { onBarClick: (bar, fromT) => {
       if (adminPlayer?.duration && (adminPlayer.playing || !adminMm)) { adminPlayer.seek(Math.max(0, (+song.offset || 0) + fromT)); return; }
       amStart(fromT);
@@ -267,7 +279,8 @@ function songEditor(song) {
   function fillFrom() {
     const sel = $('#amfrom', main); if (!sel) return; const cur = sel.value;
     const tl = buildTimeline(song);
-    sel.innerHTML = (tl.pickup ? `<option value="${tl.pickup.t}">Từ ô lấy đà</option>` : '') + `<option value="0">Từ ô 1</option>` +
+    const pr = prerollDur(song, tl);
+    sel.innerHTML = (pr ? `<option value="${-pr}">Từ đầu file (click ${song.preroll} ô trước intro)</option>` : '') + (tl.pickup ? `<option value="${tl.pickup.t}">Từ ô lấy đà</option>` : '') + `<option value="0">Từ ô 1</option>` +
       tl.sections.map(x => `<option value="${x.t}">Từ ${esc(x.name || 'đoạn')} (ô ${x.startBar})</option>`).join('');
     if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
     const to = $('#amtapto', main); if (!to) return; const curTo = to.value;
@@ -283,7 +296,7 @@ function songEditor(song) {
     if (adminMm) adminMm.stop();
     adminMm = adminMm && keep ? adminMm : new GridMetronome(song);
     adminMm.setSong(song);
-    adminMm.rate = +$('#amrate', main).value; adminMm.setVol(+$('#amvol', main).value);
+    adminMm.rate = parseRate($('#amrate', main).value); adminMm.setVol(+$('#amvol', main).value);
     let t = fromT ?? +$('#amfrom', main).value;
     const ci = keep ? 0 : +$('#amci', main).value;
     if (ci) { const b = barAt(tl, Math.max(t, tl.pickup ? tl.pickup.t : 0)); t -= ci * b.full * b.beatDur; }
@@ -299,14 +312,14 @@ function songEditor(song) {
       $('#ambpm', main).textContent = b.bpm;
       $('#amts', main).textContent = `BPM · ${b.full}/${b.unit}`;
       const sec = tl.sections.find(x => now >= x.t - 1e-6 && now < x.t + x.dur - 1e-6);
-      $('#ampos', main).textContent = now < (tl.pickup ? tl.pickup.t : 0) ? 'Đếm vào…' : b.pickup ? 'Ô lấy đà' : now >= end ? `Hết bài (ô ${b.n}, lặp nhịp cuối)` : `Ô ${b.n}${sec ? ' · ' + sec.name : ''} · phách ${Math.floor((now - b.t) / b.beatDur + 1e-6) + 1}/${b.beats}`;
+      $('#ampos', main).textContent = now < (tl.pickup ? tl.pickup.t : 0) ? (now >= -prerollDur(song, tl) - 1e-6 && song.preroll ? `Click trước intro · còn ${Math.max(1, Math.ceil(-now / (b.full * b.beatDur) - 1e-6))} ô` : 'Đếm vào…') : b.pickup ? 'Ô lấy đà' : now >= end ? `Hết bài (ô ${b.n}, lặp nhịp cuối)` : `Ô ${b.n}${sec ? ' · ' + sec.name : ''} · phách ${Math.floor((now - b.t) / b.beatDur + 1e-6) + 1}/${b.beats}`;
       for (const x of adminMm.popBeats()) $('#amdots', main).innerHTML = Array.from({ length: x.beats }, (_, i) => `<i class="${i === x.beat ? (i ? 'on' : 'on a') : ''}"></i>`).join('');
     };
     mmRaf = requestAnimationFrame(frame);
   }
   function amStop() { stopAdminMm(); const g = $('#amgo', main); if (g) g.textContent = '▶'; preview?.setTime(null); $('#ampos', main).textContent = 'Đã dừng'; $('#amdots', main).innerHTML = ''; }
   $('#amgo', main).onclick = () => adminMm ? amStop() : amStart();
-  $('#amrate', main).onchange = () => { if (adminMm) { const t = adminMm.now(); amStart(t, true); } };
+  $('#amrate', main).onchange = () => adminMm?.setRate(parseRate($('#amrate', main).value));
   $('#amvol', main).oninput = (e) => adminMm?.setVol(+e.target.value);
   $('#amfrom', main).onchange = () => { if (adminMm) amStart(); };
   { const tl0 = buildTimeline(song); $('#ambpm', main).textContent = tl0.noTempo ? '–' : tl0.first.bpm; $('#amts', main).textContent = `BPM · ${tl0.first.ts.beats}/${tl0.first.ts.unit}`; }
@@ -533,6 +546,7 @@ function songEditor(song) {
       else add('ok', 'Count và Backing cùng độ dài.');
     }
     if (b?.sr) { const sr = getCtx().sampleRate; if (sr !== b.sr) add('warn', `Âm thanh trên máy đang chạy ${sr} Hz, file ${b.sr} Hz → sẽ bị đổi tần số mẫu khi phát. Đặt card về ${b.sr} Hz trong Audio MIDI Setup rồi tải lại trang.`); }
+    { const pr = prerollDur(song); if (pr) add('ok', `Click trước intro ${song.preroll} ô = ${fmtS(pr)} → "Ô 1 bắt đầu lúc" ${song.offset}s${song.offset - pr > 0.0005 ? ` (gồm ${fmtS(song.offset - pr)} im lặng đầu file)` : ''}. Khi diễn: phát từ đầu file, thành viên thấy đếm ngược ${song.preroll} ô.`); }
     if (b && !c) add('info', 'Chưa có Count — khi diễn, app sẽ tự phát click ra cổng in-ear (nếu bật định tuyến).');
     box.innerHTML = out.length ? `<div class="chks">${out.join('')}</div>` : '';
   }

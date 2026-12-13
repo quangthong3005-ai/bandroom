@@ -83,6 +83,12 @@ export function timing(song) {
  Changes carry forward to later sections. Time t is in seconds, 0 = downbeat of bar 1 (audio time = song.offset + t).
  A section whose chords don't fill the last bar ends with a shorter (odd) bar.
 */
+// N bars of click/count recorded before bar 1 in the backing file (tempo & meter of bar 1)
+export function prerollDur(song, tl = buildTimeline(song)) {
+  const n = Math.max(0, Math.round(+song?.preroll || 0)); if (!n || tl.noTempo) return 0;
+  return n * tl.first.ts.beats * 60 / tl.first.bpm;
+}
+
 export function buildTimeline(song) {
   const chart = song.chart || {};
   const base = parseTimeSig(song.timeSig);

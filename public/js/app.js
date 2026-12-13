@@ -1,6 +1,6 @@
-import { StemPlayer, Metronome, GridMetronome, TapTempo, unlockAudio, parseTimeSig, getCtx, preloadStems, routingOn } from './audio.js';
+import { StemPlayer, Metronome, GridMetronome, TapTempo, unlockAudio, parseTimeSig, getCtx, preloadStems, routingOn, RATES, parseRate } from './audio.js';
 import { renderOutputPanel } from './outputs.js';
-import { songMarkers, timing, semitonesBetween, buildTimeline, tempoMarkers, breakSong, barAt } from './theory.js';
+import { songMarkers, timing, semitonesBetween, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur } from './theory.js';
 import * as L from './live.js';
 import * as S from './sync.js';
 import { renderSheets, releaseSheetUrls } from './sheet.js';
@@ -266,8 +266,9 @@ function viewSong(view, id, q) {
       ${song.bpm ? `<div class="mmet" id="mmet"><div class="dots">${Array.from({ length: ts.beats }, (_, i) => `<i class="${i ? '' : 'a'}"></i>`).join('')}</div>
         <button class="bpmv" data-mm="open" aria-label="Chỉnh tempo"><span id="mmbpm">${song.bpm}</span><small id="mmrate">BPM</small></button>
         <span class="ext"><button data-mm="-" aria-label="Giảm">−</button><button data-mm="+" aria-label="Tăng">+</button><button class="tapb" data-mm="tap">Tap</button>
-          <button class="tapb rate" data-mm="r0.5" title="Click nửa tốc độ (VD: 100 → click 50)">÷2</button><button class="tapb rate" data-mm="r2" title="Click gấp đôi (VD: 100 → click 200)">×2</button></span>
+          <button class="tapb rate" data-mm="rate" data-r="0.5" title="Click mỗi 2 phách">÷2</button><button class="tapb rate" data-mm="rate" data-r="2" title="Click gấp đôi (móc đơn)">×2</button><button class="tapb rate" data-mm="rate" data-r="1/3" title="Click mỗi 3 phách — 6/8, 12/8 theo nốt đen chấm">÷3</button><button class="tapb rate" data-mm="rate" data-r="3" title="Click chia 3 (chùm ba)">×3</button></span>
         <button class="mgo" data-mm="go" aria-label="Bật metronome">${ICON.play}</button></div>` : ''}
+      <div class="preroll" id="preroll" hidden></div>
       <div class="sheet-wrap"><div class="sheet ${prefs.darkSheet ? 'dark' : ''}" id="sheet"></div></div>
       <label class="mynote"><span>Ghi chú của tôi</span><textarea rows="2" placeholder="VD: vào chorus 2 đổi tiếng clean…">${esc(S.getNote(song.id))}</textarea></label>
     </section>
@@ -301,20 +302,20 @@ function viewSong(view, id, q) {
   // mini metronome on the sheet page — follows the song's tempo & meter map
   const mm = ctx.mm; const baseBpm = song.bpm || mm.tl.first.bpm || 120;
   const rateKey = 'br.rate.' + song.id;
-  mm.rate = +localStorage.getItem(rateKey) || 1;
+  mm.rate = parseRate(localStorage.getItem(rateKey) || 1);
   ctx.curBpm = baseBpm;
   const showRate = () => {
     const r = mm.rate; const lbl = $('#mmrate', view); if (!lbl) return;
     const shown = Math.round(ctx.curBpm * mm.scale);
     $('#mmbpm', view).textContent = shown;
     lbl.textContent = r === 1 ? (mm.scale !== 1 ? Math.round(mm.scale * 100) + '%' : 'BPM') : `click ${Math.round(shown * r)}`;
-    $$('#mmet .rate', view).forEach(b => b.classList.toggle('on', +b.dataset.mm.slice(1) === r));
+    $$('#mmet .rate', view).forEach(b => b.classList.toggle('on', parseRate(b.dataset.r) === r));
     $('#mmet', view)?.classList.toggle('rated', r !== 1 || mm.scale !== 1);
   };
   ctx.showRate = showRate;
   const setRate = (r, toggle = true) => {
     if (toggle && mm.rate === r) r = 1; // tap again to go back to ×1
-    if (mm.running) { const t = mm.now(); mm.stop(); mm.rate = r; mm.start(t); } else mm.rate = r;
+    mm.setRate(r);
     localStorage.setItem(rateKey, String(r));
     if (player && playerSongId === song.id) player.clickRate = r;
     showRate(); syncRateSel();
@@ -335,7 +336,7 @@ function viewSong(view, id, q) {
     if (a === 'go') mm.running ? mmStop() : mmStart();
     if (a === '-' || a === '+') setMmBpm(Math.round(ctx.curBpm * mm.scale) + (a === '+' ? 1 : -1));
     if (a === 'tap') { const v = mmTap.tap(); if (v) setMmBpm(v); }
-    if (a === 'r2' || a === 'r0.5') setRate(+a.slice(1));
+    if (a === 'rate') setRate(parseRate(b.dataset.r));
   });
   showRate();
   $$('[data-z]', view).forEach(b => b.onclick = () => { zoom = Math.min(250, Math.max(60, zoom + (+b.dataset.z) * 20)); localStorage.setItem('br.zoom', zoom); applyZoom(); });
@@ -406,7 +407,7 @@ function viewSong(view, id, q) {
     const mix = S.getMix(song.id);
     p.countInBars = prefs.countInBars;
     p.clickOn = mix?.clickOn ?? false; p.clickVol = mix?.clickVol ?? prefs.clickVol;
-    p.clickRate = +localStorage.getItem('br.rate.' + song.id) || 1;
+    p.clickRate = parseRate(localStorage.getItem('br.rate.' + song.id) || 1);
     try {
       await p.load(audioDefs(song), getAudioBuf, (f) => { const i = $('#mixload .pbar i', view); if (i) i.style.width = Math.round(f * 100) + '%'; });
     } catch (e) { console.error(e); }
@@ -444,7 +445,7 @@ function viewSong(view, id, q) {
       <div class="opts">
         <button class="pill ${p.clickOn ? 'on' : ''}" data-act="click">Click ${song.bpm ? song.bpm : ''}</button>
         <input type="range" min="0" max="1.5" step="0.01" value="${p.clickVol}" class="clickvol" aria-label="Âm lượng click" ${song.bpm ? '' : 'disabled'}>
-        <select class="clickrate" aria-label="Tốc độ click">${[[1, '×1'], [2, '×2'], [0.5, '÷2']].map(([v, l]) => `<option value="${v}" ${p.clickRate === v ? 'selected' : ''}>${l}${song.bpm ? ' · ' + Math.round(song.bpm * v) : ''}</option>`).join('')}</select>
+        <select class="clickrate" aria-label="Tốc độ click">${RATES.map(([v, l]) => `<option value="${v}" ${p.clickRate === v ? 'selected' : ''}>${l}${song.bpm ? ' · ' + Math.round(song.bpm * v) : ''}</option>`).join('')}</select>
         <select class="countin" aria-label="Đếm vào">
           ${[0, 1, 2].map(n => `<option value="${n}" ${p.countInBars === n ? 'selected' : ''}>${n ? `Đếm vào ${n} ô` : 'Không đếm vào'}</option>`).join('')}
         </select>
@@ -487,7 +488,7 @@ function viewSong(view, id, q) {
       const s = p.stems[+e.target.closest('.stem').dataset.i]; s.vol = +e.target.value; p.applyGains(); saveMix();
     });
     $('.clickvol', view).addEventListener('input', (e) => { p.clickVol = +e.target.value; p.applyGains(); saveMix(); });
-    $('.clickrate', view).addEventListener('change', (e) => { const r = +e.target.value; if (ctx.setRate) ctx.setRate(r, false); else { p.clickRate = r; localStorage.setItem('br.rate.' + song.id, String(r)); } });
+    $('.clickrate', view).addEventListener('change', (e) => { const r = parseRate(e.target.value); if (ctx.setRate) ctx.setRate(r, false); else { p.clickRate = r; localStorage.setItem('br.rate.' + song.id, String(r)); } });
     $('.countin', view).addEventListener('change', (e) => { p.countInBars = +e.target.value; S.setPrefs({ countInBars: p.countInBars }); });
 
     $('#mix', view).addEventListener('click', (e) => {
@@ -581,6 +582,17 @@ function startBeatLoop(view, sctx) {
         }
       }
       for (const c of sctx.ctrls) c.setTime(t);
+      // count-in / pre-roll before bar 1: big countdown so nobody has to count bars
+      const pre = $('#preroll', view);
+      if (pre) {
+        const tl = sctx.mm.tl, st = tl.pickup ? tl.pickup.t : 0;
+        if (t != null && !tl.noTempo && t < st - 0.02) {
+          const b = barAt(tl, t); const left = Math.max(1, Math.ceil(-t / (b.full * b.beatDur) - 1e-6)); const beat = Math.floor((t - b.t) / b.beatDur + 1e-6) + 1;
+          const key = left + '/' + beat;
+          if (pre.dataset.k !== key) { pre.dataset.k = key; pre.innerHTML = `<b>ĐẾM VÀO</b><span>còn <em>${left}</em> ô</span><i>${Array.from({ length: b.beats }, (_, k) => `<u class="${k < beat ? 'on' : ''}${k ? '' : ' a'}"></u>`).join('')}</i><small>${b.bpm} BPM · ${b.full}/${b.unit}</small>`; }
+          pre.hidden = false;
+        } else if (!pre.hidden) { pre.hidden = true; pre.dataset.k = ''; }
+      }
     }
     if (!p || !p.duration) return;
     const pos = p.currentPos();
@@ -658,7 +670,7 @@ function viewLive(view, slId, i) {
     if (z) scroller.scrollBy({ top: (+z.dataset.scroll) * scroller.clientHeight * 0.8, behavior: 'smooth' });
     if (e.target.closest('[data-act="lclick"]')) {
       unlockAudio();
-      if (liveMm?.running) liveMm.stop(); else { liveMm?.stop(); liveMm = new GridMetronome(song); liveMm.rate = +localStorage.getItem('br.rate.' + song.id) || 1; const tl = liveMm.tl; liveMm.start(tl.pickup ? tl.pickup.t : 0); }
+      if (liveMm?.running) liveMm.stop(); else { liveMm?.stop(); liveMm = new GridMetronome(song); liveMm.rate = parseRate(localStorage.getItem('br.rate.' + song.id) || 1); const tl = liveMm.tl; liveMm.start(tl.pickup ? tl.pickup.t : 0); }
       e.target.closest('[data-act="lclick"]').classList.toggle('on', !!liveMm?.running);
     }
   });
@@ -686,7 +698,7 @@ function viewLive(view, slId, i) {
 function viewMetronome(view, q) {
   if (q.bpm) metro.bpm = +q.bpm;
   const SIGS = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'];
-  const SUBS = [[1, '♩'], [2, '♪♪'], [3, '3'], [4, '♬♬']];
+  const SUBS = [[1, '♩'], [2, '♪♪'], [3, '3'], [4, '♬♬'], [1 / 3, '÷3 (6/8)']];
   view.innerHTML = `
     <header class="bar"><div class="bar-title"><h1>Metronome</h1><small>Click độc lập</small></div></header>
     <div class="content metro">
@@ -836,9 +848,10 @@ function leaderToggle(song, nav) {
   const p = player && playerSongId === song.id ? player : null;
   if (p?.playing) { L.command('stop', { songId: song.id, pos: p.currentPos() }); return; }
   if (!p && songCtl?.mm?.running) { L.command('stop', { songId: song.id }); return; }
-  const tl = buildTimeline(song);
-  const pos = p ? p.pos : (+song.offset || 0) + (tl.pickup ? tl.pickup.t : 0);
-  const ci = S.getPrefs().countInBars || 0;
+  const tl = buildTimeline(song); const pr = prerollDur(song, tl);
+  // song with recorded pre-roll: start at the top of the file, no extra count-in (the Count track already counts)
+  const pos = p ? p.pos : (+song.offset || 0) + (pr ? -pr : (tl.pickup ? tl.pickup.t : 0));
+  const ci = pr ? 0 : (S.getPrefs().countInBars || 0);
   const b0 = barAt(tl, Math.max(0, pos - (+song.offset || 0)));
   const ciDur = tl.noTempo ? 0 : ci * b0.full * b0.beatDur;
   L.command('play', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos, countIn: ci, at: L.serverNow() + 1500 + ciDur * 1000, chain: !!(nav && S.getPrefs().chain) });
@@ -860,7 +873,7 @@ function renderLiveBar(el, song, nav) {
       <button data-lv="next" ${nav?.next ? '' : 'disabled'} aria-label="Bài sau">${ICON.next}</button>`;
   } else {
     el.className = 'livebar';
-    el.innerHTML = `<span class="ldot ${st.connected ? 'on' : ''}"></span><b>${st.connected ? 'Đang theo Leader' : 'Mất kết nối Leader…'}</b><small>${st.rtt != null ? 'ping ' + Math.round(st.rtt) + 'ms' : ''}</small><span class="sp"></span>
+    el.innerHTML = `<span class="ldot ${st.connected ? 'on' : ''}"></span><b>${st.connected ? '🔒 Đang theo Leader' : 'Mất kết nối Leader…'}</b><small>${st.rtt != null ? 'ping ' + Math.round(st.rtt) + 'ms' : ''}</small><span class="sp"></span>
       <button data-lv="sound" class="${st.sound ? 'on' : ''}">${st.sound ? '🔊 Tiếng' : '🔇 Chỉ xem'}</button>`;
   }
 }
@@ -914,9 +927,10 @@ function planChain(song, m) {
   const sendAt = endAt - 3500 - L.serverNow();
   if (brk && +brk.bars > 0) { down += buildTimeline(breakSong(brk, nextSong)).end * 1000; later(() => dispatch({ cmd: 'break', sl: m.sl, item: brkIdx, at: endAt }), sendAt); }
   if (!nextSong) { later(() => { if (!hasAudio(song) && songCtl?.songId === song.id) songCtl.stopMetronome?.(); if (!L.isActive()) toast('Hết setlist 🎉'); }, endAt - L.serverNow() + 300); return; }
-  const ntl = buildTimeline(nextSong);
-  if (!(brk && +brk.bars > 0) && ntl.pickup) down += -ntl.pickup.t * 1000; // pickup after the previous song ends
-  const at = down - (+nextSong.offset || 0) * 1000;
+  const ntl = buildTimeline(nextSong); const npr = prerollDur(nextSong, ntl);
+  if (!npr && !(brk && +brk.bars > 0) && ntl.pickup) down += -ntl.pickup.t * 1000; // pickup after the previous song ends
+  // pre-roll (N bars of click/count recorded before the intro): the file starts right after the break, bar 1 follows N bars later
+  const at = down - ((+nextSong.offset || 0) - npr) * 1000;
   later(() => dispatch({ cmd: 'play', songId: nextSong.id, sl: m.sl, i: nextI, pos: 0, at, countIn: 0, chain: true }), sendAt + 50);
 }
 async function handleCmd(m) {
@@ -995,8 +1009,24 @@ setInterval(() => {
   const st = L.live.state; if (!st.connected) return;
   L.sendStatus({ song: songCtl?.songId || null, ready: !!(player && player.duration && playerSongId === songCtl?.songId), err: L.live.track ? Math.round(L.live.track.err * 1000) : null, rtt: st.rtt != null ? Math.round(st.rtt) : null, sound: st.sound, lat: st.manualMs });
 }, 1500);
+/* ---------- member in a live show: follow-only ----------
+   Nothing on a member's phone may move playback away from the leader: no seeking by tapping bars,
+   no start/stop/tempo, no navigating to another song. Personal things stay: zoom, dark sheet, notes, sound on/off, click subdivision. */
+const memberLocked = () => L.isActive() && L.live.state.role === 'member';
+const LOCK_SEL = '#sheet, [data-mm="go"], [data-mm="-"], [data-mm="+"], [data-mm="tap"], [data-act="toggle"], [data-act="start"], [data-act="rew"], [data-act="fwd"], [data-act="loop"], [data-mk], [data-act="chain"], .songnav a, [data-act="back"], .wave-wrap, .mini-bar, #tabbar a:not([href="#/sync"]), [data-load], .row[href]';
+let lockToastT = 0;
+const lockGuard = (e) => {
+  if (!memberLocked()) return;
+  const t = e.target.closest?.(LOCK_SEL); if (!t) return;
+  if (document.body.dataset.view === 'sync' && !t.closest('#tabbar')) return; // Live page itself stays usable (leave button…)
+  if (e.type === 'pointerdown' && !t.matches('.wave-wrap, .mini-bar')) return; // keep scrolling / pinch on the sheet
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  if (e.type === 'click' && Date.now() - lockToastT > 1500) { lockToastT = Date.now(); toast('🔒 Đang theo Leader — điều khiển do Leader nắm. Rời buổi diễn ở tab Live.'); }
+};
+['click', 'pointerdown'].forEach(ev => document.addEventListener(ev, lockGuard, true));
 L.live.addEventListener('change', () => {
   document.body.classList.toggle('live-on', L.live.state.connected);
+  document.body.classList.toggle('live-member', memberLocked());
   if (document.body.dataset.view === 'sync') route();
 });
 

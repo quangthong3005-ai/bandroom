@@ -44,6 +44,8 @@ npm run admin        # mở http://localhost:5174
   - Admin tự kiểm tra: backing có ngắn hơn chart không, Count với Backing có cùng độ dài, cùng sample rate không, và sample rate của máy có khớp file không.
   - Bài cũ còn stems tập thì có nút **Xoá stems cũ**.
 
+**Click/đếm trước intro**: nếu file backing có N ô click/count trước intro, chỉ cần điền **Click trước intro (ô)** = N, **không** tạo N ô trống trong chart. Chart vẫn bắt đầu từ ô 1 = đầu intro. App tự cộng N ô (theo tempo và nhịp của ô 1) vào "Ô 1 bắt đầu lúc", và tự tính lại khi bạn đổi BPM hoặc nhịp. Khi diễn: leader phát từ đầu file, máy thành viên hiện khung **ĐẾM VÀO · còn N ô**. Trong setlist, phần click này chạy **sau** đoạn nghỉ.
+
 **Cấu trúc & hợp âm (theo ô nhịp)**
 - Tạo các đoạn Intro / Verse / Chorus…, gõ hợp âm rồi Enter. Mỗi hợp âm mặc định dài **1 ô** theo nhịp bài: 4/4 là 4 phách, 3/4 là 3 phách.
 - Chỉnh độ dài bằng −/+, hoặc gõ `Am:2` (2 phách). `%` = lặp hợp âm trước 1 ô.
@@ -124,6 +126,10 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 - **Bắt buộc dùng tai nghe có dây.** Bluetooth trễ 150–300 ms nên không đồng bộ được.
 - Kết nối online qua 4G thường lệch vài ms đến khoảng 20 ms, tuỳ mạng (ước tính). Một số nhà mạng chặn kết nối thẳng giữa các máy (NAT); khi đó máy đó không vào được, hãy dùng chế độ mạng nội bộ.
 - Đo thử chế độ mạng nội bộ trên máy ảo: các máy lệch nhau **1–5 ms**. Nên chạy thử cả band trước buổi diễn.
+
+**Máy thành viên khi đang Live chỉ để theo dõi**: không chạm vào ô nhịp để tua, không bật/tắt hay đổi tempo metronome, không chuyển bài hay chuyển tab được. Vẫn chỉnh được những thứ chỉ ảnh hưởng máy mình: phóng to, sheet nền tối, ghi chú, bật/tắt tiếng, kiểu click (×2 ×3 ÷2 ÷3). Muốn thoát thì vào tab Live → Rời.
+
+**Chia click**: ×2 (móc đơn), ×3 (chùm ba), ÷2, ÷3. Bài 6/8 và 12/8 tính BPM theo nốt móc đơn, nên ÷3 cho click theo nốt đen chấm (phách 1 · 4 · 7 · 10).
 
 ## 5. Giới hạn cần biết
 

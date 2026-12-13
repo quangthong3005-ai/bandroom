@@ -188,15 +188,8 @@ export class StemPlayer extends EventTarget {
     this.offset = +song.offset || 0;
   }
 
-  // next click at/after song position pos (respects clickRate ×2 / ÷2)
-  _nextClick(pos) {
-    const r = this.clickRate || 1; const t = pos - this.offset;
-    let b = nextBeat(this.tl, t);
-    if (r === 2) { const m = b.t - b.beatDur / 2; if (m >= t - 1e-6) return { p: m + this.offset, whole: false }; }
-    let g = 0;
-    while (r === 0.5 && b.beat % 2 === 1 && g++ < 16) b = nextBeat(this.tl, b.t + 1e-4);
-    return { p: b.t + this.offset, whole: true, accent: b.accent, beat: b.beat, beats: b.beats };
-  }
+  // next click at/after song position pos (respects clickRate ×2 ×3 ÷2 ÷3)
+  _nextClick(pos) { const ev = nextClickEv(this.tl, pos - this.offset, this.clickRate || 1); return { ...ev, p: ev.t + this.offset }; }
 
   // Count-in plan: N bars ending at the downbeat of the bar that contains pos (or bar 1 if pos is before it)
   _countIn(pos, n) {
@@ -494,6 +487,22 @@ export class Metronome {
   }
 }
 
+/* ---------------- click subdivisions ----------------
+   rate 1 = every beat · 2 = eighths · 3 = triplets · 0.5 = every 2nd beat · 1/3 = every 3rd beat
+   (6/8, 12/8: BPM counts eighth notes, ÷3 clicks the dotted-quarter pulse 1 · 4 · 7 · 10)          */
+export const RATES = [[1, '×1'], [2, '×2'], [3, '×3'], [0.5, '÷2'], [1 / 3, '÷3']];
+export const rateLabel = (r) => (RATES.find(x => Math.abs(x[0] - r) < 1e-6) || [0, '×1'])[1];
+export const parseRate = (v) => { v = String(v); if (v === '1/3') return 1 / 3; const n = +v; return RATES.find(x => Math.abs(x[0] - n) < 1e-3)?.[0] || 1; };
+export function nextClickEv(tl, t, rate = 1) {
+  let b = nextBeat(tl, t);
+  if (rate === 2 || rate === 3) {
+    for (let k = rate - 1; k >= 1; k--) { const m = b.t - b.beatDur * k / rate; if (m >= t - 1e-6) return { t: m, whole: false }; }
+  }
+  const skip = rate < 1 ? Math.round(1 / rate) : 1;
+  let g = 0; while (skip > 1 && b.beat % skip !== 0 && g++ < 32) b = nextBeat(tl, b.t + 1e-4);
+  return { t: b.t, whole: true, accent: b.accent, beat: b.beat, beats: b.beats, bpm: b.bpm, bar: b.bar };
+}
+
 /* ---------------- Song metronome: follows a song's tempo/meter map ---------------- */
 export class GridMetronome {
   constructor(song) { this.setSong(song); this.rate = 1; this.scale = 1; this.running = false; this.queue = []; this.vol = 0.9; this.silent = false; }
@@ -517,12 +526,9 @@ export class GridMetronome {
   now() { return this.t0 + (getCtx().currentTime - this.t0Ctx) * this.scale; }
   setScale(k) { if (this.running) { const t = this.now(); this.t0 = t; this.t0Ctx = getCtx().currentTime; this.schedT = t; } this.scale = k; }
   ctxOf(t) { return this.t0Ctx + (t - this.t0) / this.scale; }
-  _next(t) {
-    let b = nextBeat(this.tl, t);
-    if (this.rate === 2) { const m = b.t - b.beatDur / 2; if (m >= t - 1e-6) return { t: m, whole: false }; }
-    let g = 0; while (this.rate === 0.5 && b.beat % 2 === 1 && g++ < 16) b = nextBeat(this.tl, b.t + 1e-4);
-    return { t: b.t, whole: true, accent: b.accent, beat: b.beat, beats: b.beats, bpm: b.bpm, bar: b.bar };
-  }
+  _next(t) { return nextClickEv(this.tl, t, this.rate); }
+  // change subdivision without restarting (keeps Live sync)
+  setRate(r) { this.rate = r; if (this.running) { this.schedT = this.now() + 0.13 * this.scale; } }
   _tick() {
     const c = getCtx(); let guard = 0;
     while (guard++ < 64) {
