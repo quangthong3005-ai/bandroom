@@ -1,5 +1,5 @@
 // App-shell service worker. Content (sheets/stems) is cached separately by the app in 'bandroom-content-v1'.
-const VERSION = 'shell-v2';
+const VERSION = 'shell-v3';
 const SHELL = [
   './', 'index.html', 'app.css', 'config.js', 'manifest.webmanifest',
   'js/app.js', 'js/audio.js', 'js/sync.js', 'js/sheet.js', 'js/theory.js', 'js/chart.js', 'js/score.js',
@@ -9,7 +9,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {

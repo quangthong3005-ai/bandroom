@@ -712,13 +712,16 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     reg.addEventListener('updatefound', () => {
       const nw = reg.installing;
       nw && nw.addEventListener('statechange', () => {
-        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-          const b = $('#update'); b.classList.add('show');
-          b.onclick = () => { nw.postMessage('skipWaiting'); };
-        }
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) nw.postMessage('skipWaiting');
       });
     });
   }).catch(() => {});
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  // new version activates by itself; reload right away only if nothing is playing / no show in progress
+  const bootAt = Date.now(); let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded) return;
+    const busy = player?.playing || document.body.dataset.view === 'live' || metro.running;
+    if (Date.now() - bootAt < 8000 && !busy) { reloaded = true; location.reload(); return; }
+    const b = $('#update'); b.classList.add('show'); b.onclick = () => { reloaded = true; location.reload(); };
+  });
 }
