@@ -40,6 +40,7 @@ export function getFileIndex() { try { return JSON.parse(localStorage.getItem(LS
 export const lastSync = () => +localStorage.getItem(LS.lastSync) || 0;
 
 export function isOffline(path) {
+  if (!window.caches) return true;
   const lib = getLibrary(); const idx = getFileIndex();
   return !!(lib.files[path] && idx[path] === lib.files[path].hash);
 }
@@ -98,6 +99,12 @@ async function doSync({ silent } = {}) {
   const prefs = getPrefs();
   const stemFiles = new Set(remote.songs.flatMap(s => (s.stems || []).map(x => x.file)));
   const idx = getFileIndex();
+  if (!window.caches) { // not a secure context (e.g. Live Sync over LAN http): files stream from the Leader's server
+    localStorage.setItem(LS.lastSync, String(Date.now()));
+    emit('sync', { phase: 'done', failed: 0, downloaded: 0, changed });
+    emit('library', remote);
+    return true;
+  }
   const cache = await caches.open(CACHE);
 
   // remove files no longer in library (or stems if user disabled them)
@@ -140,7 +147,7 @@ async function doSync({ silent } = {}) {
 }
 
 export async function clearOffline() {
-  await caches.delete(CACHE);
+  if (window.caches) await caches.delete(CACHE);
   localStorage.removeItem(LS.index);
   emit('library', getLibrary());
 }

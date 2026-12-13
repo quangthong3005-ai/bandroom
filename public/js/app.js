@@ -1,5 +1,6 @@
 import { StemPlayer, Metronome, TapTempo, unlockAudio, parseTimeSig, getCtx } from './audio.js';
 import { songMarkers, timing, semitonesBetween } from './theory.js';
+import * as L from './live.js';
 import * as S from './sync.js';
 import { renderSheets, releaseSheetUrls } from './sheet.js';
 
@@ -87,6 +88,7 @@ function route() {
     case 'live': cleanup = viewLive(view, decodeURIComponent(parts[1]), +parts[2] || 0); break;
     case 'metronome': cleanup = viewMetronome(view, q); break;
     case 'settings': cleanup = viewSettings(view); break;
+    case 'sync': cleanup = viewSync(view); break;
     default: cleanup = viewSetlists(view);
   }
 }
@@ -205,6 +207,7 @@ function viewSong(view, id, q) {
   if (!song) { view.innerHTML = `<header class="bar"><button class="icon-btn" data-act="back">${ICON.back}</button><h1>Không tìm thấy bài</h1></header>`; bindCommon(view); return; }
   const nav = setlistNav(q);
   const prefs = S.getPrefs();
+  const liveOn = L.isActive();
   const ts = parseTimeSig(song.timeSig);
   const hasStems = (song.stems || []).length > 0;
   let tab = q.tab === 'mix' && hasStems ? 'mix' : 'sheet';
@@ -223,6 +226,7 @@ function viewSong(view, id, q) {
       ${song.duration ? `<span class="chip"><i>Dài</i>${fmtT(song.duration)}</span>` : ''}
       ${nav?.item?.note ? `<span class="chip note">${esc(nav.item.note)}</span>` : ''}
     </div>
+    ${liveOn ? `<div class="livebar" id="livebar"></div>` : ''}
     ${hasStems ? `<div class="seg" role="tablist"><button data-tab="sheet">Sheet</button><button data-tab="mix">Tập với stems</button></div>` : ''}
     <section class="pane sheet-pane">
       <div class="sheet-tools">
@@ -315,16 +319,34 @@ function viewSong(view, id, q) {
   };
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
   setTab(tab);
+  songCtl = { songId: song.id, ensurePlayer: hasStems ? () => ensurePlayer() : async () => {}, nav };
+  if (liveOn) {
+    const paint = () => renderLiveBar($('#livebar', view), song, nav);
+    paint();
+    const onCh = () => paint();
+    L.live.addEventListener('change', onCh); L.live.addEventListener('presence', onCh);
+    $('#livebar', view).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lv]'); if (!b) return; unlockAudio();
+      const a = b.dataset.lv;
+      if (a === 'sound') { L.setSound(!L.live.state.sound); if (player) player.setOutput(L.live.state.sound); }
+      if (a === 'prev' && nav?.prev) leaderLoad(nav.sl.id, nav.i - 1);
+      if (a === 'next' && nav?.next) leaderLoad(nav.sl.id, nav.i + 1);
+      if (a === 'stop') L.command('stop', { songId: song.id, pos: 0 });
+    });
+    liveCleanups.push(() => { L.live.removeEventListener('change', onCh); L.live.removeEventListener('presence', onCh); });
+    if (hasStems) setTimeout(() => ensurePlayer(), 50); // preload so the band is ready
+  }
 
-  if (!hasStems) { return startBeatLoop(view, ctx); }
+  if (!hasStems) { const stopLoop = startBeatLoop(view, ctx); return () => { stopLoop(); liveCleanups.splice(0).forEach(f => f()); if (songCtl?.songId === song.id) songCtl = null; }; }
 
   // ---------- player ----------
   let built = false;
   async function ensurePlayer() {
-    if (player && playerSongId === song.id) { if (!built) buildMixer(); return; }
+    if (player && playerSongId === song.id) { await player._loading; if (!built && player.duration) buildMixer(); return; }
     disposePlayer();
     player = new StemPlayer(); playerSongId = song.id;
     const p = player;
+    let done; p._loading = new Promise(r => { done = r; });
     p.setSongInfo(song);
     const mix = S.getMix(song.id);
     p.countInBars = prefs.countInBars;
@@ -333,6 +355,8 @@ function viewSong(view, id, q) {
     try {
       await p.load(song.stems, S.getArrayBuffer, (f) => { const i = $('#mixload .pbar i', view); if (i) i.style.width = Math.round(f * 100) + '%'; });
     } catch (e) { console.error(e); }
+    done();
+    applyLiveToPlayer(p);
     if (p !== player) return;
     if (!p.duration) { $('#mix', view).innerHTML = `<div class="empty">${navigator.onLine ? 'Không nạp được backing track.' : 'Backing track chưa tải về máy. Hãy online và đồng bộ (bật "Tải backing track" trong Cài đặt).'}</div>`; return; }
     if (mix?.stems) for (const s of p.stems) { const m = mix.stems[s.name]; if (m) Object.assign(s, { vol: m.vol ?? 1, mute: !!m.mute, solo: !!m.solo }); }
@@ -463,13 +487,15 @@ function viewSong(view, id, q) {
     const a = e.target.closest('[data-act="toggle"]'); if (!a) return;
     unlockAudio();
     if (ctx.mm.running) ctx.mmStop();
+    if (L.live.state.role === 'leader') { leaderToggle(song, nav); return; }
     if (!player || playerSongId !== song.id) { a.classList.add('busy'); ensurePlayer().then(() => { a.classList.remove('busy'); player?.duration && player.play(); }); return; }
     if (player.duration) player.toggle();
   });
   const mbar = $('#mbar', view);
   mbar?.addEventListener('click', (e) => { if (!player?.duration || playerSongId !== song.id) return; const r = mbar.getBoundingClientRect(); player.seek((e.clientX - r.left) / r.width * player.duration); });
 
-  return startBeatLoop(view, ctx);
+  const stopLoop = startBeatLoop(view, ctx);
+  return () => { stopLoop(); liveCleanups.splice(0).forEach(f => f()); if (songCtl?.songId === song.id) songCtl = null; };
 }
 
 // per-frame UI updates for the song view (time, waveform, beat flash, play state)
@@ -724,7 +750,147 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+/* ---------------- Live Sync ---------------- */
+let songCtl = null;
+const liveCleanups = [];
+function applyLiveToPlayer(p) {
+  if (!L.isActive()) return;
+  if (L.live.state.role === 'leader') { p.silentCountIn = true; p.clickOn = false; p.setOutput(true); }
+  else p.setOutput(L.live.state.sound);
+}
+function leaderToggle(song, nav) {
+  const p = player && playerSongId === song.id ? player : null;
+  if (p?.playing) { L.command('stop', { songId: song.id, pos: p.currentPos() }); return; }
+  const pos = p ? p.pos : 0;
+  const ci = S.getPrefs().countInBars || 0;
+  const ts = parseTimeSig(song.timeSig);
+  const ciDur = song.bpm ? ci * ts.beats * 60 / song.bpm : 0;
+  L.command('play', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos, countIn: ci, at: L.serverNow() + 1500 + ciDur * 1000 });
+}
+function leaderLoad(slId, i) {
+  const sl = S.setlistById(slId); const it = sl && songItems(sl)[i]; if (!it) return;
+  L.command('load', { songId: it.songId, sl: slId, i });
+}
+function renderLiveBar(el, song, nav) {
+  if (!el) return;
+  const st = L.live.state;
+  const members = st.members.filter(m => m.role === 'member');
+  const ready = members.filter(m => m.status?.song === song.id && m.status?.ready).length;
+  if (st.role === 'leader') {
+    el.className = 'livebar leader';
+    el.innerHTML = `<span class="ldot ${st.connected ? 'on' : ''}"></span><b>LEADER</b><small>${members.length} thành viên · ${ready} sẵn sàng</small><span class="sp"></span>
+      <button data-lv="prev" ${nav?.prev ? '' : 'disabled'} aria-label="Bài trước">${ICON.prev}</button>
+      <button class="lvplay" data-act="toggle">${player?.playing && playerSongId === song.id ? ICON.pause : ICON.play}</button>
+      <button data-lv="next" ${nav?.next ? '' : 'disabled'} aria-label="Bài sau">${ICON.next}</button>`;
+  } else {
+    el.className = 'livebar';
+    el.innerHTML = `<span class="ldot ${st.connected ? 'on' : ''}"></span><b>${st.connected ? 'Đang theo Leader' : 'Mất kết nối Leader…'}</b><small>${st.rtt != null ? 'ping ' + Math.round(st.rtt) + 'ms' : ''}</small><span class="sp"></span>
+      <button data-lv="sound" class="${st.sound ? 'on' : ''}">${st.sound ? '🔊 Tiếng' : '🔇 Chỉ xem'}</button>`;
+  }
+}
+async function waitCtl(songId, ms = 10000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { if (songCtl?.songId === songId) return songCtl; await new Promise(r => setTimeout(r, 50)); }
+  return null;
+}
+function goSong(m) {
+  if (document.body.dataset.view === 'song' && songCtl?.songId === m.songId) return;
+  location.hash = `#/song/${encodeURIComponent(m.songId)}` + (m.sl != null ? `?sl=${encodeURIComponent(m.sl)}&i=${m.i}` : '');
+}
+L.live.addEventListener('cmd', async (e) => {
+  const m = e.detail;
+  if (!S.songById(m.songId)) { if (m.cmd !== 'stop') toast('Leader chọn bài chưa có trên máy — hãy đồng bộ'); return; }
+  if (m.cmd === 'load') { L.stopDrift(); if (player?.playing) player.pause(); goSong(m); }
+  if (m.cmd === 'play') {
+    goSong(m);
+    const ctl = await waitCtl(m.songId); if (!ctl) return;
+    await ctl.ensurePlayer();
+    if (player && playerSongId === m.songId && player.duration) { applyLiveToPlayer(player); L.startSynced(player, m); }
+  }
+  if (m.cmd === 'stop') { L.stopDrift(); if (player && playerSongId === m.songId) { player.pause(); if (m.pos != null) player.seek(m.pos); } }
+});
+setInterval(() => {
+  const st = L.live.state; if (!st.connected) return;
+  L.sendStatus({ song: songCtl?.songId || null, ready: !!(player && player.duration && playerSongId === songCtl?.songId), err: L.live.track ? Math.round(L.live.track.err * 1000) : null, rtt: st.rtt != null ? Math.round(st.rtt) : null, sound: st.sound, lat: st.manualMs });
+}, 1500);
+L.live.addEventListener('change', () => {
+  document.body.classList.toggle('live-on', L.live.state.connected);
+  if (document.body.dataset.view === 'sync') route();
+});
+
+let qrReady = null;
+const loadQr = () => qrReady ||= new Promise((res) => { const s = document.createElement('script'); s.src = 'vendor/qrcode.js'; s.onload = () => res(window.qrcode); s.onerror = () => res(null); document.head.appendChild(s); });
+
+function viewSync(view) {
+  const st = L.live.state; const prefs = S.getPrefs(); const lib = S.getLibrary();
+  const avail = L.liveAvailable();
+  const name = localStorage.getItem('br.live.name') || '';
+  const role = st.role;
+  const memberRows = () => st.members.map(m => `<div class="row"><span class="num ico" style="--c:${m.role === 'leader' ? '#0B3D91' : '#12A594'}">${esc((m.name || '?')[0])}</span>
+      <div class="row-main"><b>${esc(m.name)}${m.role === 'leader' ? ' · Leader' : ''}</b><small>${esc(m.inst || '')}${m.status?.rtt != null ? ' · ping ' + m.status.rtt + 'ms' : ''}${m.status?.err != null ? ' · lệch ' + (m.status.err > 0 ? '+' : '') + m.status.err + 'ms' : ''}${m.status?.lat ? ' · bù ' + m.status.lat + 'ms' : ''}${m.status?.sound === false ? ' · chỉ xem' : ''}</small></div>
+      <div class="row-tags">${m.role === 'member' ? (m.status?.ready ? '<span class="tag ok">Sẵn sàng</span>' : '<span class="tag">Đang nạp…</span>') : ''}</div></div>`).join('') || '<div class="empty small">Chưa có ai kết nối</div>';
+  view.innerHTML = `
+    <header class="bar"><div class="bar-title"><h1>Live Sync</h1><small>Cả band chạy chung một đồng hồ</small></div></header>
+    <div class="content settings">
+      ${!avail ? `<div class="card install"><b>Live Sync chạy qua máy của Leader</b><p>Khi diễn, Leader mở Admin trên Mac. Mọi người dùng chung Wi-Fi/hotspot với Mac rồi <b>quét mã QR trên máy Leader</b> (link dạng <span class="kbd">http://192.168.x.x:5174/app/</span>). Link GitHub hiện tại không kết nối được tới máy trong mạng nội bộ.</p></div>` : !st.connected ? `
+      <div class="card">
+        ${L.isLocalHost() ? `<div class="set-row"><div><b>Máy này là Leader</b><small>Phát backing track ra FOH và điều khiển cả band</small></div><button class="btn primary" data-sx="leader">Làm Leader</button></div>` : ''}
+        <label class="set-row"><div><b>Tên của bạn</b></div><input class="txt" id="lvname" value="${esc(name)}" placeholder="VD: Minh bass"></label>
+        <div class="set-row"><div><b>Tham gia buổi diễn</b><small>Nhạc cụ: ${esc((ROLES.find(r => r[0] === prefs.role) || ROLES[0])[1])} (đổi trong Cài đặt)</small></div><button class="btn primary" data-sx="join">Tham gia</button></div>
+        ${st.error ? `<p class="muted" style="color:var(--bad)">${esc(st.error)}</p>` : ''}
+        <p class="muted">Dùng tai nghe <b>có dây</b>. Tai nghe Bluetooth trễ 150–300 ms nên không thể đồng bộ.</p>
+      </div>` : role === 'leader' ? `
+      <div class="card"><div class="set-row"><div><b>Bạn là Leader</b><small>Máy này phát FOH (không click, không đếm vào). Thành viên nghe đếm vào & click trên máy họ.</small></div><button class="btn danger" data-sx="leave">Dừng Live</button></div></div>
+      <div class="card"><b>Thành viên quét mã để vào</b><div class="qr" id="qr"></div><div id="lanurls" class="muted"></div></div>
+      <div class="card"><b>Chọn setlist</b>
+        <select id="lvsl" class="txt">${lib.setlists.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(sl => `<option value="${esc(sl.id)}">${esc(sl.name)} · ${esc(sl.date)}</option>`).join('')}</select>
+        <div class="rows" id="lvsongs" style="margin-top:10px"></div>
+        <p class="muted">Chạm vào bài để đưa cả band tới bài đó. Trong trang bài: nút ▶ trên thanh LEADER phát cho cả band (có đếm vào), ⏮ ⏭ chuyển bài.</p></div>
+      <div class="card"><b>Đang kết nối (${st.members.length})</b><div class="rows" style="margin-top:8px">${memberRows()}</div></div>` : `
+      <div class="card"><div class="set-row"><div><b>Đã vào phòng của Leader</b><small>ping ${st.rtt != null ? Math.round(st.rtt) : '–'} ms · độ chính xác đồng hồ ±${st.rtt != null ? Math.max(1, Math.round(st.rtt / 2)) : '–'} ms</small></div><button class="btn danger" data-sx="leave">Rời</button></div>
+        <label class="set-row"><div><b>Phát backing track trên máy này</b><small>Tắt nếu chỉ muốn xem sheet + thanh chạy</small></div><input type="checkbox" class="sw" id="lvsound" ${st.sound ? 'checked' : ''}></label>
+        <div class="set-row" style="display:block"><div><b>Bù trễ máy này: <span id="latv">${st.manualMs > 0 ? '+' : ''}${st.manualMs}</span> ms</b><small>Nếu nghe máy mình <b>chậm</b> hơn band → kéo sang +, <b>nhanh</b> hơn → kéo sang −</small></div>
+          <input type="range" id="lvlat" min="-120" max="120" step="1" value="${st.manualMs}" style="width:100%"></div>
+        <p class="muted">App tự chuyển tới bài Leader chọn. Bạn vẫn tự chỉnh mix (tắt phần của mình, click ×2…) trong tab "Tập với stems".</p></div>
+      <div class="card"><b>Đang kết nối (${st.members.length})</b><div class="rows" style="margin-top:8px">${memberRows()}</div></div>`}
+    </div>`;
+  view.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sx]'); if (!b) return;
+    unlockAudio();
+    const nm = $('#lvname', view)?.value.trim() || name || 'Thành viên';
+    localStorage.setItem('br.live.name', nm);
+    if (b.dataset.sx === 'leader') L.connect({ role: 'leader', name: nm === 'Thành viên' ? 'Leader' : nm, inst: prefs.role });
+    if (b.dataset.sx === 'join') L.connect({ role: 'member', name: nm, inst: prefs.role });
+    if (b.dataset.sx === 'leave') { L.stopDrift(); L.disconnect(); }
+  });
+  $('#lvsound', view)?.addEventListener('change', (e) => { L.setSound(e.target.checked); if (player) player.setOutput(e.target.checked); });
+  $('#lvlat', view)?.addEventListener('input', (e) => { const v = +e.target.value; $('#latv', view).textContent = (v > 0 ? '+' : '') + v; L.setManualMs(v); });
+  if (role === 'leader') {
+    const sel = $('#lvsl', view);
+    const up = lib.setlists.filter(s => (daysUntil(s.date) ?? 0) >= 0).sort((a, b) => (a.date || '').localeCompare(b.date || ''))[0];
+    if (up) sel.value = up.id;
+    const drawSongs = () => { const sl = S.setlistById(sel.value); $('#lvsongs', view).innerHTML = sl ? songItems(sl).map((it, i) => { const sg = S.songById(it.songId); return `<button class="row" data-load="${i}"><span class="num">${i + 1}</span><div class="row-main"><b>${esc(sg?.title || '?')}</b><small>${esc([it.key || sg?.key, sg?.bpm ? sg.bpm + ' BPM' : '', it.note].filter(Boolean).join(' · '))}</small></div></button>`; }).join('') : ''; };
+    sel.onchange = drawSongs; drawSongs();
+    $('#lvsongs', view).addEventListener('click', (e) => { const b = e.target.closest('[data-load]'); if (b) leaderLoad(sel.value, +b.dataset.load); });
+    fetch('/api/status').then(r => r.json()).then(async (j) => {
+      const urls = (j.lan || []).map(u => u + '#/sync');
+      $('#lanurls', view).innerHTML = urls.map(u => `<div><span class="kbd">${esc(u)}</span></div>`).join('') || 'Không thấy địa chỉ Wi-Fi của Mac — hãy bật Wi-Fi/hotspot.';
+      const qrlib = await loadQr();
+      if (qrlib && urls[0]) { const q = qrlib(0, 'M'); q.addData(urls[0]); q.make(); $('#qr', view).innerHTML = q.createSvgTag({ cellSize: 5, margin: 2 }); }
+    }).catch(() => {});
+  }
+  const onP = () => { if (document.body.dataset.view === 'sync') route(); };
+  let t = null; const deb = () => { clearTimeout(t); t = setTimeout(onP, 400); };
+  L.live.addEventListener('presence', deb);
+  return () => L.live.removeEventListener('presence', deb);
+}
+
 /* ---------------- boot ---------------- */
+if (L.liveAvailable()) {
+  const tb = $('#tabbar');
+  tb.insertAdjacentHTML('beforeend', `<a href="#/sync" data-tab="sync"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg><span>Live</span></a>`);
+  tb.style.gridTemplateColumns = 'repeat(5, 1fr)';
+}
 window.addEventListener('hashchange', route);
 document.addEventListener('pointerdown', () => unlockAudio(), { once: true });
 updateNetBadge();

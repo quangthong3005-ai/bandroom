@@ -8,6 +8,7 @@ import os from 'node:os';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { ROOT, PUB, CONTENT, readLibrary, writeLibrary, rebuild, slugify } from '../tools/library.mjs';
+import { attachLive } from './live-server.mjs';
 
 const run = promisify(execFile);
 const PORT = +process.env.PORT || 5174;
@@ -176,10 +177,11 @@ const server = http.createServer(async (req, res) => {
     console.error(e); send(res, 500, { error: e.message });
   }
 });
-server.listen(PORT, () => {
+attachLive(server);
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n  BandRoom Admin:  http://localhost:${PORT}`);
   console.log(`  Xem app thử:     http://localhost:${PORT}/app/`);
-  for (const u of lanUrls()) console.log(`  Từ điện thoại cùng Wi-Fi: ${u}`);
+  for (const u of lanUrls()) console.log(`  Từ điện thoại cùng Wi-Fi: ${u}   (Live Sync: ${u}#/sync)`);
   console.log(`  Nén audio: ${tools.afconvert ? 'afconvert (macOS)' : tools.ffmpeg ? 'ffmpeg' : 'KHÔNG có — nên cài ffmpeg hoặc dùng macOS'}\n`);
   if (process.argv.includes('--open')) spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [`http://localhost:${PORT}`], { stdio: 'ignore', detached: true }).unref();
 });

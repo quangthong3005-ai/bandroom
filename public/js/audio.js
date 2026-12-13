@@ -156,7 +156,7 @@ export class StemPlayer extends EventTarget {
     if (!this.playing) return this.pos;
     const el = this.ctx.currentTime - this.startCtx;
     if (el < 0) return this.startPos;
-    let p = this.startPos + el;
+    let p = this.startPos + el * (this.rate || 1);
     const L = this.loop;
     if (L.on && L.b > L.a && p >= L.b) p = L.a + ((p - L.b) % (L.b - L.a));
     return Math.min(p, this.duration);
@@ -202,6 +202,68 @@ export class StemPlayer extends EventTarget {
     this.dispatchEvent(new Event('loop'));
   }
 
+  // Start so that song position `pos` is heard at AudioContext time `ctxStart` (used by Live Sync).
+  playAt(ctxStart, pos, countInBars = 0) {
+    if (!this.duration) return;
+    if (this.playing) this._halt();
+    const c = this.ctx;
+    if (c.state === 'suspended') c.resume();
+    const now = c.currentTime + 0.03;
+    this.beatQueue = [];
+    pos = Math.max(0, pos);
+    if (ctxStart < now) { pos += now - ctxStart; ctxStart = now; }
+    if (pos >= this.duration - 0.01) { this.pos = 0; this.dispatchEvent(new Event('state')); return; }
+    const beat = this.bpm ? 60 / this.bpm : 0;
+    if (countInBars && beat) {
+      const ciDur = countInBars * this.beats * beat;
+      const downCtx = ctxStart + Math.max(0, this.offset - pos);
+      const n = countInBars * this.beats;
+      for (let k = 0; k < n; k++) {
+        const t = downCtx - ciDur + k * beat;
+        if (t < now) continue;
+        if (!this.silentCountIn) scheduleClick(c, this.master, t, k % this.beats === 0, 0.9);
+        this.beatQueue.push({ t, beat: k % this.beats, countIn: true, n: n - k });
+      }
+    }
+    this._launch(ctxStart, pos);
+  }
+
+  // Tiny speed change to pull back clock drift (Live Sync). r ≈ 1 ± 0.002 is inaudible.
+  setRate(r) {
+    if (!this.playing) { this.rate = 1; return; }
+    const now = this.ctx.currentTime;
+    if (now < this.startCtx) return;
+    const p = this.currentPos();
+    this.startPos = p; this.startCtx = now;
+    for (const s of this.sources) { try { s.playbackRate.setValueAtTime(r, now); } catch {} }
+    this.schedCtx = now + (this.schedPos - p) / r;
+    this.rate = r;
+  }
+
+  setOutput(on) { this.master.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.02); }
+
+  _launch(startCtx, pos) {
+    const c = this.ctx;
+    this.rate = 1;
+    this.sources = [];
+    for (const s of this.stems) {
+      if (!s.buffer) continue;
+      const src = c.createBufferSource();
+      src.buffer = s.buffer;
+      if (this.loop.on) { src.loop = true; src.loopStart = this.loop.a; src.loopEnd = Math.min(this.loop.b, s.buffer.duration); }
+      src.connect(s.gain);
+      if (pos < s.buffer.duration || this.loop.on) src.start(startCtx, Math.min(pos, s.buffer.duration - 0.001));
+      this.sources.push(src);
+    }
+    this.startCtx = startCtx; this.startPos = pos;
+    this.schedPos = pos; this.schedCtx = startCtx;
+    this.playing = true;
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this._tick(), 25);
+    this._tick();
+    this.dispatchEvent(new Event('state'));
+  }
+
   _start(pos, countIn) {
     const c = this.ctx;
     if (c.state === 'suspended') c.resume();
@@ -223,28 +285,11 @@ export class StemPlayer extends EventTarget {
         const t = downCtx - ciDur + k * beat;
         if (t < now - 0.001) continue;
         const acc = k % this.beats === 0;
-        scheduleClick(c, this.master, t, acc, 0.9);
+        if (!this.silentCountIn) scheduleClick(c, this.master, t, acc, 0.9);
         this.beatQueue.push({ t, beat: k % this.beats, countIn: true, n: n - k });
       }
     }
-
-    this.sources = [];
-    for (const s of this.stems) {
-      if (!s.buffer) continue;
-      const src = c.createBufferSource();
-      src.buffer = s.buffer;
-      if (this.loop.on) { src.loop = true; src.loopStart = this.loop.a; src.loopEnd = Math.min(this.loop.b, s.buffer.duration); }
-      src.connect(s.gain);
-      if (pos < s.buffer.duration || this.loop.on) src.start(startCtx, Math.min(pos, s.buffer.duration - 0.001));
-      this.sources.push(src);
-    }
-
-    this.startCtx = startCtx; this.startPos = pos;
-    this.schedPos = pos; this.schedCtx = startCtx;
-    this.playing = true;
-    this.timer = setInterval(() => this._tick(), 25);
-    this._tick();
-    this.dispatchEvent(new Event('state'));
+    this._launch(startCtx, pos);
   }
 
   _halt() {
@@ -258,7 +303,7 @@ export class StemPlayer extends EventTarget {
   _tick() {
     const c = this.ctx;
     // end of song
-    if (!this.loop.on && c.currentTime - this.startCtx + this.startPos >= this.duration) {
+    if (!this.loop.on && (c.currentTime - this.startCtx) * (this.rate || 1) + this.startPos >= this.duration) {
       this._halt(); this.pos = 0;
       this.dispatchEvent(new Event('state'));
       this.dispatchEvent(new Event('ended'));
@@ -273,13 +318,13 @@ export class StemPlayer extends EventTarget {
       let idx = Math.ceil((this.schedPos - this.offset) / beat - 1e-6);
       let bp = this.offset + idx * beat;
       if (this.loop.on && bp >= this.loop.b) {
-        this.schedCtx += this.loop.b - this.schedPos;
+        this.schedCtx += (this.loop.b - this.schedPos) / (this.rate || 1);
         this.schedPos = this.loop.a;
         if (this.schedCtx > horizon) break;
         continue;
       }
       if (bp > this.duration) break;
-      const t = this.schedCtx + (bp - this.schedPos);
+      const t = this.schedCtx + (bp - this.schedPos) / (this.rate || 1);
       if (t > horizon) break;
       const sb = idx / rate; const whole = Math.abs(sb - Math.round(sb)) < 1e-6;
       const inBar = ((Math.round(sb) % this.beats) + this.beats) % this.beats;

@@ -79,14 +79,31 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 | Metronome | 30–300 BPM, tap tempo, giữ +/− để tăng giảm nhanh, 2/4…12/8, chia phách ♪ / triplet / 16th, nhấn phách 1 |
 | Cài đặt | Đồng bộ + dung lượng, tắt tải stems (cho máy ít bộ nhớ), chế độ tiết kiệm RAM |
 
-## 4. Giới hạn cần biết
+## 4. Live Sync khi diễn (cả band chung một đồng hồ)
+
+1. Trên Mac của Leader: `npm run admin`. Lần đầu macOS hỏi cho phép kết nối đến cho `node`, chọn **Cho phép**.
+2. Mac và điện thoại của band dùng **chung Wi-Fi hoặc hotspot**. Không cần internet.
+3. Trên Mac, mở `http://localhost:5174/app/#/sync` → **Làm Leader** → chọn setlist. Mac phát backing track **ra FOH** qua soundcard: không có click, không có đếm vào.
+4. Thành viên quét **mã QR** trên máy Leader (hoặc mở `http://IP-của-Mac:5174/app/#/sync`) → nhập tên → **Tham gia**.
+5. Leader chạm vào bài để đưa cả band tới bài đó. Trong trang bài, dùng thanh **LEADER** ▶ / ■ / ⏮ ⏭.
+   - Mỗi lệnh Phát được hẹn trước khoảng 1,5 giây cộng thời gian đếm vào. Mọi máy bắt đầu cùng lúc theo đồng hồ chung, máy nào nhận lệnh trễ (hoặc vào giữa bài) sẽ nhảy vào đúng vị trí.
+   - Trong lúc phát, các máy tự kiểm tra lệch mỗi giây và chỉnh tốc độ cực nhỏ để không trôi.
+6. Thành viên nghe đếm vào, click và mix riêng (tắt phần của mình, click ×2…) trên in-ear từ điện thoại. Có thể chọn **Chỉ xem**, hoặc chỉnh **Bù trễ máy này** (±ms) nếu nghe thấy máy mình lệch.
+
+Đo thử trên máy ảo: các máy lệch nhau **2–5 ms**, người vào giữa bài lệch **~2–3 ms**. Ngoài thực tế còn phụ thuộc Wi-Fi và từng điện thoại, nên cần chạy thử với band trước buổi diễn.
+
+**Bắt buộc dùng tai nghe có dây.** Bluetooth trễ 150–300 ms, không đồng bộ được.
+
+Live Sync chạy qua địa chỉ `http://` trong mạng nội bộ nên không có chế độ offline: file lấy trực tiếp từ Mac, và màn hình không được giữ sáng tự động. Link GitHub vẫn dùng để tập ở nhà như bình thường.
+
+## 5. Giới hạn cần biết
 
 - **Dung lượng**: GitHub Pages giới hạn site khoảng 1 GB. Với AAC 128k mono, mỗi bài 6 stem dài 4 phút nặng khoảng 25 MB, tức chứa được **khoảng 35–40 bài**. Muốn nhiều hơn thì để `content/` trên Cloudflare R2 (miễn phí 10 GB) và sửa `public/config.js` → `contentBase`.
 - **Riêng tư**: GitHub Pages là public, ai có link đều mở được. Nếu sheet/stems cần kín thì deploy `public/` lên Cloudflare Pages và bật Cloudflare Access (đăng nhập bằng email, miễn phí tới 50 người).
 - **iPhone**: phải "Thêm vào MH chính" thì iOS mới giữ dữ liệu offline lâu dài. App đã xử lý để stems vẫn phát khi gạt công tắc im lặng (iOS 16.4+).
 - Nếu một máy cũ bị tải lại trang khi phát stems: vào Cài đặt và bật **Tiết kiệm RAM**.
 
-## 5. Cấu trúc
+## 6. Cấu trúc
 
 ```
 public/                 ← app thành viên (deploy lên Pages)
