@@ -232,8 +232,9 @@ function viewSong(view, id, q) {
         ${song.notes ? `<span class="sheet-note">${esc(song.notes)}</span>` : ''}
       </div>
       ${song.bpm ? `<div class="mmet" id="mmet"><div class="dots">${Array.from({ length: ts.beats }, (_, i) => `<i class="${i ? '' : 'a'}"></i>`).join('')}</div>
-        <button class="bpmv" data-mm="open" aria-label="Chỉnh tempo"><span id="mmbpm">${song.bpm}</span><small>BPM</small></button>
-        <span class="ext"><button data-mm="-" aria-label="Giảm">−</button><button data-mm="+" aria-label="Tăng">+</button><button class="tapb" data-mm="tap">Tap</button></span>
+        <button class="bpmv" data-mm="open" aria-label="Chỉnh tempo"><span id="mmbpm">${song.bpm}</span><small id="mmrate">BPM</small></button>
+        <span class="ext"><button data-mm="-" aria-label="Giảm">−</button><button data-mm="+" aria-label="Tăng">+</button><button class="tapb" data-mm="tap">Tap</button>
+          <button class="tapb rate" data-mm="r0.5" title="Click nửa tốc độ (VD: 100 → click 50)">÷2</button><button class="tapb rate" data-mm="r2" title="Click gấp đôi (VD: 100 → click 200)">×2</button></span>
         <button class="mgo" data-mm="go" aria-label="Bật metronome">${ICON.play}</button></div>` : ''}
       <div class="sheet-wrap"><div class="sheet ${prefs.darkSheet ? 'dark' : ''}" id="sheet"></div></div>
       <label class="mynote"><span>Ghi chú của tôi</span><textarea rows="2" placeholder="VD: vào chorus 2 đổi tiếng clean…">${esc(S.getNote(song.id))}</textarea></label>
@@ -268,11 +269,29 @@ function viewSong(view, id, q) {
   } } }).then(c => { ctx.ctrls = c; });
   // mini metronome on the sheet page
   const mm = ctx.mm; mm.bpm = song.bpm || 120; mm.beats = ts.beats; mm.sub = 1;
+  const rateKey = 'br.rate.' + song.id;
+  mm.rate = +localStorage.getItem(rateKey) || 1;
+  const showRate = () => {
+    const r = mm.rate; const lbl = $('#mmrate', view); if (!lbl) return;
+    lbl.textContent = r === 1 ? 'BPM' : `click ${Math.round(mm.bpm * r)}`;
+    $$('#mmet .rate', view).forEach(b => b.classList.toggle('on', +b.dataset.mm.slice(1) === r));
+    $('#mmet', view)?.classList.toggle('rated', r !== 1);
+  };
+  const setRate = (r, toggle = true) => {
+    if (toggle && mm.rate === r) r = 1; // tap again to go back to ×1
+    if (mm.running) { ctx.beat0 += (getCtx().currentTime - mm.t0) / (60 / mm.bpm); mm.stop(); mm.rate = r; mm.start(); }
+    else mm.rate = r;
+    localStorage.setItem(rateKey, String(r));
+    if (player && playerSongId === song.id) player.clickRate = r;
+    showRate(); syncRateSel();
+  };
+  const syncRateSel = () => { const sel = $('.clickrate', view); if (sel) sel.value = String(mm.rate); };
+  ctx.setRate = setRate;
   function mmStart() { if (mm.running) mm.stop(); if (player?.playing) player.pause(); mm.start(); ctx.beat0 = startBeat; $('[data-mm="go"]', view).innerHTML = ICON.pause; $('[data-mm="go"]', view).classList.add('on'); }
   function mmStop() { mm.stop(); const b = $('[data-mm="go"]', view); if (b) { b.innerHTML = ICON.play; b.classList.remove('on'); } $$('#mmet .dots i', view).forEach(d => d.classList.remove('on')); }
   ctx.mmStop = mmStop;
   const mmTap = new TapTempo();
-  const setMmBpm = (v) => { v = Math.max(30, Math.min(300, Math.round(v))); if (mm.running) { ctx.beat0 += (getCtx().currentTime - mm.t0) / (60 / mm.bpm); mm.t0 = getCtx().currentTime; } mm.bpm = v; $('#mmbpm', view).textContent = v; };
+  const setMmBpm = (v) => { v = Math.max(30, Math.min(300, Math.round(v))); if (mm.running) { ctx.beat0 += (getCtx().currentTime - mm.t0) / (60 / mm.bpm); mm.t0 = getCtx().currentTime; } mm.bpm = v; $('#mmbpm', view).textContent = v; showRate(); };
   $('#mmet', view)?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-mm]'); if (!b) return; unlockAudio();
     const a = b.dataset.mm;
@@ -280,7 +299,9 @@ function viewSong(view, id, q) {
     if (a === 'go') mm.running ? mmStop() : mmStart();
     if (a === '-' || a === '+') setMmBpm(mm.bpm + (a === '+' ? 1 : -1));
     if (a === 'tap') { const v = mmTap.tap(); if (v) setMmBpm(v); }
+    if (a === 'r2' || a === 'r0.5') setRate(+a.slice(1));
   });
+  showRate();
   $$('[data-z]', view).forEach(b => b.onclick = () => { zoom = Math.min(250, Math.max(60, zoom + (+b.dataset.z) * 20)); localStorage.setItem('br.zoom', zoom); applyZoom(); });
   $('[data-act="dark"]', view).onclick = (e) => { const v = !S.getPrefs().darkSheet; S.setPrefs({ darkSheet: v }); sheetEl.classList.toggle('dark', v); e.currentTarget.classList.toggle('on', v); };
   $('.mynote textarea', view).addEventListener('input', (e) => S.setNote(song.id, e.target.value));
@@ -308,6 +329,7 @@ function viewSong(view, id, q) {
     const mix = S.getMix(song.id);
     p.countInBars = prefs.countInBars;
     p.clickOn = mix?.clickOn ?? false; p.clickVol = mix?.clickVol ?? prefs.clickVol;
+    p.clickRate = +localStorage.getItem('br.rate.' + song.id) || 1;
     try {
       await p.load(song.stems, S.getArrayBuffer, (f) => { const i = $('#mixload .pbar i', view); if (i) i.style.width = Math.round(f * 100) + '%'; });
     } catch (e) { console.error(e); }
@@ -343,6 +365,7 @@ function viewSong(view, id, q) {
       <div class="opts">
         <button class="pill ${p.clickOn ? 'on' : ''}" data-act="click">Click ${song.bpm ? song.bpm : ''}</button>
         <input type="range" min="0" max="1.5" step="0.01" value="${p.clickVol}" class="clickvol" aria-label="Âm lượng click" ${song.bpm ? '' : 'disabled'}>
+        <select class="clickrate" aria-label="Tốc độ click">${[[1, '×1'], [2, '×2'], [0.5, '÷2']].map(([v, l]) => `<option value="${v}" ${p.clickRate === v ? 'selected' : ''}>${l}${song.bpm ? ' · ' + Math.round(song.bpm * v) : ''}</option>`).join('')}</select>
         <select class="countin" aria-label="Đếm vào">
           ${[0, 1, 2].map(n => `<option value="${n}" ${p.countInBars === n ? 'selected' : ''}>${n ? `Đếm vào ${n} ô` : 'Không đếm vào'}</option>`).join('')}
         </select>
@@ -383,6 +406,7 @@ function viewSong(view, id, q) {
       const s = p.stems[+e.target.closest('.stem').dataset.i]; s.vol = +e.target.value; p.applyGains(); saveMix();
     });
     $('.clickvol', view).addEventListener('input', (e) => { p.clickVol = +e.target.value; p.applyGains(); saveMix(); });
+    $('.clickrate', view).addEventListener('change', (e) => { const r = +e.target.value; if (ctx.setRate) ctx.setRate(r, false); else { p.clickRate = r; localStorage.setItem('br.rate.' + song.id, String(r)); } });
     $('.countin', view).addEventListener('change', (e) => { p.countInBars = +e.target.value; S.setPrefs({ countInBars: p.countInBars }); });
 
     $('#mix', view).addEventListener('click', (e) => {

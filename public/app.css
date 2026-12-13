@@ -179,7 +179,7 @@ body[data-view="song"]:has(.songnav) .mini { bottom: calc(58px + var(--safe-b));
 .play-lg { width: 76px; height: 76px; border-radius: 50%; background: var(--ac); color: var(--ac-ink); display: grid; place-items: center; box-shadow: 0 6px 22px rgba(11,61,145,.28); }
 .play-lg svg { width: 34px; height: 34px; }
 .play-lg:active, .play-sm:active { transform: scale(.96); }
-.opts { display: flex; align-items: center; gap: 10px; padding: 4px 0 10px; }
+.opts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 0 10px; }
 .opts .clickvol { flex: 1; min-width: 60px; }
 .opts select, .settings select { height: 36px; border-radius: 10px; background: var(--s2); border: 1px solid var(--line); padding: 0 10px; font-size: 14px; font-weight: 600; }
 .quick { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
@@ -330,3 +330,10 @@ body.offline:not([data-view="song"]):not([data-view="live"]) #netbadge { display
 .mmet .tapb { width: auto; padding: 0 10px; border-radius: 999px; font-size: 13px; }
 .markers button small { color: var(--mu); font-weight: 600; margin-left: 4px; }
 .mix-chart { margin-top: 14px; }
+.mmet .rate.on { background: var(--hl); color: #fff; }
+.mmet.rated .bpmv small { color: var(--hl); font-weight: 800; letter-spacing: 0; }
+.opts .clickrate { width: auto; }
+.mmet { max-width: 100%; }
+.mmet.open { flex-wrap: wrap; justify-content: flex-end; border-radius: 18px; }
+.mmet .ext button { width: 32px; height: 32px; }
+.mmet .ext .tapb { width: auto; }

@@ -83,7 +83,7 @@ export class StemPlayer extends EventTarget {
     this.playing = false;
     this.pos = 0; this.startCtx = 0; this.startPos = 0;
     this.loop = { on: false, a: 0, b: 0 };
-    this.clickOn = false; this.clickVol = 0.8;
+    this.clickOn = false; this.clickVol = 0.8; this.clickRate = 1; // 2 = double-time click, 0.5 = half-time
     this.countInBars = 0;
     this.beatQueue = [];
     this.timer = null;
@@ -265,7 +265,8 @@ export class StemPlayer extends EventTarget {
       return;
     }
     if (!this.bpm) return;
-    const beat = 60 / this.bpm;
+    const rate = this.clickRate || 1;
+    const beat = 60 / this.bpm / rate;
     const horizon = c.currentTime + 0.15;
     let guard = 0;
     while (guard++ < 64) {
@@ -280,10 +281,11 @@ export class StemPlayer extends EventTarget {
       if (bp > this.duration) break;
       const t = this.schedCtx + (bp - this.schedPos);
       if (t > horizon) break;
-      const inBar = ((idx % this.beats) + this.beats) % this.beats;
+      const sb = idx / rate; const whole = Math.abs(sb - Math.round(sb)) < 1e-6;
+      const inBar = ((Math.round(sb) % this.beats) + this.beats) % this.beats;
       if (bp >= 0 && t >= c.currentTime - 0.01) {
-        if (this.clickOn) scheduleClick(c, this.clickBus, t, inBar === 0, 1);
-        this.beatQueue.push({ t, beat: inBar });
+        if (this.clickOn) scheduleClick(c, this.clickBus, t, whole && inBar === 0, whole ? 1 : 0.7);
+        if (whole) this.beatQueue.push({ t, beat: inBar });
       }
       this.schedPos = bp + 1e-4; this.schedCtx = t + 1e-4;
     }
@@ -308,7 +310,7 @@ export class StemPlayer extends EventTarget {
 /* ---------------- Standalone metronome ---------------- */
 export class Metronome {
   constructor() {
-    this.bpm = 120; this.beats = 4; this.sub = 1; this.accent = true; this.vol = 0.9;
+    this.bpm = 120; this.beats = 4; this.sub = 1; this.rate = 1; this.accent = true; this.vol = 0.9;
     this.running = false; this.queue = []; this.timer = null;
   }
   start() {
@@ -324,11 +326,13 @@ export class Metronome {
   _tick() {
     const c = getCtx();
     while (this.next < c.currentTime + 0.12) {
-      const perBeat = this.sub;
-      const beatIdx = Math.floor(this.step / perBeat) % this.beats;
-      const isBeat = this.step % perBeat === 0;
+      // rate: clicks per song beat (2 = double-time, 0.5 = half-time); sub: subdivision ticks
+      const perBeat = this.sub * (this.rate || 1);
+      const sb = this.step / perBeat;
+      const isBeat = Math.abs(sb - Math.round(sb)) < 1e-6;
+      const beatIdx = Math.round(sb) % this.beats;
       if (isBeat) scheduleClick(c, this.out, this.next, this.accent && beatIdx === 0, 1);
-      else scheduleClick(c, this.out, this.next, false, 0.35);
+      else scheduleClick(c, this.out, this.next, false, this.sub === 1 ? 0.75 : 0.35);
       if (isBeat) this.queue.push({ t: this.next, beat: beatIdx });
       this.next += 60 / this.bpm / perBeat;
       this.step++;
