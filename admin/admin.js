@@ -95,7 +95,7 @@ $('#add').onclick = async () => {
   }
 };
 $('#band').addEventListener('input', (e) => { lib.band = e.target.value; save(); });
-$('#liveurl').addEventListener('change', (e) => { const v = e.target.value.trim().replace(/\/+$/, '').replace(/\/app$/, ''); e.target.value = v; lib.live = v ? { url: /^https?:\/\//.test(v) ? v : 'http://' + v } : undefined; if (lib.live) e.target.value = lib.live.url; save(); toast('Đã lưu — bấm Publish để gửi cho band'); });
+$('#liveurl').addEventListener('change', (e) => { const v = e.target.value.trim().replace(/\/+$/, '').replace(/\/app$/, ''); e.target.value = v; lib.live = { ...(lib.live || {}), url: v ? (/^https?:\/\//.test(v) ? v : 'http://' + v) : undefined }; e.target.value = lib.live.url || ''; save(); toast('Đã lưu — bấm Publish để gửi cho band'); });
 $('#liveip').onclick = async () => { const j = await (await fetch('/api/status')).json(); const u = (j.lan || [])[0]; if (!u) return toast('Mac chưa kết nối Wi-Fi/LAN nào'); $('#liveurl').value = u.replace(/\/app\/?$/, ''); $('#liveurl').dispatchEvent(new Event('change')); };
 
 function open(kind, id) {
@@ -557,6 +557,10 @@ lib = await (await fetch('/api/library')).json();
 lib.songs ||= []; lib.setlists ||= []; lib.files ||= {};
 $('#band').value = lib.band || '';
 $('#liveurl').value = lib.live?.url || '';
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+if (!lib.live?.code) { lib.live = { ...(lib.live || {}), code: newCode() }; save(); }
+$('#livecode').textContent = lib.live.code;
+$('#livenew').onclick = () => { if (!confirm('Đổi mã buổi diễn? App của thành viên cần đồng bộ lại mới vào được.')) return; lib.live.code = newCode(); $('#livecode').textContent = lib.live.code; save(); toast('Đã đổi mã — nhớ Publish'); };
 renderList(); status();
 function fromHash() {
   const [k, id] = location.hash.slice(1).split('/');

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BandRoom Admin</title>
 <link rel="icon" href="/app/icons/icon-192.png">
+<link rel="manifest" href="admin.webmanifest">
+<meta name="theme-color" content="#0B3D91">
+<link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -19,10 +22,13 @@
     <div class="tabs"><button data-side="songs" class="active">Bài hát</button><button data-side="setlists">Setlist</button></div>
     <div class="side-actions"><input id="filter" placeholder="Tìm…"><button class="btn small" id="add">+ Thêm</button></div>
     <div class="list" id="list"></div>
-    <div class="livebox"><b>Địa chỉ Live cho band</b>
+    <div class="livebox"><b>Live — buổi diễn</b>
+      <div class="help">Mã buổi diễn: <span class="kbd" id="livecode">…</span> <button class="btn tiny" id="livenew">Đổi mã</button></div>
+      <div class="help">Thành viên vào bằng app (online) với mã này — tự có sau khi Publish.</div>
+      <b style="margin-top:6px">Dự phòng không có internet</b>
       <input id="liveurl" placeholder="http://192.168.8.10:5174">
       <div class="row-actions" style="margin-top:6px"><button class="btn tiny" id="liveip">Dùng IP Mac hiện tại</button><a class="btn tiny" href="/app/#/sync" target="_blank">Mở Live (Leader)</a></div>
-      <div class="help">Thành viên bấm <b>Vào buổi diễn</b> trong app sẽ tới địa chỉ này. Cần IP cố định trên router của band — xem README. Đổi xong nhớ Publish.</div></div>
+      <div class="help">Địa chỉ Mac trên router của band (IP cố định) — dùng cho nút "Vào qua Wi-Fi của band" khi nơi diễn không có internet.</div></div>
   </aside>
   <main class="main" id="main"><div class="placeholder">Chọn hoặc thêm một bài hát / setlist ở cột trái.</div></main>
 </div>

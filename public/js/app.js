@@ -827,57 +827,70 @@ const loadQr = () => qrReady ||= new Promise((res) => { const s = document.creat
 
 function viewSync(view) {
   const st = L.live.state; const prefs = S.getPrefs(); const lib = S.getLibrary();
-  const avail = L.liveAvailable();
+  const lanHere = L.liveAvailable();
+  const code = lib.live?.code;
   const name = localStorage.getItem('br.live.name') || '';
+  const minusOn = localStorage.getItem('br.live.minus') === '1';
   const role = st.role;
+  const instName = esc((ROLES.find(r => r[0] === prefs.role) || ROLES[0])[1]);
+  const canLead = L.isLocalHost() || localStorage.getItem('br.live.leaderDevice') === '1';
   const memberRows = () => st.members.map(m => `<div class="row"><span class="num ico" style="--c:${m.role === 'leader' ? '#0B3D91' : '#12A594'}">${esc((m.name || '?')[0])}</span>
-      <div class="row-main"><b>${esc(m.name)}${m.role === 'leader' ? ' · Leader' : ''}</b><small>${esc(m.inst || '')}${m.status?.rtt != null ? ' · ping ' + m.status.rtt + 'ms' : ''}${m.status?.err != null ? ' · lệch ' + (m.status.err > 0 ? '+' : '') + m.status.err + 'ms' : ''}${m.status?.lat ? ' · bù ' + m.status.lat + 'ms' : ''}${m.status?.sound === false ? ' · chỉ xem' : ''}</small></div>
+      <div class="row-main"><b>${esc(m.name)}${m.role === 'leader' ? ' · Leader' : ''}</b><small>${esc(m.inst || '')}${m.status?.rtt != null && m.role !== 'leader' ? ' · ping ' + m.status.rtt + 'ms' : ''}${m.status?.err != null ? ' · lệch ' + (m.status.err > 0 ? '+' : '') + m.status.err + 'ms' : ''}${m.status?.lat ? ' · bù ' + m.status.lat + 'ms' : ''}${m.status?.sound === false ? ' · chỉ xem' : ''}</small></div>
       <div class="row-tags">${m.role === 'member' ? (m.status?.ready ? '<span class="tag ok">Sẵn sàng</span>' : '<span class="tag">Đang nạp…</span>') : ''}</div></div>`).join('') || '<div class="empty small">Chưa có ai kết nối</div>';
-  view.innerHTML = `
-    <header class="bar"><div class="bar-title"><h1>Live Sync</h1><small>Cả band chạy chung một đồng hồ</small></div></header>
-    <div class="content settings">
-      ${!avail ? (lib.live?.url ? `
+  const connecting = !!st.want && !st.connected;
+  let body;
+  if (!st.connected) {
+    body = `
       <div class="card">
-        <div class="set-row" style="display:block"><b>Vào buổi diễn</b><small>Bắt Wi-Fi của band trước, rồi bấm vào. Máy Leader: <span class="kbd">${esc(lib.live.url.replace(/^https?:\/\//, ''))}</span></small></div>
+        <div class="set-row" style="display:block"><b>Vào buổi diễn</b><small>${connecting ? '<b style="color:var(--hl)">Đang kết nối…</b>' : 'Leader mở buổi diễn trước, sau đó bạn bấm vào. Dùng 4G hoặc Wi-Fi có internet.'}</small></div>
         <label class="set-row"><div><b>Tên của bạn</b></div><input class="txt" id="lvname" value="${esc(name)}" placeholder="VD: Minh bass"></label>
-        <label class="set-row"><div><b>Tự tắt phần của tôi</b><small>Nhạc cụ: ${esc((ROLES.find(r => r[0] === prefs.role) || ROLES[0])[1])} (đổi trong Cài đặt)</small></div><input type="checkbox" class="sw" id="lvminus" ${localStorage.getItem('br.live.minus') === '1' ? 'checked' : ''}></label>
-        <button class="btn primary wide" data-sx="go">Vào buổi diễn</button>
-        <p class="muted" style="margin-top:10px">Nếu không vào được: kiểm tra đã bắt đúng Wi-Fi của band và Leader đã mở Admin. Dùng tai nghe <b>có dây</b>.</p>
-      </div>` : `<div class="card install"><b>Chưa có địa chỉ máy Leader</b><p>Leader đặt "Địa chỉ Live" trong Admin rồi Publish. Sau khi app đồng bộ, nút <b>Vào buổi diễn</b> sẽ hiện ở đây.</p></div>`) : !st.connected ? `
-      <div class="card">
-        ${L.isLocalHost() ? `<div class="set-row"><div><b>Máy này là Leader</b><small>Phát backing track ra FOH và điều khiển cả band</small></div><button class="btn primary" data-sx="leader">Làm Leader</button></div>` : ''}
-        <label class="set-row"><div><b>Tên của bạn</b></div><input class="txt" id="lvname" value="${esc(name)}" placeholder="VD: Minh bass"></label>
-        <div class="set-row"><div><b>Tham gia buổi diễn</b><small>Nhạc cụ: ${esc((ROLES.find(r => r[0] === prefs.role) || ROLES[0])[1])} (đổi trong Cài đặt)</small></div><button class="btn primary" data-sx="join">Tham gia</button></div>
-        ${st.error ? `<p class="muted" style="color:var(--bad)">${esc(st.error)}</p>` : ''}
-        <p class="muted">Dùng tai nghe <b>có dây</b>. Tai nghe Bluetooth trễ 150–300 ms nên không thể đồng bộ.</p>
-      </div>` : role === 'leader' ? `
-      <div class="card"><div class="set-row"><div><b>Bạn là Leader</b><small>Máy này phát FOH (không click, không đếm vào). Thành viên nghe đếm vào & click trên máy họ.</small></div><button class="btn danger" data-sx="leave">Dừng Live</button></div></div>
-      <div class="card"><b>Thành viên quét mã để vào</b><div class="qr" id="qr"></div><div id="lanurls" class="muted"></div></div>
+        <label class="set-row"><div><b>Tự tắt phần của tôi</b><small>Nhạc cụ: ${instName} (đổi trong Cài đặt)</small></div><input type="checkbox" class="sw" id="lvminus" ${minusOn ? 'checked' : ''}></label>
+        ${connecting ? `<button class="btn wide" data-sx="leave">Huỷ</button>` : `<button class="btn primary wide" data-sx="join" ${code ? '' : 'disabled'}>Vào buổi diễn</button>`}
+        ${st.error ? `<p class="muted" style="color:var(--bad);margin-top:10px">${esc(st.error)}</p>` : ''}
+        ${!code ? `<p class="muted" style="margin-top:10px">App chưa có mã buổi diễn — Leader mở Admin rồi Publish, sau đó đồng bộ lại app.</p>` : ''}
+        <p class="muted" style="margin-top:10px">Dùng tai nghe <b>có dây</b> (Bluetooth trễ 150–300 ms).</p>
+        ${lanHere ? `<button class="btn wide" data-sx="joinlan" style="margin-top:6px">Vào qua mạng nội bộ (không cần internet)</button>`
+          : lib.live?.url ? `<button class="btn wide" data-sx="golan" style="margin-top:6px">Không có internet? Vào qua Wi-Fi của band</button>` : ''}
+      </div>
+      ${canLead ? `<div class="card"><div class="set-row" style="display:block"><b>Máy này là Leader</b><small>Phát backing track ra FOH (không click, không đếm vào) và điều khiển cả band.</small></div>
+        <button class="btn primary wide" data-sx="lead" ${code ? '' : 'disabled'}>Mở buổi diễn (online)</button>
+        ${lanHere ? `<button class="btn wide" data-sx="leadlan" style="margin-top:6px">Mở buổi diễn qua mạng nội bộ (không cần internet)</button>` : ''}</div>` : ''}`;
+  } else if (role === 'leader') {
+    body = `
+      <div class="card"><div class="set-row"><div><b>Bạn là Leader · ${st.mode === 'lan' ? 'mạng nội bộ' : 'online'}</b><small>${st.mode === 'lan' ? 'Thành viên quét mã bên dưới (cùng Wi-Fi với Mac).' : 'Thành viên mở app → tab Live → <b>Vào buổi diễn</b>.'}</small></div><button class="btn danger" data-sx="leave">Dừng</button></div></div>
+      ${st.mode === 'lan' ? `<div class="card"><b>Thành viên quét mã để vào</b><div class="qr" id="qr"></div><div id="lanurls" class="muted"></div></div>` : ''}
       <div class="card"><b>Chọn setlist</b>
         <select id="lvsl" class="txt">${lib.setlists.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(sl => `<option value="${esc(sl.id)}">${esc(sl.name)} · ${esc(sl.date)}</option>`).join('')}</select>
         <div class="rows" id="lvsongs" style="margin-top:10px"></div>
-        <p class="muted">Chạm vào bài để đưa cả band tới bài đó. Trong trang bài: nút ▶ trên thanh LEADER phát cho cả band (có đếm vào), ⏮ ⏭ chuyển bài.</p></div>
-      <div class="card"><b>Đang kết nối (${st.members.length})</b><div class="rows" style="margin-top:8px">${memberRows()}</div></div>` : `
-      <div class="card"><div class="set-row"><div><b>Đã vào phòng của Leader</b><small>ping ${st.rtt != null ? Math.round(st.rtt) : '–'} ms · độ chính xác đồng hồ ±${st.rtt != null ? Math.max(1, Math.round(st.rtt / 2)) : '–'} ms</small></div><button class="btn danger" data-sx="leave">Rời</button></div>
-        <label class="set-row"><div><b>Tự tắt phần của tôi</b><small>${esc((ROLES.find(r => r[0] === prefs.role) || ROLES[0])[1])}</small></div><input type="checkbox" class="sw" id="lvminus2" ${localStorage.getItem('br.live.minus') === '1' ? 'checked' : ''}></label>
+        <p class="muted">Chạm vào bài để đưa cả band tới bài đó. Trong trang bài: ▶ trên thanh LEADER phát cho cả band (có đếm vào), ⏮ ⏭ chuyển bài.</p></div>
+      <div class="card"><b>Đang kết nối (${st.members.length})</b><div class="rows" style="margin-top:8px">${memberRows()}</div></div>`;
+  } else {
+    body = `
+      <div class="card"><div class="set-row"><div><b>Đã vào buổi diễn</b><small>${st.mode === 'lan' ? 'mạng nội bộ' : 'online'} · ping ${st.rtt != null ? Math.round(st.rtt) : '–'} ms · độ chính xác ±${st.rtt != null ? Math.max(1, Math.round(st.rtt / 2)) : '–'} ms</small></div><button class="btn danger" data-sx="leave">Rời</button></div>
+        <label class="set-row"><div><b>Tự tắt phần của tôi</b><small>${instName}</small></div><input type="checkbox" class="sw" id="lvminus2" ${minusOn ? 'checked' : ''}></label>
         <label class="set-row"><div><b>Phát backing track trên máy này</b><small>Tắt nếu chỉ muốn xem sheet + thanh chạy</small></div><input type="checkbox" class="sw" id="lvsound" ${st.sound ? 'checked' : ''}></label>
-        <div class="set-row" style="display:block"><div><b>Bù trễ máy này: <span id="latv">${st.manualMs > 0 ? '+' : ''}${st.manualMs}</span> ms</b><small>Nếu nghe máy mình <b>chậm</b> hơn band → kéo sang +, <b>nhanh</b> hơn → kéo sang −</small></div>
+        <div class="set-row" style="display:block"><div><b>Bù trễ máy này: <span id="latv">${st.manualMs > 0 ? '+' : ''}${st.manualMs}</span> ms</b><small>Nghe máy mình <b>chậm</b> hơn band → kéo sang +, <b>nhanh</b> hơn → kéo sang −</small></div>
           <input type="range" id="lvlat" min="-120" max="120" step="1" value="${st.manualMs}" style="width:100%"></div>
-        <p class="muted">App tự chuyển tới bài Leader chọn. Bạn vẫn tự chỉnh mix (tắt phần của mình, click ×2…) trong tab "Tập với stems".</p></div>
-      <div class="card"><b>Đang kết nối (${st.members.length})</b><div class="rows" style="margin-top:8px">${memberRows()}</div></div>`}
-    </div>`;
+        <p class="muted">App tự chuyển tới bài Leader chọn. Mix riêng (click ×2…) chỉnh trong tab "Tập với stems".</p></div>
+      <div class="card"><b>Đang kết nối (${st.members.length})</b><div class="rows" style="margin-top:8px">${memberRows()}</div></div>`;
+  }
+  view.innerHTML = `<header class="bar"><div class="bar-title"><h1>Live</h1><small>Cả band chạy chung một đồng hồ</small></div></header><div class="content settings">${body}</div>`;
+
   view.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sx]'); if (!b) return;
     unlockAudio();
     const nm = $('#lvname', view)?.value.trim() || name || 'Thành viên';
     localStorage.setItem('br.live.name', nm);
-    if (b.dataset.sx === 'leader') L.connect({ role: 'leader', name: nm === 'Thành viên' ? 'Leader' : nm, inst: prefs.role });
-    if (b.dataset.sx === 'join') L.connect({ role: 'member', name: nm, inst: prefs.role });
-    if (b.dataset.sx === 'leave') { L.stopDrift(); L.disconnect(); }
-    if (b.dataset.sx === 'go') {
-      const minus = $('#lvminus', view)?.checked ? '1' : '0'; localStorage.setItem('br.live.minus', minus);
+    const mi = $('#lvminus', view); if (mi) localStorage.setItem('br.live.minus', mi.checked ? '1' : '0');
+    const a = b.dataset.sx;
+    if (a === 'join') L.connect({ role: 'member', name: nm, inst: prefs.role, mode: 'online', code });
+    if (a === 'joinlan') L.connect({ role: 'member', name: nm, inst: prefs.role, mode: 'lan' });
+    if (a === 'lead') L.connect({ role: 'leader', name: nm === 'Thành viên' ? 'Leader' : nm, inst: prefs.role, mode: 'online', code });
+    if (a === 'leadlan') L.connect({ role: 'leader', name: nm === 'Thành viên' ? 'Leader' : nm, inst: prefs.role, mode: 'lan' });
+    if (a === 'leave') { L.stopDrift(); L.disconnect(); }
+    if (a === 'golan') {
       const base = lib.live.url.replace(/\/+$/, '');
-      location.href = `${base}/app/?join=1&name=${encodeURIComponent(nm)}&inst=${encodeURIComponent(prefs.role || '')}&minus=${minus}#/sync`;
+      location.href = `${base}/app/?join=1&name=${encodeURIComponent(nm)}&inst=${encodeURIComponent(prefs.role || '')}&minus=${localStorage.getItem('br.live.minus') || '0'}#/sync`;
     }
   });
   $('#lvminus2', view)?.addEventListener('change', (e) => { localStorage.setItem('br.live.minus', e.target.checked ? '1' : '0'); if (player) applyLiveToPlayer(player); });
@@ -890,15 +903,14 @@ function viewSync(view) {
     const drawSongs = () => { const sl = S.setlistById(sel.value); $('#lvsongs', view).innerHTML = sl ? songItems(sl).map((it, i) => { const sg = S.songById(it.songId); return `<button class="row" data-load="${i}"><span class="num">${i + 1}</span><div class="row-main"><b>${esc(sg?.title || '?')}</b><small>${esc([it.key || sg?.key, sg?.bpm ? sg.bpm + ' BPM' : '', it.note].filter(Boolean).join(' · '))}</small></div></button>`; }).join('') : ''; };
     sel.onchange = drawSongs; drawSongs();
     $('#lvsongs', view).addEventListener('click', (e) => { const b = e.target.closest('[data-load]'); if (b) leaderLoad(sel.value, +b.dataset.load); });
-    fetch('/api/status').then(r => r.json()).then(async (j) => {
+    if (st.mode === 'lan') fetch('/api/status').then(r => r.json()).then(async (j) => {
       const urls = (j.lan || []).map(u => u + '#/sync');
       $('#lanurls', view).innerHTML = urls.map(u => `<div><span class="kbd">${esc(u)}</span></div>`).join('') || 'Không thấy địa chỉ Wi-Fi của Mac — hãy bật Wi-Fi/hotspot.';
       const qrlib = await loadQr();
       if (qrlib && urls[0]) { const q = qrlib(0, 'M'); q.addData(urls[0]); q.make(); $('#qr', view).innerHTML = q.createSvgTag({ cellSize: 5, margin: 2 }); }
     }).catch(() => {});
   }
-  const onP = () => { if (document.body.dataset.view === 'sync') route(); };
-  let t = null; const deb = () => { clearTimeout(t); t = setTimeout(onP, 400); };
+  let t = null; const deb = () => { clearTimeout(t); t = setTimeout(() => { if (document.body.dataset.view === 'sync') route(); }, 400); };
   L.live.addEventListener('presence', deb);
   return () => L.live.removeEventListener('presence', deb);
 }
@@ -909,6 +921,7 @@ function viewSync(view) {
   tb.insertAdjacentHTML('beforeend', `<a href="#/sync" data-tab="sync"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg><span>Live</span></a>`);
   tb.style.gridTemplateColumns = 'repeat(5, 1fr)';
 }
+if (new URLSearchParams(location.search).get('leader') === '1') localStorage.setItem('br.live.leaderDevice', '1');
 // Joined from the band app ("Vào buổi diễn"): ?join=1&name=..&inst=..&minus=..
 {
   const qp = new URLSearchParams(location.search);
@@ -918,7 +931,7 @@ function viewSync(view) {
     if (qp.has('inst')) S.setPrefs({ role: qp.get('inst') });
     if (qp.has('minus')) localStorage.setItem('br.live.minus', qp.get('minus'));
     history.replaceState(null, '', location.pathname + (location.hash || '#/sync'));
-    L.connect({ role: 'member', name: nm, inst: S.getPrefs().role });
+    L.connect({ role: 'member', name: nm, inst: S.getPrefs().role, mode: 'lan' });
     const ov = document.createElement('button'); ov.id = 'tapaudio'; ov.textContent = 'Chạm để bật âm thanh và vào buổi diễn';
     ov.onclick = () => { unlockAudio(); ov.remove(); };
     document.body.appendChild(ov);

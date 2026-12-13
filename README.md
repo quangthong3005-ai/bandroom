@@ -79,29 +79,27 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 | Metronome | 30–300 BPM, tap tempo, giữ +/− để tăng giảm nhanh, 2/4…12/8, chia phách ♪ / triplet / 16th, nhấn phách 1 |
 | Cài đặt | Đồng bộ + dung lượng, tắt tải stems (cho máy ít bộ nhớ), chế độ tiết kiệm RAM |
 
-## 4. Live Sync khi diễn (cả band chung một đồng hồ)
+## 4. Live — cả band chạy chung một đồng hồ khi diễn
 
-1. Trên Mac của Leader: `npm run admin`. Lần đầu macOS hỏi cho phép kết nối đến cho `node`, chọn **Cho phép**.
-2. Mac và điện thoại của band dùng **chung Wi-Fi hoặc hotspot**. Không cần internet.
-3. Trên Mac, mở `http://localhost:5174/app/#/sync` → **Làm Leader** → chọn setlist. Mac phát backing track **ra FOH** qua soundcard: không có click, không có đếm vào.
-4. Thành viên quét **mã QR** trên máy Leader (hoặc mở `http://IP-của-Mac:5174/app/#/sync`) → nhập tên → **Tham gia**.
-5. Leader chạm vào bài để đưa cả band tới bài đó. Trong trang bài, dùng thanh **LEADER** ▶ / ■ / ⏮ ⏭.
-   - Mỗi lệnh Phát được hẹn trước khoảng 1,5 giây cộng thời gian đếm vào. Mọi máy bắt đầu cùng lúc theo đồng hồ chung, máy nào nhận lệnh trễ (hoặc vào giữa bài) sẽ nhảy vào đúng vị trí.
-   - Trong lúc phát, các máy tự kiểm tra lệch mỗi giây và chỉnh tốc độ cực nhỏ để không trôi.
-6. Thành viên nghe đếm vào, click và mix riêng (tắt phần của mình, click ×2…) trên in-ear từ điện thoại. Có thể chọn **Chỉ xem**, hoặc chỉnh **Bù trễ máy này** (±ms) nếu nghe thấy máy mình lệch.
+**Mở buổi diễn (Leader, trên Mac):** bấm đúp **BandRoom Admin.command** trong thư mục project, hoặc chạy `npm run admin`. Mở `http://localhost:5174/app/#/sync` → **Mở buổi diễn (online)** → chọn setlist.
+- Mac phát backing track **ra FOH** (không có click, không đếm vào).
+- Trong trang bài có thanh **LEADER** với ▶ / ■ / ⏮ ⏭.
 
-**Không cần quét QR mỗi lần, chỉ bấm "Vào buổi diễn" trong app:**
-1. Dùng router riêng của band và cho Mac một **IP cố định**, ví dụ `192.168.8.10`. Có hai cách:
-   - Trong trang quản lý router, đặt "DHCP reservation" cho Mac.
-   - Hoặc trên Mac: Cài đặt → Wi-Fi → Chi tiết (mạng của band) → TCP/IP → Cấu hình IPv4: **Dùng DHCP với địa chỉ thủ công** → nhập `192.168.8.10`.
-2. Trong Admin, ô **Địa chỉ Live cho band** (cột trái) → **Dùng IP Mac hiện tại** → **Publish**. Chỉ cần làm một lần.
-3. Từ đó, thành viên mở app như mọi khi → tab **Live** → nhập tên, bật/tắt **Tự tắt phần của tôi** → **Vào buổi diễn** → chạm một lần để bật âm thanh. App tự vào phòng của Leader.
+**Thành viên:** mở app như mọi khi → tab **Live** → nhập tên, bật/tắt **Tự tắt phần của tôi** → **Vào buổi diễn**. Không cần quét mã, không cần chung Wi-Fi.
 
-Đo thử trên máy ảo: các máy lệch nhau **2–5 ms**, người vào giữa bài lệch **~2–3 ms**. Ngoài thực tế còn phụ thuộc Wi-Fi và từng điện thoại, nên cần chạy thử với band trước buổi diễn.
+**Cách hoạt động:**
+- Các máy kết nối thẳng với nhau qua **WebRTC**. Internet (4G hoặc Wi-Fi có mạng) chỉ cần để các máy tìm thấy nhau. Việc này dùng máy chủ miễn phí `0.peerjs.com`, không cần tài khoản.
+- Mỗi lệnh Phát được hẹn trước khoảng 1,5 giây cộng thời gian đếm vào. Đồng hồ của mọi máy được đồng bộ theo máy Leader. Trong lúc phát, các máy tự chỉnh tốc độ cực nhỏ để không bị trôi.
+- **Mã buổi diễn** được Admin tự tạo (cột trái). Sau khi Publish, mã này nằm sẵn trong app của mọi người.
 
-**Bắt buộc dùng tai nghe có dây.** Bluetooth trễ 150–300 ms, không đồng bộ được.
+**Dự phòng khi nơi diễn không có internet (mạng nội bộ):**
+- Mac và điện thoại bắt chung router của band. Trên trang Live của Mac chọn **Mở buổi diễn qua mạng nội bộ**. Thành viên quét QR, hoặc bấm **"Không có internet? Vào qua Wi-Fi của band"** nếu bạn đã đặt **địa chỉ Mac (IP cố định)** trong Admin.
+- Cách đặt IP cố định: trong trang quản lý router đặt *DHCP reservation* cho Mac, hoặc trên Mac vào Cài đặt → Wi-Fi → Chi tiết → TCP/IP → **Dùng DHCP với địa chỉ thủ công**.
 
-Live Sync chạy qua địa chỉ `http://` trong mạng nội bộ nên không có chế độ offline: file lấy trực tiếp từ Mac, và màn hình không được giữ sáng tự động. Link GitHub vẫn dùng để tập ở nhà như bình thường.
+**Lưu ý:**
+- **Bắt buộc dùng tai nghe có dây.** Bluetooth trễ 150–300 ms nên không đồng bộ được.
+- Kết nối online qua 4G thường lệch vài ms đến khoảng 20 ms, tuỳ mạng (ước tính). Một số nhà mạng chặn kết nối thẳng giữa các máy (NAT); khi đó máy đó không vào được, hãy dùng chế độ mạng nội bộ.
+- Đo thử chế độ mạng nội bộ trên máy ảo: các máy lệch nhau **1–5 ms**. Nên chạy thử cả band trước buổi diễn.
 
 ## 5. Giới hạn cần biết
 
