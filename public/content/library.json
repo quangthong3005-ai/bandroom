@@ -4,7 +4,7 @@
     {
       "id": "this-love",
       "title": "This love",
-      "artist": "Maroon 5",
+      "artist": "maroon 5",
       "key": "Bm",
       "bpm": 100,
       "timeSig": "4/4",
@@ -29,7 +29,7 @@
                 "beats": 4
               },
               {
-                "c": "Em",
+                "c": "Em9",
                 "beats": 4
               },
               {
@@ -45,11 +45,456 @@
                 "beats": 4
               },
               {
-                "c": "Em",
+                "c": "Em9",
                 "beats": 4
               },
               {
                 "c": "C#dim",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "timeSig": "4/4",
+            "chords": [
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 4
+              },
+              {
+                "c": "C#dim",
+                "beats": 4
+              },
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 4
+              },
+              {
+                "c": "C#dim",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "timeSig": "4/4",
+            "chords": [
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A13",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A6",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A13",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "E9",
+                "beats": 2
+              },
+              {
+                "c": "G13",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 4
+              },
+              {
+                "c": "C#-",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "timeSig": "4/4",
+            "chords": [
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 4
+              },
+              {
+                "c": "C#-",
+                "beats": 4
+              },
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "C#-",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "timeSig": "4/4",
+            "chords": [
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A13",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A6",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A13",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "E9",
+                "beats": 2
+              },
+              {
+                "c": "G13",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 4
+              },
+              {
+                "c": "C#-",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Bridge",
+            "bars": 0,
+            "timeSig": "4/4",
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 1
+              },
+              {
+                "c": "C#",
+                "beats": 1
+              },
+              {
+                "c": "D",
+                "beats": 1
+              },
+              {
+                "c": "D#",
+                "beats": 1
+              },
+              {
+                "c": "Em9",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "C#-",
+                "beats": 4
+              },
+              {
+                "c": "F#7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "timeSig": "4/4",
+            "chords": [
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A13",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A6",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A13",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "E9",
+                "beats": 2
+              },
+              {
+                "c": "G13",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus lần 2",
+            "bars": 0,
+            "timeSig": "4/4",
+            "chords": [
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A13",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A6",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A13",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Bm",
+                "beats": 2
+              },
+              {
+                "c": "E9",
+                "beats": 2
+              },
+              {
+                "c": "G13",
+                "beats": 4
+              },
+              {
+                "c": "Em7",
                 "beats": 4
               }
             ]
@@ -59,7 +504,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-13T14:07:23.042Z"
+      "updatedAt": "2026-12-13T14:12:12.599Z"
     }
   ],
   "setlists": [
@@ -78,14 +523,16 @@
         },
         {
           "type": "break",
-          "label": "Nghỉ 15 phút"
+          "label": "Nghỉ 15 phút",
+          "bars": 0,
+          "click": true
         }
       ]
     }
   ],
   "schema": 1,
   "files": {},
-  "version": "2026-12-13T14:09:31.591Z",
+  "version": "2026-12-13T17:23:47.927Z",
   "live": {
     "code": "2wef96"
   }
