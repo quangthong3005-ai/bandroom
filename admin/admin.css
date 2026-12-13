@@ -190,3 +190,5 @@ dialog pre { background: var(--bg); padding: 12px; border-radius: 8px; max-heigh
 .chip .ctl .bt { width: 34px; padding: 0 2px; border: 1px solid transparent; border-radius: 5px; font-size: 11px; font-weight: 700; text-align: right; color: var(--mu); background: transparent; -moz-appearance: textfield; }
 .chip .ctl .bt::-webkit-inner-spin-button { -webkit-appearance: none; }
 .chip .ctl .bt:hover, .chip .ctl .bt:focus { border-color: var(--line); background: #fff; color: var(--tx); box-shadow: none; }
+.livebox { margin-top: 18px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); display: grid; gap: 6px; }
+.livebox input { font-size: 13px; }

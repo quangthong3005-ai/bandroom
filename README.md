@@ -90,6 +90,13 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
    - Trong lúc phát, các máy tự kiểm tra lệch mỗi giây và chỉnh tốc độ cực nhỏ để không trôi.
 6. Thành viên nghe đếm vào, click và mix riêng (tắt phần của mình, click ×2…) trên in-ear từ điện thoại. Có thể chọn **Chỉ xem**, hoặc chỉnh **Bù trễ máy này** (±ms) nếu nghe thấy máy mình lệch.
 
+**Không cần quét QR mỗi lần, chỉ bấm "Vào buổi diễn" trong app:**
+1. Dùng router riêng của band và cho Mac một **IP cố định**, ví dụ `192.168.8.10`. Có hai cách:
+   - Trong trang quản lý router, đặt "DHCP reservation" cho Mac.
+   - Hoặc trên Mac: Cài đặt → Wi-Fi → Chi tiết (mạng của band) → TCP/IP → Cấu hình IPv4: **Dùng DHCP với địa chỉ thủ công** → nhập `192.168.8.10`.
+2. Trong Admin, ô **Địa chỉ Live cho band** (cột trái) → **Dùng IP Mac hiện tại** → **Publish**. Chỉ cần làm một lần.
+3. Từ đó, thành viên mở app như mọi khi → tab **Live** → nhập tên, bật/tắt **Tự tắt phần của tôi** → **Vào buổi diễn** → chạm một lần để bật âm thanh. App tự vào phòng của Leader.
+
 Đo thử trên máy ảo: các máy lệch nhau **2–5 ms**, người vào giữa bài lệch **~2–3 ms**. Ngoài thực tế còn phụ thuộc Wi-Fi và từng điện thoại, nên cần chạy thử với band trước buổi diễn.
 
 **Bắt buộc dùng tai nghe có dây.** Bluetooth trễ 150–300 ms, không đồng bộ được.

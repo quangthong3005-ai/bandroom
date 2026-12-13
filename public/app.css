@@ -358,3 +358,4 @@ body.offline:not([data-view="song"]):not([data-view="live"]) #netbadge { display
 .settings select.txt { max-width: 100%; width: 100%; margin-top: 8px; }
 button.row { width: 100%; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 body.live-on #tabbar a[data-tab="sync"] { color: #E5484D; }
+#tapaudio { position: fixed; inset: 0; z-index: 300; background: rgba(11,61,145,.94); color: #fff; font-size: 20px; font-weight: 800; padding: 30px; text-align: center; }
