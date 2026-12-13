@@ -69,7 +69,7 @@ export function connect({ role = 'member', name = '', inst = '', pin = '' } = {}
     emit('change');
     if (st.wantRole) { clearTimeout(retryTimer); retryTimer = setTimeout(() => connect({ role: st.wantRole, name, inst, pin }), was ? 1000 : 3000); }
   };
-  ws.onerror = () => { st.error = 'Không thấy server Live Sync ở ' + location.host; emit('change'); };
+  ws.onerror = () => { st.error = 'Không thấy server Live Sync ở ' + location.host + '. Nếu đây là Mac của Leader: tắt Admin (Ctrl+C trong Terminal) rồi chạy lại npm run admin.'; emit('change'); };
   clearInterval(statusTimer);
 }
 

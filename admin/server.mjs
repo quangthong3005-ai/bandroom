@@ -178,7 +178,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 attachLive(server);
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, () => {
   console.log(`\n  BandRoom Admin:  http://localhost:${PORT}`);
   console.log(`  Xem app thử:     http://localhost:${PORT}/app/`);
   for (const u of lanUrls()) console.log(`  Từ điện thoại cùng Wi-Fi: ${u}   (Live Sync: ${u}#/sync)`);
