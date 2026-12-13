@@ -107,7 +107,7 @@ function route() {
   const name = parts[0];
   if (name !== 'song' || decodeURIComponent(parts[1] || '') !== playerSongId) disposePlayer();
   if (name !== 'metronome' && name !== 'live' && metro.running) metro.stop();
-  if (name !== 'live') keepAwake(false);
+  keepAwake(name === 'live' || L.isActive()); // screen stays on during a show (performance mode or Live Sync)
   document.body.dataset.view = name;
   $$('#tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === ({ setlist: 'setlists', song: 'songs', live: 'setlists' }[name] || name)));
   releaseSheetUrls();
@@ -856,7 +856,7 @@ window.addEventListener('online', () => { updateNetBadge(); S.sync({ silent: tru
 window.addEventListener('offline', updateNetBadge);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    if (document.body.dataset.view === 'live') keepAwake(true);
+    if (document.body.dataset.view === 'live' || L.isActive()) keepAwake(true);
     if (navigator.onLine && Date.now() - S.lastSync() > 10 * 60e3) S.sync({ silent: true });
   }
 });
@@ -912,7 +912,7 @@ function renderLiveBar(el, song, nav) {
   } else {
     el.className = 'livebar';
     el.innerHTML = `<span class="ldot ${st.connected ? 'on' : ''}"></span><b>${st.connected ? '🔒 Đang theo Leader' : 'Mất kết nối Leader…'}</b><small>${st.rtt != null ? 'ping ' + Math.round(st.rtt) + 'ms' : ''}</small><span class="sp"></span>
-      <button data-lv="sound" class="${st.sound ? 'on' : ''}">${st.sound ? '🔊 Tiếng' : '🔇 Chỉ xem'}</button>`;
+      <button data-lv="sound" class="${st.sound ? 'on' : ''}">${st.sound ? (song.stems?.length ? '🔊 Tiếng' : '🔊 Click') : '🔇 Chỉ xem'}</button>`;
   }
 }
 async function waitCtl(songId, ms = 10000) {
@@ -1139,6 +1139,7 @@ const lockGuard = (e) => {
 L.live.addEventListener('change', () => {
   document.body.classList.toggle('live-on', L.live.state.connected);
   document.body.classList.toggle('live-member', memberLocked());
+  keepAwake(document.body.dataset.view === 'live' || L.isActive());
   const st = L.live.state; const sig = [st.connected, st.role, st.mode, st.error].join('|');
   if (sig === liveSig) return; liveSig = sig;
   if (document.body.dataset.view === 'sync') route();

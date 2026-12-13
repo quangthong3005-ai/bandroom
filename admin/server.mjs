@@ -106,6 +106,21 @@ async function toAac(src, dst, { mono, kbps }) {
   return false;
 }
 
+/* ---------- self-update: Admin shows "Có bản mới" and can pull + restart itself ---------- */
+const upd = { behind: 0, checkedAt: 0, busy: false };
+async function checkUpdate() {
+  if (!tools.git || upd.busy) return;
+  try {
+    await run('git', ['fetch', '--quiet', 'origin'], { cwd: ROOT, timeout: 30000 });
+    const { stdout } = await run('git', ['rev-list', '--count', 'HEAD..@{u}'], { cwd: ROOT });
+    // only count commits that change the app (not library publishes from this Mac)
+    const { stdout: files } = await run('git', ['diff', '--name-only', 'HEAD...@{u}'], { cwd: ROOT });
+    upd.behind = files.split('\n').some(f => f && !f.startsWith('public/content/')) ? +stdout.trim() || 0 : 0;
+  } catch { /* offline: ignore */ }
+  upd.checkedAt = Date.now();
+}
+setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 15 * 60e3);
+
 async function libSave(lib) { const r = await rebuild(lib); await writeLibrary(r.lib); return r.lib; }
 
 /* ---------- API ---------- */
@@ -123,7 +138,7 @@ async function api(req, res, url) {
         git = { branch: branch.trim(), remote: remote.trim(), changes: dirty.split('\n').filter(Boolean).length };
       } catch { git = null; }
     }
-    return send(res, 200, { converter: tools.afconvert ? 'afconvert' : tools.ffmpeg ? 'ffmpeg' : null, git, lan: lanUrls() });
+    return send(res, 200, { converter: tools.afconvert ? 'afconvert' : tools.ffmpeg ? 'ffmpeg' : null, git, lan: lanUrls(), update: { behind: upd.behind } });
   }
   if (p === '/api/library' && req.method === 'GET') return send(res, 200, await readLibrary());
   if (p === '/api/media-check') { // track files present on this Mac?
@@ -211,6 +226,22 @@ async function api(req, res, url) {
     const med = inside(MEDIA, slugify(id)); if (med) await fsp.rm(med, { recursive: true, force: true });
     return send(res, 200, { ok: true });
   }
+  if (p === '/api/update' && req.method === 'POST') {
+    if (!tools.git) return send(res, 200, { ok: false, log: 'Chưa cài git.' });
+    upd.busy = true; const log = [];
+    try {
+      const r = await run('git', ['pull', '--rebase', '--autostash'], { cwd: ROOT, timeout: 120000 });
+      log.push((r.stdout + r.stderr).trim());
+    } catch (e) { upd.busy = false; return send(res, 200, { ok: false, log: ((e.stdout || '') + (e.stderr || e.message)).trim() }); }
+    send(res, 200, { ok: true, log: log.join('\n') });
+    // restart with the new code: a fresh process takes over the same port, this one exits
+    setTimeout(() => {
+      server.close();
+      const child = spawn(process.execPath, process.argv.slice(1).filter(a => a !== '--open'), { cwd: process.cwd(), stdio: 'inherit', detached: true, env: { ...process.env, BR_RESTART: '1' } });
+      child.unref(); setTimeout(() => process.exit(0), 300);
+    }, 300);
+    return;
+  }
   if (p === '/api/publish' && req.method === 'POST') {
     const { message } = JSON.parse((await readBody(req)).toString() || '{}');
     const log = [];
@@ -243,6 +274,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 attachLive(server);
+let listenTries = 0;
+server.on('error', (e) => { if (e.code === 'EADDRINUSE' && process.env.BR_RESTART && listenTries++ < 40) setTimeout(() => server.listen(PORT), 250); else { console.error(e.message); process.exit(1); } });
 server.listen(PORT, () => {
   console.log(`\n  BandRoom Admin:  http://localhost:${PORT}`);
   console.log(`  Xem app thử:     http://localhost:${PORT}/app/`);

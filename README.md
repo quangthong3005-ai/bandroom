@@ -135,6 +135,12 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 
 **Chia click**: ×2 (móc đơn), ×3 (chùm ba), ÷2, ÷3. Bài 6/8 và 12/8 tính BPM theo nốt móc đơn, nên ÷3 cho click theo nốt đen chấm (phách 1 · 4 · 7 · 10).
 
+**Cập nhật app trên Mac**: khi có bản mới, góc trên Admin hiện nút vàng **⬆ Có bản mới — cập nhật**. Bấm vào là Admin tự tải bản mới và tự khởi động lại; thư viện bạn đang sửa được giữ nguyên. Mở bằng **BandRoom Admin.command** cũng tự lấy bản mới trước khi chạy.
+
+**Phím tắt trên trang bài (Mac)**: Space = ▶/■ · ← → = bài trước/sau trong setlist. Khi là Leader, các phím này điều khiển cả band.
+
+**Nghỉ tự do trong setlist** (đoạn nghỉ để 0 ô, ví dụ "Nghỉ 15 phút"): hết bài trước thì chuỗi dừng lại, cả band được đưa sẵn sang trang bài sau và chờ Leader bấm ▶. Đoạn nghỉ có số ô thì vẫn đếm và tự vào như cũ.
+
 ## 5. Giới hạn cần biết
 
 - **Dung lượng**: GitHub Pages giới hạn site khoảng 1 GB. Với AAC 128k mono, mỗi bài 6 stem dài 4 phút nặng khoảng 25 MB, tức chứa được **khoảng 35–40 bài**. Muốn nhiều hơn thì để `content/` trên Cloudflare R2 (miễn phí 10 GB) và sửa `public/config.js` → `contentBase`.

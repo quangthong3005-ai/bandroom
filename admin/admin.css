@@ -250,3 +250,5 @@ dialog pre { background: var(--bg); padding: 12px; border-radius: 8px; max-heigh
 .chk.bad { background: #FDECEC; border-color: #F3B3B5; color: #9B1C20; }
 .chk.info { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 #tracks { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
+#status .upd { background: #FFD23F; color: #0B2545; border: 0; margin-bottom: 4px; font-weight: 750; }

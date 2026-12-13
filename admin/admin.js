@@ -51,6 +51,19 @@ function save(now = false) {
   saveT = setTimeout(go, 500);
 }
 
+async function updateApp() {
+  if (!confirm('Cập nhật BandRoom lên bản mới nhất? Admin sẽ tự khởi động lại (thư viện đang sửa được giữ nguyên).')) return;
+  const b = $('#updbtn'); if (b) { b.disabled = true; b.textContent = 'Đang cập nhật…'; }
+  try {
+    await save(true);
+    const r = await (await fetch('/api/update', { method: 'POST' })).json();
+    if (!r.ok) { alert('Không cập nhật được:\n' + r.log); status(); return; }
+    toast('Đã tải bản mới — đang khởi động lại…', 8000);
+    for (let k = 0; k < 60; k++) { await new Promise(r => setTimeout(r, 500)); try { const x = await fetch('/api/status', { cache: 'no-store' }); if (x.ok && k > 2) { location.reload(); return; } } catch {} }
+    toast('Admin chưa chạy lại — hãy mở lại BandRoom Admin.command', 10000);
+  } catch (e) { toast('Lỗi cập nhật: ' + e.message, 8000); }
+}
+
 async function status() {
   const s = await (await fetch('/api/status')).json();
   const total = Object.values(lib.files || {}).reduce((n, f) => n + f.size, 0);
@@ -58,7 +71,9 @@ async function status() {
   parts.push(s.converter ? 'backing gốc lưu trong media/' : '<span class="warn">chưa có afconvert/ffmpeg — AIFF sẽ không tự đổi sang WAV</span>');
   if (!s.git) parts.push('<span class="warn">thư mục chưa là git repo</span>');
   else parts.push(s.git.changes ? `<span class="warn">${s.git.changes} thay đổi chưa publish</span>` : 'đã publish hết');
+  if (s.update?.behind) parts.unshift(`<button class="btn tiny upd" id="updbtn">⬆ Có bản mới — cập nhật</button>`);
   $('#status').innerHTML = parts.join('<br>');
+  $('#updbtn')?.addEventListener('click', updateApp);
   $('#status').title = (s.lan || []).map(u => 'Thử trên điện thoại cùng Wi-Fi: ' + u).join('\n');
 }
 
