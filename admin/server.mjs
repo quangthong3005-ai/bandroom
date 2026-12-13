@@ -100,10 +100,17 @@ async function api(req, res, url) {
     const orig = path.basename(q.get('filename') || 'file');
     const ext = path.extname(orig).toLowerCase();
     const dir = path.join(CONTENT, 'songs', songId, kind === 'stem' ? 'stems' : 'sheets');
-    await fsp.mkdir(dir, { recursive: true });
+    if (kind !== 'score') await fsp.mkdir(dir, { recursive: true });
     const tmp = path.join(os.tmpdir(), `br-${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
     await new Promise((ok, no) => { const w = fs.createWriteStream(tmp); req.pipe(w); w.on('finish', ok); w.on('error', no); req.on('error', no); });
     try {
+      if (kind === 'score') {
+        const sdir = path.join(CONTENT, 'songs', songId, 'scores'); await fsp.mkdir(sdir, { recursive: true });
+        const name = slugify(q.get('name') || 'score') + '.json';
+        JSON.parse(await fsp.readFile(tmp, 'utf8')); // validate
+        await fsp.copyFile(tmp, path.join(sdir, name)); await fsp.unlink(tmp);
+        return send(res, 200, { file: `songs/${songId}/scores/${name}`, type: 'score' });
+      }
       if (kind === 'sheet') {
         if (!['.pdf', '.png', '.jpg', '.jpeg', '.webp'].includes(ext)) throw new Error('Sheet chỉ nhận PDF, PNG, JPG, WEBP');
         const name = `${Date.now().toString(36)}-${slugify(path.basename(orig, ext))}${ext === '.jpeg' ? '.jpg' : ext}`;

@@ -42,6 +42,26 @@ npm run admin        # mở http://localhost:5174
 - WAV được tự chuyển sang **AAC 128 kbps mono**. File nhẹ khoảng 1 MB mỗi phút cho mỗi stem, và điện thoại không bị hết RAM khi phát 6–7 stem cùng lúc.
 - **Click/Count stem**: có thể đưa luôn file Count.wav hoặc click track xuất từ Logic vào ô *Click / Count*. Bài nào **đổi tempo giữa bài** thì nên dùng cách này, vì click của app chỉ theo 1 BPM.
 
+**Cấu trúc & hợp âm (theo ô nhịp)**
+- Tạo các đoạn Intro / Verse / Chorus…, gõ hợp âm rồi Enter. Mỗi hợp âm mặc định dài **1 ô** theo nhịp bài: 4/4 là 4 phách, 3/4 là 3 phách.
+- Chỉnh độ dài bằng −/+, hoặc gõ `Am:2` (2 phách). `%` = lặp hợp âm trước 1 ô.
+- Có **ô lấy đà** (chọn số phách). Đoạn không ghi hợp âm thì nhập số ô.
+- App tự tính đoạn nào từ ô mấy đến ô mấy và vào lúc mấy giây (dựa trên BPM và "Ô 1 bắt đầu lúc").
+- **Nhập nhanh bằng chữ**: dán cả bài dạng `[Verse 1]` + `C G Am F`.
+- **Xuất PDF hợp âm**.
+- Nếu setlist đổi tone cho một buổi, chord chart tự dịch giọng theo tone đó.
+
+**Mixer trong Admin**: nghe thử stems với M/S/volume và click. Thanh chạy trên chord chart cho biết nhạc đang ở ô nào. Nút **±10ms / Đặt = vị trí hiện tại** dùng để căn "Ô 1 bắt đầu lúc" cho click khớp nhạc.
+
+**🎼 Soạn bản nhạc** (trong mục Sheet & bản nhạc): trình soạn nhạc dùng phím tắt giống MuseScore.
+- `N` bật/tắt chế độ nhập nốt, `A`–`G` nhập nốt, `⇧+chữ` thêm nốt vào hợp âm.
+- `2`–`7` trường độ, `.` chấm dôi, `0` dấu lặng, `↑↓` nửa cung, `⌘↑↓` quãng 8, `T` dấu nối.
+- `⌘K` ghi hợp âm, `⌘L` ghi lời, `⌘B` thêm ô, `Space` phát thử. Click lên khuông khi đang nhập nốt để đặt nốt theo cao độ.
+- Có nhiều khuông (Sol / Fa / Đô / Piano 2 khuông), hoá biểu, ô lấy đà, staccato/accent/tenuto/fermata.
+- Nút *Lấy hợp âm từ chord chart* điền sẵn hợp âm của bài vào bản nhạc.
+- Xuất **MusicXML** (mở tiếp bằng MuseScore/Sibelius) và **In / PDF**.
+- Chưa có: chùm ba (triplet), 2 bè trên cùng một khuông, khuông bộ gõ, nhập MusicXML từ ngoài vào.
+
 **Setlist → + Thêm**: chọn ngày, giờ, địa điểm, ghi chú. Bấm bài ở cột phải để thêm, kéo ⋮⋮ để sắp xếp. Mỗi bài có thể đổi tone riêng cho buổi đó và có ghi chú riêng, ví dụ "nối liền bài sau". Thêm *đoạn nghỉ* nếu cần. Nút *Nhân bản* dùng để copy setlist cũ làm buổi mới.
 
 **Publish cho band**: app chạy `git commit` + `git push`. Khoảng 1 phút sau GitHub Pages cập nhật. Thành viên nào mở app khi có mạng sẽ tự tải phần thay đổi; file không đổi thì không tải lại.
@@ -54,7 +74,7 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 |---|---|
 | Setlist | Buổi sắp diễn (đếm ngày) / đã diễn, tổng thời lượng, ghi chú buổi |
 | Chế độ diễn | Toàn màn hình, nền đen, màn hình luôn sáng, vuốt/nút ‹ › để chuyển bài, hiện bài tiếp theo, ghi chú to, chạm cạnh phải để cuộn sheet, nút BPM bật click + chấm nháy theo nhịp, hỗ trợ pedal lật trang Bluetooth (phím ←/→/PageUp/PageDown) |
-| Bài hát | Sheet (zoom, **sheet nền tối** cho sân khấu), mini player, ghi chú cá nhân lưu trên máy |
+| Bài hát | Chord chart theo ô (đã dịch tone theo setlist), bản nhạc, sheet PDF/ảnh. **Thanh chạy** theo backing track hoặc theo metronome nhỏ trên trang sheet. Chạm vào một ô để tua tới đó. Có zoom, sheet nền tối, ghi chú cá nhân |
 | Tập với stems | Waveform kéo để tua, nút nhảy đoạn theo marker, **lặp đoạn** (hoặc A–B), M/S/volume từng stem, click khớp BPM, đếm vào 1–2 ô, *Tắt phần của tôi*, mix được lưu riêng cho từng bài |
 | Metronome | 30–300 BPM, tap tempo, giữ +/− để tăng giảm nhanh, 2/4…12/8, chia phách ♪ / triplet / 16th, nhấn phách 1 |
 | Cài đặt | Đồng bộ + dung lượng, tắt tải stems (cho máy ít bộ nhớ), chế độ tiết kiệm RAM |

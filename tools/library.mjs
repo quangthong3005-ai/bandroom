@@ -34,6 +34,15 @@ async function sha1(abs) {
   return v;
 }
 
+function normChart(c) {
+  if (!c || !(c.sections || []).length && !c.pickup) return undefined;
+  return {
+    pickup: Math.max(0, +c.pickup || 0),
+    pickupChords: (c.pickupChords || []).filter(x => x && x.c).map(x => ({ c: String(x.c), beats: +x.beats || 1 })),
+    sections: (c.sections || []).map(sec => ({ name: sec.name || '', bars: +sec.bars || 0, chords: (sec.chords || []).filter(x => x && x.c).map(x => ({ c: String(x.c), beats: +x.beats || 1 })) })),
+  };
+}
+
 export function normalize(lib) {
   lib.schema = 1;
   lib.songs = (lib.songs || []).map(s => ({
@@ -41,7 +50,8 @@ export function normalize(lib) {
     bpm: s.bpm ? Math.round(+s.bpm * 100) / 100 : 0, timeSig: s.timeSig || '4/4', offset: +s.offset || 0,
     notes: s.notes || '',
     markers: (s.markers || []).filter(m => m && m.label != null && isFinite(m.t)).map(m => ({ t: +m.t, label: String(m.label) })).sort((a, b) => a.t - b.t),
-    sheets: (s.sheets || []).map(x => ({ file: x.file, type: x.type || (/\.pdf$/i.test(x.file) ? 'pdf' : 'image') })),
+    sheets: (s.sheets || []).map(x => ({ file: x.file, type: x.type || (/\.pdf$/i.test(x.file) ? 'pdf' : /\.json$/i.test(x.file) ? 'score' : 'image'), ...(x.title ? { title: x.title } : {}) })),
+    chart: normChart(s.chart),
     stems: (s.stems || []).map(x => ({ name: x.name, label: x.label || x.name, file: x.file, duration: +x.duration || 0 })),
     durationManual: +s.durationManual || 0,
     duration: 0,

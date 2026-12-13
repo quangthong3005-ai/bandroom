@@ -1,0 +1,469 @@
+// BandRoom notation engine: score model + editing ops + VexFlow rendering + playback + MusicXML export.
+// Shared by the admin editor (read/write) and the member app (read-only with playhead).
+
+export const TPQ = 480;
+export const DUR = { w: 1920, h: 960, q: 480, '8': 240, '16': 120, '32': 60 };
+export const DUR_ORDER = ['w', 'h', 'q', '8', '16', '32'];
+export const DUR_NAMES = { w: 'Nốt tròn', h: 'Nốt trắng', q: 'Nốt đen', '8': 'Móc đơn', '16': 'Móc kép', '32': 'Móc ba' };
+const STEPS = 'CDEFGAB';
+const STEP_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+export const KEY_NAMES = { '-7': 'Cb / Abm', '-6': 'Gb / Ebm', '-5': 'Db / Bbm', '-4': 'Ab / Fm', '-3': 'Eb / Cm', '-2': 'Bb / Gm', '-1': 'F / Dm', '0': 'C / Am', '1': 'G / Em', '2': 'D / Bm', '3': 'A / F#m', '4': 'E / C#m', '5': 'B / G#m', '6': 'F# / D#m', '7': 'C# / A#m' };
+const KEY_SPEC = { '-7': 'Cb', '-6': 'Gb', '-5': 'Db', '-4': 'Ab', '-3': 'Eb', '-2': 'Bb', '-1': 'F', '0': 'C', '1': 'G', '2': 'D', '3': 'A', '4': 'E', '5': 'B', '6': 'F#', '7': 'C#' };
+const SHARP_ORDER = 'FCGDAEB', FLAT_ORDER = 'BEADGCF';
+export const CLEFS = { treble: { top: { s: 'F', o: 5 }, rest: 'b/4', def: { s: 'C', o: 5 } }, bass: { top: { s: 'A', o: 3 }, rest: 'd/3', def: { s: 'D', o: 3 } }, alto: { top: { s: 'G', o: 4 }, rest: 'c/4', def: { s: 'C', o: 4 } } };
+
+export const evTicks = (e) => DUR[e.d] * (e.dots === 2 ? 1.75 : e.dots === 1 ? 1.5 : 1);
+export const clone = (o) => JSON.parse(JSON.stringify(o));
+export function timeSigOf(score) { const m = /(\d+)\/(\d+)/.exec(score.timeSig || '4/4'); return { beats: +m[1], unit: +m[2] }; }
+export function barTicks(score) { const t = timeSigOf(score); return t.beats * (1920 / t.unit); }
+export function measureCap(score, mi) { return mi === 0 && score.pickupTicks ? score.pickupTicks : barTicks(score); }
+export function keyAlter(fifths, step) {
+  if (fifths > 0 && SHARP_ORDER.slice(0, fifths).includes(step)) return 1;
+  if (fifths < 0 && FLAT_ORDER.slice(0, -fifths).includes(step)) return -1;
+  return 0;
+}
+const dia = (k) => k.o * 7 + STEPS.indexOf(k.s);
+const fromDia = (n) => ({ s: STEPS[((n % 7) + 7) % 7], o: Math.floor(n / 7) });
+export const midiOf = (k) => 12 * (k.o + 1) + STEP_PC[k.s] + (k.a || 0);
+
+// Greedy split of a tick span into notatable (undotted/dotted) durations
+export function decompose(ticks) {
+  const out = [];
+  const opts = [];
+  for (const d of DUR_ORDER) { opts.push({ d, dots: 1, t: DUR[d] * 1.5 }); opts.push({ d, dots: 0, t: DUR[d] }); }
+  opts.sort((a, b) => b.t - a.t);
+  while (ticks > 0) {
+    const o = opts.find(o => o.t <= ticks + 0.001);
+    if (!o) break;
+    out.push({ d: o.d, dots: o.dots }); ticks -= o.t;
+  }
+  return out;
+}
+
+export function newScore({ title = 'Bản nhạc mới', composer = '', tempo = 100, timeSig = '4/4', keyFifths = 0, staves = [{ name: '', clef: 'treble' }], measures = 8, pickupTicks = 0 } = {}) {
+  const sc = { v: 1, title, composer, tempo, timeSig, keyFifths, pickupTicks, staves, measures: [] };
+  for (let i = 0; i < measures; i++) sc.measures.push(emptyMeasure(sc, i));
+  return sc;
+}
+export function emptyMeasure(score, mi) {
+  const cap = measureCap(score, mi);
+  return { staves: score.staves.map(() => decompose(cap).map(x => ({ r: true, ...x }))) };
+}
+export function ensureMeasures(score, n) { while (score.measures.length < n) score.measures.push(emptyMeasure(score, score.measures.length)); }
+
+// events of a staff in a measure with start ticks
+export function withStarts(evs) { let t = 0; return evs.map((e, i) => { const r = { e, i, start: t, end: t + evTicks(e) }; t = r.end; return r; }); }
+
+// Overwrite [t, t+len) in measure m, staff s with pieces built by makeEv(pieceDur, isLast) — handles splitting into next measures with ties.
+// Returns {m, t} position after the write, and the list of written refs.
+export function writeSpan(score, m, s, t, len, makeEv) {
+  const written = [];
+  while (len > 0.001) {
+    ensureMeasures(score, m + 1);
+    const cap = measureCap(score, m);
+    if (t >= cap) { m++; t = 0; continue; }
+    const chunk = Math.min(len, cap - t);
+    const pieces = decompose(chunk);
+    for (let p = 0; p < pieces.length; p++) {
+      const pc = pieces[p];
+      const pt = DUR[pc.d] * (pc.dots ? 1.5 : 1);
+      const isLast = p === pieces.length - 1 && chunk >= len - 0.001;
+      const ev = makeEv(pc, isLast);
+      overwrite(score, m, s, t, pt, ev);
+      written.push({ m, s, t });
+      t += pt;
+    }
+    len -= chunk;
+    if (t >= cap - 0.001 && len > 0.001) { m++; t = 0; }
+  }
+  return { m, t, written };
+}
+
+function overwrite(score, m, s, t, len, ev) {
+  const list = withStarts(score.measures[m].staves[s]);
+  const out = []; let placed = false;
+  const rests = (n) => decompose(n).map(x => ({ r: true, ...x }));
+  for (const r of list) {
+    if (r.end <= t + 0.001) { out.push(r.e); continue; }
+    if (r.start >= t + len - 0.001) { if (!placed) { out.push(ev); placed = true; } out.push(r.e); continue; }
+    if (r.start < t - 0.001) out.push(...rests(t - r.start));
+    if (!placed) { out.push(ev); placed = true; }
+    if (r.end > t + len + 0.001) out.push(...rests(r.end - (t + len)));
+  }
+  if (!placed) out.push(ev);
+  score.measures[m].staves[s] = out;
+}
+
+// position helpers
+export function eventAt(score, m, s, t) {
+  const list = withStarts(score.measures[m]?.staves[s] || []);
+  return list.find(r => t >= r.start - 0.001 && t < r.end - 0.001) || null;
+}
+export function nextPos(score, m, s, t, dir) {
+  const list = withStarts(score.measures[m].staves[s]);
+  let idx = list.findIndex(r => t >= r.start - 0.001 && t < r.end - 0.001);
+  if (idx < 0) idx = list.length;
+  idx += dir;
+  if (idx < 0) { if (m === 0) return { m, t: 0 }; const pl = withStarts(score.measures[m - 1].staves[s]); return { m: m - 1, t: pl[pl.length - 1].start }; }
+  if (idx >= list.length) { if (m + 1 >= score.measures.length) return { m, t: list[list.length - 1].start }; return { m: m + 1, t: 0 }; }
+  return { m, t: list[idx].start };
+}
+export function prevPitch(score, m, s, t) {
+  for (let mi = m; mi >= 0; mi--) {
+    const list = withStarts(score.measures[mi].staves[s]).reverse();
+    for (const r of list) if (!r.e.r && (mi < m || r.start < t)) return r.e.keys[r.e.keys.length - 1];
+  }
+  return null;
+}
+// choose octave of a letter closest to reference pitch
+export function nearestPitch(step, ref, fifths) {
+  const base = dia(ref);
+  let best = null;
+  for (let o = ref.o - 1; o <= ref.o + 1; o++) {
+    const k = { s: step, o };
+    if (!best || Math.abs(dia(k) - base) < Math.abs(dia(best) - base)) best = k;
+  }
+  return { s: best.s, o: best.o, a: keyAlter(fifths, step) };
+}
+export function shiftDiatonic(k, n, fifths) { const p = fromDia(dia(k) + n); return { ...p, a: keyAlter(fifths, p.s) }; }
+export function shiftSemitone(k, dir, fifths) {
+  // simple: change alteration; wrap to next step when exceeding ±1
+  let a = (k.a || 0) + dir;
+  if (a > 1) { const p = fromDia(dia(k) + 1); const target = midiOf(k) + 1; a = target - midiOf({ ...p, a: 0 }); return { ...p, a }; }
+  if (a < -1) { const p = fromDia(dia(k) - 1); const target = midiOf(k) - 1; a = target - midiOf({ ...p, a: 0 }); return { ...p, a }; }
+  return { ...k, a };
+}
+
+// Rebar the whole score (after time signature / pickup change)
+export function rebar(score, newTimeSig, newPickup) {
+  const streams = score.staves.map((_, s) => score.measures.flatMap(m => m.staves[s]));
+  const old = clone(score);
+  score.timeSig = newTimeSig; score.pickupTicks = newPickup;
+  score.measures = [];
+  const total = Math.max(...streams.map(st => st.reduce((n, e) => n + evTicks(e), 0)));
+  // enough measures
+  let n = 0, acc = 0; while (acc < total - 0.001) { acc += measureCap(score, n); n++; }
+  for (let i = 0; i < Math.max(1, n); i++) score.measures.push(emptyMeasure(score, i));
+  streams.forEach((st, s) => {
+    let m = 0, t = 0;
+    for (const e of st) {
+      const len = evTicks(e);
+      const base = clone(e);
+      const pos = writeSpan(score, m, s, t, len, (pc, isLast) => ({ ...base, d: pc.d, dots: pc.dots, tie: e.r ? undefined : (isLast ? e.tie : true) }));
+      m = pos.m; t = pos.t;
+    }
+  });
+  return old;
+}
+
+/* ---------------- rendering ---------------- */
+let vfReady = null;
+export function loadVexFlow(base = 'vendor/vexflow/') {
+  if (window.Vex?.Flow) return Promise.resolve(window.Vex.Flow);
+  if (vfReady) return vfReady;
+  vfReady = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = base + 'vexflow-bravura.js';
+    s.onload = () => res(window.Vex.Flow); s.onerror = () => { vfReady = null; rej(new Error('vexflow')); };
+    document.head.appendChild(s);
+  });
+  return vfReady;
+}
+
+const EV_W = { w: 46, h: 40, q: 34, '8': 30, '16': 26, '32': 24 };
+function measureMinWidth(score, mi) {
+  let w = 0;
+  for (const evs of score.measures[mi].staves) {
+    let sw = 0;
+    for (const e of evs) {
+      sw += EV_W[e.d] + (e.dots ? 8 : 0) + (e.keys?.some(k => k.a) ? 10 : 0);
+      if (e.ch) sw = Math.max(sw, 0) + Math.max(0, e.ch.length * 7 - EV_W[e.d]);
+      if (e.ly) sw += Math.max(0, e.ly.length * 6.5 - EV_W[e.d]);
+    }
+    w = Math.max(w, sw);
+  }
+  return Math.max(70, w + 24);
+}
+
+/**
+ * Render score into el (SVG). opts: {width, sel:{m,s,i}, cursor:{m,s,t}, inputMode, scale}
+ * returns layout info {measures:[{m,x,y,w,h,line}], notes:[{m,s,i,x,w,y0,y1}], staves:[{m,s,stave}], height}
+ */
+export function renderScore(VF, el, score, opts = {}) {
+  el.innerHTML = '';
+  const width = Math.max(320, opts.width || el.clientWidth || 800);
+  const scale = opts.scale || 1;
+  const W = width / scale;
+  const keySpec = KEY_SPEC[String(score.keyFifths || 0)];
+  const nStaves = score.staves.length;
+  const STAFF_GAP = 100, SYS_GAP = 72, TOP = 70, LEFT = 14, RIGHT = 10;
+  const headExtra = (first) => 36 + Math.abs(score.keyFifths || 0) * 10 + (first ? 28 : 0);
+
+  // line breaking
+  const lines = []; let cur = [], curW = 0;
+  score.measures.forEach((_, mi) => {
+    const mw = measureMinWidth(score, mi);
+    const extra = cur.length ? 0 : headExtra(mi === 0);
+    if (cur.length && curW + mw > W - LEFT - RIGHT) { lines.push(cur); cur = []; curW = 0; }
+    cur.push({ mi, w: mw + (cur.length ? 0 : headExtra(mi === 0)) }); curW += mw + (cur.length === 1 ? extra : 0);
+  });
+  if (cur.length) lines.push(cur);
+  const sysH = (nStaves - 1) * STAFF_GAP + 40;
+  const titleH = opts.header === false ? 0 : 56;
+  const height = (TOP + titleH + lines.length * (sysH + SYS_GAP) + 30);
+
+  const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
+  renderer.resize(width, height * scale);
+  const ctx = renderer.getContext();
+  ctx.scale(scale, scale);
+  const svg = el.querySelector('svg'); svg.style.display = 'block';
+
+  if (opts.header !== false) {
+    ctx.save(); ctx.setFont('Arial', 22, 'bold'); ctx.fillText(score.title || '', W / 2 - (score.title || '').length * 5.8, 34); ctx.restore();
+    ctx.save(); ctx.setFont('Arial', 12, ''); if (score.composer) ctx.fillText(score.composer, W - RIGHT - score.composer.length * 8.2 - 8, 56);
+    ctx.fillText(`♩ = ${score.tempo || ''}`, LEFT + 4, 56); ctx.restore();
+  }
+
+  const layout = { measures: [], notes: [], staves: [], height, scale, lines: lines.length };
+  const tieQueue = []; // per staff, previous note waiting for tie
+  const pendingTie = score.staves.map(() => null);
+
+  lines.forEach((line, li) => {
+    const total = line.reduce((n, x) => n + x.w, 0);
+    const isLast = li === lines.length - 1;
+    const avail = W - LEFT - RIGHT;
+    const stretch = isLast && total < avail * 0.7 ? Math.min(1.25, avail / total) : avail / total;
+    let x = LEFT;
+    const y0 = TOP + titleH + li * (sysH + SYS_GAP) - 30;
+    const lineStaves = [];
+    line.forEach(({ mi, w }, k) => {
+      const mw = w * stretch;
+      const staves = score.staves.map((st, s) => {
+        const stave = new VF.Stave(x, y0 + s * STAFF_GAP, mw);
+        if (k === 0) { stave.addClef(st.clef || 'treble'); if (score.keyFifths) stave.addKeySignature(keySpec); }
+        if (mi === 0) stave.addTimeSignature(score.timeSig || '4/4');
+        if (mi === score.measures.length - 1) stave.setEndBarType(VF.Barline.type.END);
+        stave.setContext(ctx);
+        return stave;
+      });
+      const startX = Math.max(...staves.map(s => s.getNoteStartX()));
+      staves.forEach(s => s.setNoteStartX(startX));
+      staves.forEach(s => s.draw());
+      if (k === 0) {
+        ctx.save(); ctx.setFont('Arial', 10, ''); ctx.fillText(String(mi + (score.pickupTicks ? 0 : 1)), x, y0 + 8); ctx.restore();
+        if (score.staves[0]?.name || score.staves.length > 1) {
+          // staff names only on the very first line
+        }
+      }
+      // notes
+      const ts = timeSigOf(score);
+      const voices = [], allNotes = [], beamsAll = [], refs = [];
+      score.measures[mi].staves.forEach((evs, s) => {
+        const clef = score.staves[s].clef || 'treble';
+        const allRest = evs.every(e => e.r);
+        const notes = [];
+        if (allRest) {
+          const n = new VF.StaveNote({ clef, keys: [CLEFS[clef].rest], duration: 'wr', align_center: true });
+          notes.push(n); refs.push({ n, m: mi, s, i: 0, rest: true });
+          n._br = { m: mi, s, i: 0 };
+        } else evs.forEach((e, i) => {
+          const keys = e.r ? [CLEFS[clef].rest] : e.keys.slice().sort((a, b) => dia(a) - dia(b)).map(k => `${k.s.toLowerCase()}${k.a > 0 ? '#'.repeat(k.a) : k.a < 0 ? 'b'.repeat(-k.a) : ''}/${k.o}`);
+          const n = new VF.StaveNote({ clef, keys, duration: e.d + (e.r ? 'r' : '') , auto_stem: true });
+          if (e.dots) VF.Dot.buildAndAttach([n], { all: true });
+          if (e.dots === 2) VF.Dot.buildAndAttach([n], { all: true });
+          if (e.ch) n.addModifier(new VF.Annotation(e.ch).setFont('Arial', 15, 'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
+          if (e.ly) n.addModifier(new VF.Annotation(e.ly).setFont('Arial', 12, '').setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
+          if (e.txt) n.addModifier(new VF.Annotation(e.txt).setFont('Arial', 11, 'italic').setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
+          for (const a of e.art || []) n.addModifier(new VF.Articulation(a).setPosition(a === 'a@a' ? VF.Modifier.Position.ABOVE : (n.getStemDirection() === 1 ? VF.Modifier.Position.BELOW : VF.Modifier.Position.ABOVE)), 0);
+          const sel = opts.sel && opts.sel.m === mi && opts.sel.s === s && opts.sel.i === i;
+          if (sel) n.setStyle({ fillStyle: '#1F6FEB', strokeStyle: '#1F6FEB' });
+          if (opts.playing && opts.playing.m === mi && opts.playing.s === s && opts.playing.i === i) n.setStyle({ fillStyle: '#E0457B', strokeStyle: '#E0457B' });
+          n._br = { m: mi, s, i };
+          notes.push(n); refs.push({ n, m: mi, s, i, e });
+        });
+        const voice = new VF.Voice({ num_beats: ts.beats, beat_value: ts.unit }).setMode(VF.Voice.Mode.SOFT).addTickables(notes);
+        if (!allRest && score.keyFifths !== undefined) try { VF.Accidental.applyAccidentals([voice], keySpec); } catch {}
+        let beams = [];
+        if (!allRest) try { beams = VF.Beam.generateBeams(notes.filter(n => !n.isRest()), { groups: ts.unit === 8 && ts.beats % 3 === 0 ? [new VF.Fraction(3, 8)] : undefined }); } catch {}
+        voices.push({ voice, s }); allNotes.push(notes); beamsAll.push(...beams);
+      });
+      const fmt = new VF.Formatter();
+      voices.forEach(v => fmt.joinVoices([v.voice]));
+      try { fmt.format(voices.map(v => v.voice), Math.max(20, staves[0].getNoteEndX() - startX - 10)); } catch (err) { console.warn(err); }
+      voices.forEach(v => v.voice.draw(ctx, staves[v.s]));
+      beamsAll.forEach(b => b.setContext(ctx).draw());
+      // ties
+      score.measures[mi].staves.forEach((evs, s) => {
+        const notes = allNotes[s];
+        if (evs.every(e => e.r)) { pendingTie[s] = null; return; }
+        evs.forEach((e, i) => {
+          const n = notes[i];
+          if (pendingTie[s] && !e.r) {
+            const p = pendingTie[s];
+            const idx = e.keys.map((_, j) => j);
+            try {
+              if (p.line === li) new VF.StaveTie({ first_note: p.n, last_note: n, first_indices: p.idx, last_indices: idx }).setContext(ctx).draw();
+              else { new VF.StaveTie({ first_note: p.n, first_indices: p.idx, last_indices: p.idx }).setContext(ctx).draw(); new VF.StaveTie({ last_note: n, first_indices: idx, last_indices: idx }).setContext(ctx).draw(); }
+            } catch {}
+          }
+          pendingTie[s] = (!e.r && e.tie) ? { n, idx: e.keys.map((_, j) => j), line: li } : null;
+        });
+      });
+      // record layout
+      const top = staves[0].getYForLine(0) - 10, bot = staves[staves.length - 1].getYForLine(4) + 10;
+      layout.measures.push({ m: mi, x, y: top, w: mw, h: bot - top, line: li, sx: startX });
+      staves.forEach((st, s) => layout.staves.push({ m: mi, s, stave: st, x, w: mw, top: st.getYForLine(0), spacing: st.getSpacingBetweenLines(), clef: score.staves[s].clef || 'treble' }));
+      for (const r of refs) {
+        let nx = 0, nw = 14; try { nx = r.n.getAbsoluteX(); nw = r.n.getGlyphWidth ? r.n.getGlyphWidth() : 14; } catch {}
+        layout.notes.push({ m: r.m, s: r.s, i: r.i, x: nx, w: Math.max(12, nw), rest: !!r.rest });
+      }
+      lineStaves.push(staves);
+      x += mw;
+    });
+    // system connectors
+    if (nStaves > 1) {
+      const first = lineStaves[0];
+      new VF.StaveConnector(first[0], first[nStaves - 1]).setType(VF.StaveConnector.type.SINGLE_LEFT).setContext(ctx).draw();
+      for (let s = 0; s < nStaves - 1; s++) {
+        if (score.staves[s].group && score.staves[s].group === score.staves[s + 1].group) new VF.StaveConnector(first[s], first[s + 1]).setType(VF.StaveConnector.type.BRACE).setContext(ctx).draw();
+      }
+      for (const st of lineStaves) new VF.StaveConnector(st[0], st[nStaves - 1]).setType(VF.StaveConnector.type.SINGLE_RIGHT).setContext(ctx).draw();
+    }
+    // staff names on first line
+    if (li === 0) score.staves.forEach((st, s) => { if (st.name) { ctx.save(); ctx.setFont('Arial', 10, 'bold'); ctx.fillText(st.name, LEFT, y0 + s * STAFF_GAP + 28); ctx.restore(); } });
+  });
+
+  // cursor caret (note input)
+  if (opts.cursor) {
+    const c = opts.cursor;
+    const evr = eventAt(score, c.m, c.s, c.t);
+    const st = layout.staves.find(x => x.m === c.m && x.s === c.s);
+    if (st) {
+      const allRest = score.measures[c.m].staves[c.s].every(e => e.r);
+      let cx;
+      if (allRest) { const cap = measureCap(score, c.m); const meas = layout.measures.find(x => x.m === c.m); cx = meas.sx + (meas.x + meas.w - meas.sx - 12) * (c.t / cap); }
+      else { const n = evr && layout.notes.find(n => n.m === c.m && n.s === c.s && n.i === evr.i); cx = n ? n.x - 3 : st.x + 20; }
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('x', cx * scale); r.setAttribute('y', (st.top - 14) * scale); r.setAttribute('width', 18 * scale); r.setAttribute('height', (st.spacing * 4 + 28) * scale);
+      r.setAttribute('fill', 'rgba(31,111,235,.16)'); r.setAttribute('stroke', '#1F6FEB'); r.setAttribute('rx', 3);
+      svg.appendChild(r);
+    }
+  }
+  return layout;
+}
+
+// y (unscaled) -> pitch on a stave
+export function pitchFromY(stInfo, y, fifths) {
+  const steps = Math.round((y - stInfo.top) / (stInfo.spacing / 2));
+  const top = CLEFS[stInfo.clef].top;
+  const p = fromDia(dia(top) - steps);
+  return { ...p, a: keyAlter(fifths, p.s) };
+}
+
+/* ---------------- playback ---------------- */
+export function scoreEvents(score) {
+  // flatten into timed notes (seconds), merging ties; returns {notes:[{t,dur,midi,m,s,i}], measureStarts:[sec]}
+  const spq = 60 / (score.tempo || 100);
+  const sec = (ticks) => ticks / TPQ * spq;
+  const notes = []; const measureStarts = [];
+  let mt = 0;
+  score.measures.forEach((m, mi) => { measureStarts.push(sec(mt)); mt += measureCap(score, mi); });
+  score.staves.forEach((_, s) => {
+    let t = 0; const open = {};
+    score.measures.forEach((m, mi) => {
+      for (const r of withStarts(m.staves[s])) {
+        const at = t + r.start;
+        if (!r.e.r) for (const k of r.e.keys) {
+          const midi = midiOf(k);
+          if (open[midi]) { open[midi].dur += sec(evTicks(r.e)); if (!r.e.tie) delete open[midi]; continue; }
+          const n = { t: sec(at), dur: sec(evTicks(r.e)), midi, m: mi, s, i: r.i };
+          notes.push(n); if (r.e.tie) open[midi] = n;
+        }
+      }
+      t += measureCap(score, mi);
+    });
+  });
+  notes.sort((a, b) => a.t - b.t);
+  return { notes, measureStarts, total: sec(mt) };
+}
+
+export function playScore(ctx, score, fromMeasure = 0, onPos) {
+  const { notes, measureStarts, total } = scoreEvents(score);
+  const t0 = measureStarts[fromMeasure] || 0;
+  const out = ctx.createGain(); out.gain.value = 0.25; out.connect(ctx.destination);
+  const start = ctx.currentTime + 0.08;
+  const srcs = [];
+  for (const n of notes) {
+    if (n.t < t0 - 0.001) continue;
+    const at = start + n.t - t0, f = 440 * Math.pow(2, (n.midi - 69) / 12);
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2;
+    const g2 = ctx.createGain(); g2.gain.value = 0.25; o2.connect(g2); g2.connect(g);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.9, at + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.35, at + 0.18); g.gain.setValueAtTime(0.35, at + Math.max(0.2, n.dur - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, at + n.dur + 0.12);
+    o.connect(g); g.connect(out); o.start(at); o2.start(at); o.stop(at + n.dur + 0.15); o2.stop(at + n.dur + 0.15);
+    srcs.push(o, o2);
+  }
+  let raf = 0, stopped = false;
+  const tick = () => {
+    if (stopped) return;
+    const pos = ctx.currentTime - start + t0;
+    if (pos > total + 0.2) { stop(); onPos && onPos(null); return; }
+    let m = 0; while (m + 1 < measureStarts.length && measureStarts[m + 1] <= pos) m++;
+    const playingNote = [...notes].reverse().find(n => n.t <= pos && n.t + n.dur > pos);
+    onPos && onPos({ pos, m, note: playingNote });
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  function stop() { stopped = true; cancelAnimationFrame(raf); srcs.forEach(s => { try { s.stop(); } catch {} }); try { out.disconnect(); } catch {} }
+  return { stop };
+}
+
+/* ---------------- MusicXML export ---------------- */
+const TYPE = { w: 'whole', h: 'half', q: 'quarter', '8': 'eighth', '16': '16th', '32': '32nd' };
+const xesc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function harmonyXml(ch) {
+  const m = /^([A-G])([#b]?)(.*?)(?:\/([A-G])([#b]?))?$/.exec(ch.trim());
+  if (!m) return `<direction placement="above"><direction-type><words>${xesc(ch)}</words></direction-type></direction>`;
+  const alt = (x) => x === '#' ? '<root-alter>1</root-alter>' : x === 'b' ? '<root-alter>-1</root-alter>' : '';
+  const q = m[3] || '';
+  const kind = /^(m|min|-)(?!aj)/.test(q) ? 'minor' : /dim|°/.test(q) ? 'diminished' : /aug|\+/.test(q) ? 'augmented' : /sus/.test(q) ? 'suspended-fourth' : /^7/.test(q) ? 'dominant' : 'major';
+  return `<harmony><root><root-step>${m[1]}</root-step>${alt(m[2])}</root><kind text="${xesc(q)}">${kind}</kind>${m[4] ? `<bass><bass-step>${m[4]}</bass-step>${m[5] === '#' ? '<bass-alter>1</bass-alter>' : m[5] === 'b' ? '<bass-alter>-1</bass-alter>' : ''}</bass>` : ''}</harmony>`;
+}
+export function toMusicXML(score) {
+  const ts = timeSigOf(score);
+  const parts = score.staves.map((st, s) => `<score-part id="P${s + 1}"><part-name>${xesc(st.name || 'Staff ' + (s + 1))}</part-name></score-part>`).join('');
+  const body = score.staves.map((st, s) => {
+    const clef = { treble: ['G', 2], bass: ['F', 4], alto: ['C', 3] }[st.clef || 'treble'];
+    const ms = score.measures.map((m, mi) => {
+      let x = `<measure number="${score.pickupTicks ? mi : mi + 1}"${mi === 0 && score.pickupTicks ? ' implicit="yes"' : ''}>`;
+      if (mi === 0) x += `<attributes><divisions>${TPQ}</divisions><key><fifths>${score.keyFifths || 0}</fifths></key><time><beats>${ts.beats}</beats><beat-type>${ts.unit}</beat-type></time><clef><sign>${clef[0]}</sign><line>${clef[1]}</line></clef></attributes>` +
+        (s === 0 ? `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${score.tempo || 100}</per-minute></metronome></direction-type><sound tempo="${score.tempo || 100}"/></direction>` : '');
+      const prevTie = {};
+      for (const e of m.staves[s]) {
+        if (e.ch) x += harmonyXml(e.ch);
+        if (e.txt) x += `<direction placement="above"><direction-type><words>${xesc(e.txt)}</words></direction-type></direction>`;
+        const keys = e.r ? [null] : e.keys;
+        keys.forEach((k, j) => {
+          x += '<note>' + (j ? '<chord/>' : '');
+          x += k ? `<pitch><step>${k.s}</step>${k.a ? `<alter>${k.a}</alter>` : ''}<octave>${k.o}</octave></pitch>` : '<rest/>';
+          x += `<duration>${evTicks(e)}</duration>`;
+          if (e.tie && k) x += '<tie type="start"/>';
+          x += `<type>${TYPE[e.d]}</type>` + '<dot/>'.repeat(e.dots || 0);
+          const nots = [];
+          if (e.tie && k) nots.push('<tied type="start"/>');
+          const arts = (e.art || []).map(a => ({ 'a.': '<staccato/>', 'a>': '<accent/>', 'a-': '<tenuto/>' }[a])).filter(Boolean);
+          if (arts.length) nots.push(`<articulations>${arts.join('')}</articulations>`);
+          if ((e.art || []).includes('a@a')) nots.push('<fermata/>');
+          if (nots.length && !j) x += `<notations>${nots.join('')}</notations>`;
+          if (e.ly && !j && k) x += `<lyric><text>${xesc(e.ly)}</text></lyric>`;
+          x += '</note>';
+        });
+      }
+      return x + '</measure>';
+    }).join('');
+    return `<part id="P${s + 1}">${ms}</part>`;
+  }).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0"><work><work-title>${xesc(score.title || '')}</work-title></work><identification><creator type="composer">${xesc(score.composer || '')}</creator></identification><part-list>${parts}</part-list>${body}</score-partwise>`;
+}

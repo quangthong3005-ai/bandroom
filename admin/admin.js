@@ -1,3 +1,7 @@
+import { StemPlayer, unlockAudio } from '/app/js/audio.js';
+import { renderChart, chartPrintHtml } from '/app/js/chart.js';
+import { chartLayout, timing, parseTimeSig } from '/app/js/theory.js';
+import { openScoreEditor } from './score-editor.js';
 const $ = (s, e = document) => e.querySelector(s);
 const $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6,11 +10,11 @@ const fmtMB = (b) => (b / 1e6).toFixed(1) + ' MB';
 const toast = (m, ms = 2800) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); };
 
 const SLOTS = [
-  ['drums', 'Drums', '#FF5A5F'], ['bass', 'Bass', '#A47CFF'], ['guitar', 'Guitar', '#FF9F40'], ['keys', 'Keys', '#3DB9FF'],
-  ['others', 'Others', '#2ED3A0'], ['vocal', 'Guide vocal', '#FF6FB5'], ['click', 'Click / Count', '#9AA4B2'],
+  ['drums', 'Drums', '#E5484D'], ['bass', 'Bass', '#7C5CFC'], ['guitar', 'Guitar', '#F08C00'], ['keys', 'Keys', '#0090FF'],
+  ['others', 'Others', '#12A594'], ['vocal', 'Guide vocal', '#D6409F'], ['click', 'Click / Count', '#64748B'],
 ];
 const SLOT_ORDER = SLOTS.map(s => s[0]);
-const slotColor = (n) => (SLOTS.find(s => n.startsWith(s[0])) || [0, 0, '#2ED3A0'])[2];
+const slotColor = (n) => (SLOTS.find(s => n.startsWith(s[0])) || [0, 0, '#12A594'])[2];
 function guessSlot(filename) {
   const n = filename.toLowerCase();
   if (/click|count|metro|cue|guide.?count/.test(n)) return 'click';
@@ -112,78 +116,225 @@ function upload(file, params, onProgress) {
 }
 const audioDuration = (file) => new Promise((ok) => { const a = new Audio(); const u = URL.createObjectURL(file); a.preload = 'metadata'; a.src = u; a.onloadedmetadata = () => { ok(isFinite(a.duration) ? a.duration : 0); URL.revokeObjectURL(u); }; a.onerror = () => ok(0); });
 
-/* ---------- song editor ---------- */
-const parseMarkers = (txt) => txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-  const m = /^(?:(\d+):)?(\d+(?:[.,]\d+)?)\s+(.+)$/.exec(l); if (!m) return null;
-  return { t: (+(m[1] || 0)) * 60 + parseFloat(m[2].replace(',', '.')), label: m[3].trim() };
-}).filter(Boolean);
-const markersText = (ms) => (ms || []).map(m => `${Math.floor(m.t / 60)}:${(m.t % 60).toFixed(m.t % 1 ? 1 : 0).padStart(m.t % 1 ? 4 : 2, '0')} ${m.label}`).join('\n');
-
 function freshMain() { const o = $('#main'); const n = o.cloneNode(false); o.replaceWith(n); return n; }
+/* ---------- song editor ---------- */
+const SECTION_NAMES = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Interlude', 'Solo', 'Outro', 'Break', 'Tag', 'Coda'];
+let adminPlayer = null, mixRaf = 0;
+function disposeMixer() { cancelAnimationFrame(mixRaf); if (adminPlayer) { adminPlayer.dispose(); adminPlayer = null; } }
+
+function parseChordTokens(text, bpb, prev) {
+  const out = [];
+  for (const tok of String(text).split(/[\s|]+/).filter(Boolean)) {
+    if (tok === '%' || tok === '-') { const p = out[out.length - 1] || prev; if (p) out.push({ c: p.c, beats: bpb }); continue; }
+    const m = /^(.+?)(?::(\d+(?:\.\d+)?))?$/.exec(tok);
+    out.push({ c: m[1], beats: m[2] ? +m[2] : bpb });
+  }
+  return out;
+}
+function chartToText(chart, bpb) {
+  const lines = [];
+  if (chart.pickup) lines.push(`[Lấy đà ${chart.pickup}] ` + (chart.pickupChords || []).map(c => c.c + (c.beats !== chart.pickup ? ':' + c.beats : '')).join(' '));
+  for (const s of chart.sections || []) {
+    lines.push(`[${s.name || 'Đoạn'}${!s.chords?.length && s.bars ? ' ' + s.bars + ' ô' : ''}]`);
+    let row = [], acc = 0;
+    for (const c of s.chords || []) { row.push(c.c + (c.beats !== bpb ? ':' + c.beats : '')); acc += c.beats; if (acc >= bpb * 4) { lines.push(row.join(' ')); row = []; acc = 0; } }
+    if (row.length) lines.push(row.join(' '));
+  }
+  return lines.join('\n');
+}
+function textToChart(text, bpb) {
+  const chart = { pickup: 0, pickupChords: [], sections: [] };
+  let cur = null;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim(); if (!line) continue;
+    const h = /^\[(.+?)\]\s*(.*)$/.exec(line);
+    if (h) {
+      const name = h[1].trim();
+      const pk = /^(lấy đà|lay da|pickup)\s*(\d+)?/i.exec(name);
+      if (pk) { chart.pickup = +(pk[2] || 1); chart.pickupChords = parseChordTokens(h[2], chart.pickup); cur = null; continue; }
+      const nb = /^(.*?)\s+(\d+)\s*ô$/i.exec(name);
+      cur = { name: nb ? nb[1] : name, bars: nb ? +nb[2] : 0, chords: [] };
+      chart.sections.push(cur);
+      if (h[2]) cur.chords.push(...parseChordTokens(h[2], bpb));
+      continue;
+    }
+    if (!cur) { cur = { name: 'Đoạn', bars: 0, chords: [] }; chart.sections.push(cur); }
+    cur.chords.push(...parseChordTokens(line, bpb, cur.chords[cur.chords.length - 1]));
+  }
+  return chart;
+}
+
 function songEditor(song) {
   if (!song) return;
+  disposeMixer();
   const main = freshMain();
   main.innerHTML = `
     <h2>${esc(song.title)}</h2><div class="help">ID: ${esc(song.id)} · thư mục public/content/songs/${esc(song.id)}/</div>
-    <h3>Thông tin</h3>
+    <div class="card"><h3>Thông tin</h3>
     <div class="grid">
       <label class="c3">Tên bài<input data-f="title" value="${esc(song.title)}"></label>
       <label class="c3">Ca sĩ / nghệ sĩ gốc<input data-f="artist" value="${esc(song.artist)}"></label>
       <label class="c1">Tone<input data-f="key" value="${esc(song.key)}" placeholder="Am"></label>
       <label class="c1">BPM<input data-f="bpm" type="number" step="0.01" value="${song.bpm || ''}"></label>
       <label class="c1">Nhịp<select data-f="timeSig">${['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'].map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label class="c1" title="Thời điểm (giây) của phách 1 ô nhịp đầu tiên trong backing track — để click khớp nhạc">Phách 1 lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
+      <label class="c1" title="Thời điểm (giây) của phách 1 ô 1 trong file stems">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
       <label class="c2">Thời lượng (khi chưa có stems)<input data-f="durationManual" placeholder="m:ss" value="${song.durationManual ? fmtT(song.durationManual) : ''}"></label>
-      <label class="c3">Ghi chú hiện trên sheet<input data-f="notes" value="${esc(song.notes)}" placeholder="VD: Capo 2 · intro piano solo"></label>
-      <label class="c3">Đoạn (marker) — mỗi dòng "phút:giây Tên"<textarea data-f="markers" rows="5" placeholder="0:00 Intro&#10;0:16 Verse 1&#10;0:48 Chorus">${esc(markersText(song.markers))}</textarea></label>
-      <div class="c3 help">Marker hiện thành nút nhảy đoạn + lặp đoạn trong mixer của thành viên.<br>Mẹo: trong Logic mở Marker List, đọc thời gian từng marker và dán vào đây.<br><br>Nếu backing track có khoảng lặng/count-in ở đầu, nhập "Phách 1 lúc" để click của app khớp nhịp.</div>
+      <label class="c6">Ghi chú hiện trên sheet<input data-f="notes" value="${esc(song.notes)}" placeholder="VD: Capo 2 · intro piano solo"></label>
     </div>
-    <div class="row-actions"><button class="btn danger" id="delsong">Xoá bài</button><span class="saved"></span></div>
+    <div class="row-actions"><button class="btn danger" id="delsong">Xoá bài</button><span class="saved"></span></div></div>
 
-    <h3>Sheet nhạc (PDF / PNG / JPG)</h3>
-    <div class="drop" id="sheetdrop">Kéo thả sheet vào đây hoặc bấm để chọn · nhiều file sẽ hiện theo thứ tự<input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" hidden></div>
-    <div class="sheets" id="sheets"></div>
+    <div class="card"><h3>Cấu trúc & hợp âm (theo ô nhịp)<span class="sp"></span>
+      <button class="btn tiny" id="chtext">Nhập nhanh bằng chữ</button><button class="btn tiny blue" id="chpdf">Xuất PDF hợp âm</button></h3>
+      <div class="ch-wrap"><div id="cheditor"></div><div class="ch-prev" id="chprev"></div></div>
+    </div>
 
-    <h3>Backing track stems</h3>
+    <div class="card"><h3>Backing track stems</h3>
     <div class="opts">
       <label><input type="checkbox" id="mono" ${localStorage.getItem('adm.mono') !== '0' ? 'checked' : ''}> Chuyển mono (nhẹ RAM điện thoại, khuyên dùng)</label>
       <label>Bitrate <select id="kbps">${[96, 128, 160, 192].map(k => `<option ${(+localStorage.getItem('adm.kbps') || 128) === k ? 'selected' : ''}>${k}</option>`).join('')}</select> kbps AAC</label>
     </div>
     <div class="drop" id="bulkdrop">Kéo thả <b>tất cả stems</b> của bài vào đây — tự nhận Drums / Bass / Guitar / Keys / Vocal / Click / Others theo tên file<input type="file" multiple accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" hidden></div>
     <div class="stems" id="stems" style="margin-top:12px"></div>
-    <div class="row-actions"><input id="customstem" placeholder="Thêm stem khác (VD: strings, brass, perc)" style="max-width:320px"><button class="btn small" id="addstem">+ Thêm stem</button></div>`;
+    <div class="row-actions"><input id="customstem" placeholder="Thêm stem khác (VD: strings, brass, perc)" style="max-width:320px"><button class="btn small" id="addstem">+ Thêm stem</button></div>
+    <h3>Mixer — nghe thử như thành viên</h3><div id="mixer"></div></div>
+
+    <div class="card"><h3>Sheet & bản nhạc<span class="sp"></span><button class="btn tiny blue" id="newscore">🎼 Soạn bản nhạc mới</button></h3>
+    <div class="drop" id="sheetdrop">Kéo thả sheet PDF / PNG / JPG vào đây hoặc bấm để chọn<input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" hidden></div>
+    <div class="sheets" id="sheets"></div>
+    <div class="help">Thứ tự hiện trong app: chord chart (nếu có) → các sheet theo thứ tự ở đây. Bản nhạc soạn trong BandRoom có thanh chạy theo backing track.</div></div>`;
 
   main.addEventListener('input', (e) => {
     const f = e.target.dataset.f; if (!f) return;
     let v = e.target.value;
     if (f === 'bpm' || f === 'offset') v = +v || 0;
-    if (f === 'markers') v = parseMarkers(v);
     if (f === 'durationManual') { const m = /^(\d+):(\d{1,2})$/.exec(v.trim()); v = m ? +m[1] * 60 + +m[2] : 0; }
     song[f] = v; song.updatedAt = new Date().toISOString();
     if (f === 'title') $('h2', main).textContent = v;
+    if (['timeSig', 'bpm', 'offset'].includes(f)) { renderChartEditor(); if (adminPlayer) adminPlayer.setSongInfo(song); }
     save();
   });
   $('#mono').onchange = (e) => localStorage.setItem('adm.mono', e.target.checked ? '1' : '0');
   $('#kbps').onchange = (e) => localStorage.setItem('adm.kbps', e.target.value);
   $('#delsong').onclick = async () => {
     if (!confirm(`Xoá bài "${song.title}" cùng toàn bộ sheet & stems?`)) return;
+    disposeMixer();
     lib.songs = lib.songs.filter(s => s !== song);
     lib.setlists.forEach(sl => sl.items = sl.items.filter(i => i.songId !== song.id));
     await fetch('/api/delete-song', { method: 'POST', body: JSON.stringify({ id: song.id }) });
     await save(true); sel = null; renderList(); $('#main').innerHTML = '<div class="placeholder">Đã xoá.</div>';
   };
 
-  // sheets
+  /* ----- chord chart editor ----- */
+  let preview = null;
+  const bpbOf = () => parseTimeSig(song.timeSig).beats;
+  const chart = () => (song.chart ||= { pickup: 0, pickupChords: [], sections: [] });
+  let textMode = false;
+  function renderPreview() {
+    preview = renderChart($('#chprev', main), song, { onBarClick: (bar, from) => { if (adminPlayer?.duration) adminPlayer.seek(Math.max(0, timing(song).toTime(from))); } });
+  }
+  function renderChartEditor() {
+    const el = $('#cheditor', main); const c = chart(); const bpb = bpbOf();
+    if (textMode) {
+      el.innerHTML = `<textarea class="ch-text" rows="16">${esc(chartToText(c, bpb))}</textarea>
+        <div class="help">Mỗi đoạn mở đầu bằng <b>[Tên]</b>. Hợp âm cách nhau bằng dấu cách; mặc định mỗi hợp âm = 1 ô (${bpb} phách). Ghi <b>Am:2</b> = 2 phách, <b>%</b> = lặp hợp âm trước 1 ô. <b>[Lấy đà 1] G</b> = ô lấy đà 1 phách. <b>[Solo 8 ô]</b> = đoạn 8 ô không ghi hợp âm.</div>
+        <div class="row-actions"><button class="btn small primary" id="chapply">Áp dụng</button><button class="btn small" id="chcancel">Huỷ</button></div>`;
+      $('#chapply', el).onclick = () => { song.chart = textToChart($('textarea', el).value, bpb); textMode = false; renderChartEditor(); save(); };
+      $('#chcancel', el).onclick = () => { textMode = false; renderChartEditor(); };
+      renderPreview(); return;
+    }
+    const L = chartLayout(c, song.timeSig); const T = timing(song);
+    const chipHtml = (ch, si, ci, cum) => `<div class="chip" style="--b:${Math.min(ch.beats, bpb * 2)}" data-si="${si}" data-ci="${ci}">
+        <input value="${esc(ch.c)}" data-k="c" aria-label="Hợp âm">
+        <div class="ctl"><button data-k="minus" title="Bớt 1 phách">−</button><span>${ch.beats} ph</span><button data-k="plus" title="Thêm 1 phách">+</button><button class="del" data-k="del" title="Xoá">✕</button></div></div>${(cum % bpb === 0) ? '<span class="barline"></span>' : ''}`;
+    const chipsOf = (arr, si) => { let cum = 0; return arr.map((ch, ci) => { cum += ch.beats; return chipHtml(ch, si, ci, cum); }).join(''); };
+    el.innerHTML = `
+      <div class="ch-pick"><b>Ô lấy đà</b><select id="pk"><option value="0">Không có</option>${Array.from({ length: bpb - 1 }, (_, i) => `<option value="${i + 1}" ${c.pickup === i + 1 ? 'selected' : ''}>${i + 1} phách</option>`).join('')}</select>
+        ${c.pickup ? `<input id="pkch" placeholder="Hợp âm trong ô lấy đà (tuỳ chọn)" value="${esc((c.pickupChords || []).map(x => x.c + (x.beats !== c.pickup ? ':' + x.beats : '')).join(' '))}">` : ''}</div>
+      <div class="secs">${(c.sections || []).map((s, si) => {
+        const ls = L.sections[si];
+        return `<div class="sec" data-si="${si}">
+          <div class="sec-h"><input list="secnames" value="${esc(s.name)}" data-k="name" placeholder="Tên đoạn">
+            <span class="info">Ô <b>${ls.startBar}–${ls.endBar}</b> · ${ls.bars} ô${song.bpm ? ' · vào lúc ' + fmtT(Math.max(0, T.toTime(ls.start))) : ''}${ls.incomplete ? ` · <span class="warn">ô cuối thiếu ${bpb - ls.beats % bpb} phách</span>` : ''}</span>
+            <button class="icb" data-k="up" title="Lên">↑</button><button class="icb" data-k="down" title="Xuống">↓</button><button class="icb" data-k="dup" title="Nhân bản đoạn">⧉</button><button class="icb x" data-k="rm" title="Xoá đoạn">✕</button></div>
+          <div class="chips">${chipsOf(s.chords || [], si)}</div>
+          <div class="add-chords"><input data-k="add" placeholder="Gõ hợp âm rồi Enter — VD: C G Am F  ·  Am:2 G:2  ·  %">
+            ${(s.chords || []).length ? '' : `<input class="nb" type="number" min="0" data-k="bars" value="${s.bars || ''}" placeholder="Số ô" title="Đoạn không ghi hợp âm: số ô">`}</div>
+        </div>`;
+      }).join('')}</div>
+      <datalist id="secnames">${SECTION_NAMES.map(n => `<option value="${n}">`).join('')}</datalist>
+      <div class="quick-secs"><span class="help" style="margin:0 6px 0 0">Thêm đoạn:</span>${SECTION_NAMES.slice(0, 8).map(n => `<button class="btn tiny" data-addsec="${n}">+ ${n}</button>`).join('')}</div>
+      <div class="help">Thêm hợp âm: mặc định <b>${bpb} phách = 1 ô</b> theo nhịp ${song.timeSig}; chỉnh từng hợp âm bằng −/+. Vạch xanh đậm = vạch nhịp.</div>`;
+    renderPreview();
+  }
+  const ce = $('#cheditor', main);
+  ce.addEventListener('change', (e) => {
+    const c = chart(); const bpb = bpbOf();
+    if (e.target.id === 'pk') { c.pickup = +e.target.value; if (!c.pickup) c.pickupChords = []; renderChartEditor(); save(); return; }
+    if (e.target.id === 'pkch') { c.pickupChords = parseChordTokens(e.target.value, c.pickup); renderChartEditor(); save(); return; }
+    const sec = e.target.closest('.sec'); if (!sec) return; const s = c.sections[+sec.dataset.si];
+    const k = e.target.dataset.k;
+    if (k === 'name') { s.name = e.target.value; renderPreview(); save(); }
+    if (k === 'bars') { s.bars = +e.target.value || 0; renderChartEditor(); save(); }
+    if (k === 'c') { const chip = e.target.closest('.chip'); const ch = s.chords[+chip.dataset.ci]; if (e.target.value.trim()) ch.c = e.target.value.trim(); else s.chords.splice(+chip.dataset.ci, 1); renderChartEditor(); save(); }
+  });
+  ce.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (e.target.dataset.k === 'add') {
+      e.preventDefault();
+      const sec = e.target.closest('.sec'); const s = chart().sections[+sec.dataset.si];
+      s.chords = s.chords || []; s.chords.push(...parseChordTokens(e.target.value, bpbOf(), s.chords[s.chords.length - 1]));
+      e.target.value = ''; renderChartEditor(); save();
+      $(`.sec[data-si="${sec.dataset.si}"] input[data-k="add"]`, ce)?.focus();
+    } else if (e.target.dataset.k === 'c' || e.target.dataset.k === 'name' || e.target.id === 'pkch') e.target.blur();
+  });
+  ce.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const c = chart();
+    if (b.dataset.addsec) { c.sections.push({ name: b.dataset.addsec, bars: 0, chords: [] }); renderChartEditor(); save(); $$('.sec input[data-k="add"]', ce).pop()?.focus(); return; }
+    const sec = b.closest('.sec'); if (!sec) return; const si = +sec.dataset.si; const s = c.sections[si];
+    const k = b.dataset.k; const chip = b.closest('.chip'); const ci = chip ? +chip.dataset.ci : -1;
+    if (k === 'up' && si > 0) [c.sections[si - 1], c.sections[si]] = [c.sections[si], c.sections[si - 1]];
+    if (k === 'down' && si < c.sections.length - 1) [c.sections[si + 1], c.sections[si]] = [c.sections[si], c.sections[si + 1]];
+    if (k === 'dup') c.sections.splice(si + 1, 0, JSON.parse(JSON.stringify(s)));
+    if (k === 'rm') { if ((s.chords || []).length && !confirm(`Xoá đoạn "${s.name}"?`)) return; c.sections.splice(si, 1); }
+    if (k === 'minus') s.chords[ci].beats = Math.max(1, s.chords[ci].beats - 1);
+    if (k === 'plus') s.chords[ci].beats += 1;
+    if (k === 'del') s.chords.splice(ci, 1);
+    renderChartEditor(); save();
+  });
+  $('#chtext', main).onclick = () => { textMode = !textMode; renderChartEditor(); };
+  $('#chpdf', main).onclick = () => {
+    const tmp = document.createElement('div'); renderChart(tmp, song, { header: true });
+    const w = window.open('', '_blank'); w.document.write(chartPrintHtml(song, tmp.innerHTML)); w.document.close();
+  };
+  renderChartEditor();
+
+  /* ----- sheets & scores ----- */
   const renderSheetsList = () => {
     $('#sheets').innerHTML = song.sheets.map((sh, i) => `<div class="sheet">
-      <div class="thumb">${sh.type === 'pdf' ? 'PDF' : `<img src="/content/${sh.file}" alt="">`}</div>
-      <div class="bar"><button class="btn tiny" data-mv="-1" data-i="${i}">◀</button><a class="btn tiny" href="/content/${sh.file}" target="_blank">Mở</a><button class="btn tiny" data-mv="1" data-i="${i}">▶</button><button class="btn tiny danger" data-del="${i}">✕</button></div></div>`).join('');
+      <div class="thumb">${sh.type === 'pdf' ? 'PDF' : sh.type === 'score' ? `🎼<br>${esc(sh.title || 'Bản nhạc')}` : `<img src="/content/${sh.file}" alt="">`}</div>
+      <div class="bar"><button class="btn tiny" data-mv="-1" data-i="${i}">◀</button>${sh.type === 'score' ? `<button class="btn tiny blue" data-edit="${i}">Sửa</button>` : `<a class="btn tiny" href="/content/${sh.file}" target="_blank">Mở</a>`}<button class="btn tiny" data-mv="1" data-i="${i}">▶</button><button class="btn tiny danger" data-del="${i}">✕</button></div></div>`).join('');
   };
   renderSheetsList();
+  async function editScore(idx) {
+    const entry = idx == null ? null : song.sheets[idx];
+    let score = null;
+    if (entry) score = await (await fetch('/content/' + entry.file + '?t=' + Date.now())).json();
+    const fname = entry ? entry.file.split('/').pop().replace(/\.json$/, '') : 'score-' + Date.now().toString(36);
+    openScoreEditor({ song, score, toast, onSave: async (sc) => {
+      const r = await fetch('/api/upload?' + new URLSearchParams({ song: song.id, kind: 'score', name: fname, filename: fname + '.json' }), { method: 'PUT', body: JSON.stringify(sc) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+      const ex = song.sheets.find(x => x.file === j.file);
+      if (ex) ex.title = sc.title; else song.sheets.push({ file: j.file, type: 'score', title: sc.title });
+      await save(true); renderSheetsList();
+    } });
+  }
+  $('#newscore', main).onclick = () => editScore(null);
   $('#sheets').onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.edit) return editScore(+b.dataset.edit);
     if (b.dataset.mv) { const i = +b.dataset.i, j = i + +b.dataset.mv; if (j < 0 || j >= song.sheets.length) return; [song.sheets[i], song.sheets[j]] = [song.sheets[j], song.sheets[i]]; }
-    if (b.dataset.del) { const [sh] = song.sheets.splice(+b.dataset.del, 1); await fetch('/api/delete-file', { method: 'POST', body: JSON.stringify({ file: sh.file }) }); }
+    if (b.dataset.del) { if (!confirm('Xoá sheet này?')) return; const [sh] = song.sheets.splice(+b.dataset.del, 1); await fetch('/api/delete-file', { method: 'POST', body: JSON.stringify({ file: sh.file }) }); }
     renderSheetsList(); save();
   };
   const addSheets = async (files) => {
@@ -196,7 +347,7 @@ function songEditor(song) {
   };
   dropzone($('#sheetdrop'), addSheets);
 
-  // stems
+  /* ----- stems ----- */
   const extra = [];
   const renderStems = () => {
     const names = [...new Set([...song.stems.map(s => s.name), ...SLOT_ORDER, ...extra])];
@@ -207,7 +358,7 @@ function songEditor(song) {
       return `<div class="slot ${st ? '' : 'empty'}" style="--c:${slotColor(n)}" data-name="${esc(n)}">
         <div class="head"><b>${esc(label)}</b>
           <button class="btn tiny" data-pick>${st ? 'Thay' : 'Chọn file'}</button>${st ? '<button class="btn tiny danger" data-rm>✕</button>' : ''}</div>
-        ${st ? `<div class="meta">${esc(st.file.split('/').pop())} · ${fmtT(st.duration)}${size ? ' · ' + fmtMB(size) : ''}</div><audio controls preload="none" src="/content/${st.file}"></audio>` : '<div class="meta">Kéo thả file vào ô này</div>'}
+        ${st ? `<div class="meta">${esc(st.file.split('/').pop())} · ${fmtT(st.duration)}${size ? ' · ' + fmtMB(size) : ''}</div>` : '<div class="meta">Kéo thả file vào ô này</div>'}
         <div class="progress" hidden><i></i></div>
         <input type="file" accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" hidden></div>`;
     }).join('');
@@ -219,14 +370,14 @@ function songEditor(song) {
       $('[data-rm]', el)?.addEventListener('click', async () => {
         const i = song.stems.findIndex(s => s.name === name); const [st] = song.stems.splice(i, 1);
         await fetch('/api/delete-file', { method: 'POST', body: JSON.stringify({ file: st.file }) });
-        await save(true); renderStems();
+        await save(true); renderStems(); buildMixer();
       });
       el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('over'); });
       el.addEventListener('dragleave', () => el.classList.remove('over'));
       el.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) uploadStem(name, f, el); });
     });
   };
-  async function uploadStem(name, file, el) {
+  async function uploadStem(name, file, el, batch) {
     const pr = el && $('.progress', el); if (pr) pr.hidden = false;
     try {
       const duration = await audioDuration(file);
@@ -241,16 +392,70 @@ function songEditor(song) {
       await save(true);
     } catch (e) { toast('Lỗi tải ' + file.name + ': ' + e.message, 5000); }
     renderStems();
+    if (!batch) buildMixer();
   }
   renderStems();
   dropzone($('#bulkdrop'), async (files) => {
     const used = {};
     const plan = [...files].map(f => { let n = guessSlot(f.name); used[n] = (used[n] || 0) + 1; if (used[n] > 1) n = `${n}-${used[n]}`; return [n, f]; });
     toast('Đang xử lý ' + plan.length + ' stems: ' + plan.map(p => p[0]).join(', '), 4000);
-    for (const [n, f] of plan) { if (!SLOT_ORDER.includes(n)) extra.push(n); renderStems(); await uploadStem(n, f, $(`#stems .slot[data-name="${n}"]`)); }
+    for (const [n, f] of plan) { if (!SLOT_ORDER.includes(n)) extra.push(n); renderStems(); await uploadStem(n, f, $(`#stems .slot[data-name="${n}"]`), true); }
+    buildMixer();
     toast('Xong ' + plan.length + ' stems ✓');
   });
   $('#addstem').onclick = () => { const v = $('#customstem').value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-'); if (!v) return; extra.push(v); $('#customstem').value = ''; renderStems(); };
+
+  /* ----- mixer ----- */
+  function buildMixer() {
+    disposeMixer();
+    const box = $('#mixer', main); if (!box) return;
+    if (!song.stems.length) { box.innerHTML = '<div class="help">Chưa có stem nào.</div>'; return; }
+    box.innerHTML = `<button class="btn small blue" id="mxload">▶ Nạp mixer (${song.stems.length} stems)</button>`;
+    $('#mxload', box).onclick = async () => {
+      box.innerHTML = '<div class="help">Đang nạp stems…</div>';
+      unlockAudio();
+      const p = adminPlayer = new StemPlayer();
+      p.setSongInfo(song); p.clickVol = 0.8;
+      await p.load(song.stems, (f) => fetch('/content/' + f + '?v=' + (lib.files[f]?.hash || '')).then(r => r.ok ? r.arrayBuffer() : null));
+      if (p !== adminPlayer) return;
+      box.innerHTML = `<div class="mixer">
+        <div class="mx-top"><button class="mx-play" id="mxplay">▶</button><span class="time" id="mxtime">0:00 / ${fmtT(p.duration)}</span>
+          <input type="range" id="mxseek" min="0" max="${p.duration}" step="0.01" value="0">
+          <button class="btn tiny" id="mxclick">Click ${song.bpm || ''}</button>
+          <span class="help" id="mxbar"></span></div>
+        <div class="nudge">Căn click với nhạc — Ô 1 bắt đầu lúc: <input type="number" step="0.001" id="mxoff" value="${song.offset || 0}">giây
+          <button class="btn tiny" data-nd="-0.05">−50ms</button><button class="btn tiny" data-nd="-0.01">−10ms</button><button class="btn tiny" data-nd="0.01">+10ms</button><button class="btn tiny" data-nd="0.05">+50ms</button>
+          <button class="btn tiny blue" id="mxsetoff" title="Dừng nhạc đúng phách 1 của ô 1 rồi bấm">Đặt = vị trí hiện tại</button></div>
+        <div class="mx-rows">${p.stems.map((s, i) => `<div class="mx-row" style="--c:${slotColor(s.name)}" data-i="${i}"><b>${esc(s.label)}</b><button class="ms m">M</button><button class="ms s">S</button><input type="range" min="0" max="1.5" step="0.01" value="1"></div>`).join('')}</div>
+        <div class="help">Bấm vào ô nhịp trong khung xem trước chord chart để tua tới đó. Thanh xanh chạy theo audio — dùng để kiểm tra "Ô 1 bắt đầu lúc".</div></div>`;
+      const refresh = () => { const anySolo = p.stems.some(s => s.solo); $$('.mx-row', box).forEach(r => { const s = p.stems[+r.dataset.i]; $('.m', r).classList.toggle('on', s.mute); $('.s', r).classList.toggle('on', s.solo); r.classList.toggle('dim', s.mute || (anySolo && !s.solo)); }); $('#mxclick', box).classList.toggle('on', p.clickOn); };
+      $('.mx-rows', box).addEventListener('click', (e) => { const b = e.target.closest('.ms'); if (!b) return; const s = p.stems[+b.closest('.mx-row').dataset.i]; if (b.classList.contains('m')) s.mute = !s.mute; else s.solo = !s.solo; p.applyGains(); refresh(); });
+      $('.mx-rows', box).addEventListener('input', (e) => { const s = p.stems[+e.target.closest('.mx-row').dataset.i]; s.vol = +e.target.value; p.applyGains(); });
+      $('#mxplay', box).onclick = () => { unlockAudio(); p.toggle(); };
+      $('#mxclick', box).onclick = () => { p.clickOn = !p.clickOn; refresh(); };
+      let seeking = false;
+      $('#mxseek', box).addEventListener('input', () => { seeking = true; });
+      $('#mxseek', box).addEventListener('change', (e) => { p.seek(+e.target.value); seeking = false; });
+      const setOff = (v) => { song.offset = Math.round(Math.max(0, v) * 1000) / 1000; $('#mxoff', box).value = song.offset; const fi = $('[data-f="offset"]', main); if (fi) fi.value = song.offset; p.setSongInfo(song); if (p.playing) p.seek(p.currentPos()); renderChartEditor(); save(); };
+      $('#mxoff', box).addEventListener('change', (e) => setOff(+e.target.value));
+      $$('[data-nd]', box).forEach(b => b.onclick = () => setOff((song.offset || 0) + +b.dataset.nd));
+      $('#mxsetoff', box).onclick = () => setOff(p.currentPos());
+      refresh();
+      const frame = () => {
+        mixRaf = requestAnimationFrame(frame);
+        if (p !== adminPlayer) return;
+        const pos = p.currentPos();
+        $('#mxplay', box).textContent = p.playing ? '❚❚' : '▶';
+        $('#mxtime', box).textContent = `${fmtT(pos)} / ${fmtT(p.duration)}`;
+        if (!seeking) $('#mxseek', box).value = pos;
+        const T = timing(song); const beat = song.bpm ? T.toBeat(pos) : null;
+        if (beat != null) { const bpb = parseTimeSig(song.timeSig).beats; $('#mxbar', box).textContent = beat < 0 ? 'Lấy đà' : `Ô ${Math.floor(beat / bpb) + 1} · phách ${Math.floor(beat % bpb) + 1}`; }
+        preview?.setBeat(p.playing || pos > 0 ? beat : null);
+      };
+      mixRaf = requestAnimationFrame(frame);
+    };
+  }
+  buildMixer();
 }
 
 function dropzone(el, onFiles) {
@@ -265,6 +470,7 @@ function dropzone(el, onFiles) {
 /* ---------- setlist editor ---------- */
 function setlistEditor(sl) {
   if (!sl) return;
+  disposeMixer();
   const main = freshMain();
   main.innerHTML = `
     <h2>${esc(sl.name)}</h2>

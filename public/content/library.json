@@ -10,30 +10,103 @@
       "timeSig": "4/4",
       "offset": 0.5,
       "notes": "Intro piano 4 ô",
-      "markers": [
-        {
-          "t": 0.5,
-          "label": "Intro"
-        },
-        {
-          "t": 10.5,
-          "label": "Verse"
-        },
-        {
-          "t": 20.5,
-          "label": "Chorus"
-        },
-        {
-          "t": 30.5,
-          "label": "Outro"
-        }
-      ],
+      "markers": [],
       "sheets": [
         {
           "file": "songs/demo-ballad/sheets/mxllebe0-demo1-sheet.png",
           "type": "image"
         }
       ],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "G",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "G",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Outro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 8
+              }
+            ]
+          }
+        ]
+      },
       "stems": [
         {
           "name": "drums",
@@ -85,30 +158,111 @@
       "timeSig": "4/4",
       "offset": 0,
       "notes": "",
-      "markers": [
-        {
-          "t": 0,
-          "label": "Intro"
-        },
-        {
-          "t": 7.5,
-          "label": "Verse"
-        },
-        {
-          "t": 15,
-          "label": "Chorus"
-        },
-        {
-          "t": 22.5,
-          "label": "Bridge"
-        }
-      ],
+      "markers": [],
       "sheets": [
         {
           "file": "songs/demo-rock/sheets/mxllebea-demo2-sheet.pdf",
           "type": "pdf"
         }
       ],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "G",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "Am/G",
+                "beats": 2
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "G",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Bridge",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
       "stems": [
         {
           "name": "drums",
@@ -232,6 +386,21 @@
           "note": ""
         }
       ]
+    },
+    {
+      "id": "31-12",
+      "name": "31/12",
+      "date": "2026-12-13",
+      "time": "",
+      "venue": "",
+      "notes": "",
+      "items": [
+        {
+          "songId": "demo-ballad",
+          "key": "",
+          "note": ""
+        }
+      ]
     }
   ],
   "schema": 1,
@@ -293,5 +462,5 @@
       "hash": "127dadfcc5dbfccc"
     }
   },
-  "version": "2026-12-13T08:41:19.812Z"
+  "version": "2026-12-13T09:13:41.818Z"
 }

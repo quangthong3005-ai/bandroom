@@ -315,7 +315,7 @@ export class Metronome {
     const c = unlockAudio();
     this.out = this.out || (() => { const g = c.createGain(); g.connect(c.destination); return g; })();
     this.out.gain.value = this.vol;
-    this.next = c.currentTime + 0.06; this.step = 0; this.running = true; this.queue = [];
+    this.next = c.currentTime + 0.06; this.t0 = this.next; this.step = 0; this.running = true; this.queue = [];
     this.timer = setInterval(() => this._tick(), 25); this._tick();
   }
   stop() { this.running = false; clearInterval(this.timer); this.queue = []; }

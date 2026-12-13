@@ -1,4 +1,5 @@
-import { StemPlayer, Metronome, TapTempo, unlockAudio, parseTimeSig } from './audio.js';
+import { StemPlayer, Metronome, TapTempo, unlockAudio, parseTimeSig, getCtx } from './audio.js';
+import { songMarkers, timing, semitonesBetween } from './theory.js';
 import * as S from './sync.js';
 import { renderSheets, releaseSheetUrls } from './sheet.js';
 
@@ -13,7 +14,7 @@ const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
 const daysUntil = (d) => { const x = parseDate(d); return x ? Math.round((x - today0()) / 864e5) : null; };
 const fmtBytes = (b) => b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round((b || 0) / 1e3) + ' KB';
 
-const STEM_COLORS = { drum: '#FF5A5F', bass: '#A47CFF', guitar: '#FF9F40', gtr: '#FF9F40', key: '#3DB9FF', piano: '#3DB9FF', synth: '#3DB9FF', vocal: '#FF6FB5', vox: '#FF6FB5', click: '#9AA4B2', count: '#9AA4B2', guide: '#9AA4B2', other: '#2ED3A0', perc: '#FFD166', string: '#7CE0FF', brass: '#FFC857' };
+const STEM_COLORS = { drum: '#E5484D', bass: '#7C5CFC', guitar: '#F08C00', gtr: '#F08C00', key: '#0090FF', piano: '#0090FF', synth: '#0090FF', vocal: '#D6409F', vox: '#D6409F', click: '#64748B', count: '#64748B', guide: '#64748B', other: '#12A594', perc: '#D9A400', string: '#05A2C2', brass: '#C27C0E' };
 const stemColor = (name) => { const n = (name || '').toLowerCase(); for (const k in STEM_COLORS) if (n.includes(k)) return STEM_COLORS[k]; return '#2ED3A0'; };
 const PALETTE = ['#FF5A5F', '#A47CFF', '#FF9F40', '#3DB9FF', '#2ED3A0', '#FF6FB5', '#FFD166'];
 const ROLES = [['', 'Chưa chọn'], ['vocal', 'Vocal'], ['guitar', 'Guitar'], ['bass', 'Bass'], ['drums', 'Drums'], ['keys', 'Keys'], ['others', 'Khác']];
@@ -230,6 +231,10 @@ function viewSong(view, id, q) {
         <button class="icon-btn sm ${prefs.darkSheet ? 'on' : ''}" data-act="dark" aria-label="Sheet nền tối">${ICON.moon}</button>
         ${song.notes ? `<span class="sheet-note">${esc(song.notes)}</span>` : ''}
       </div>
+      ${song.bpm ? `<div class="mmet" id="mmet"><div class="dots">${Array.from({ length: ts.beats }, (_, i) => `<i class="${i ? '' : 'a'}"></i>`).join('')}</div>
+        <button class="bpmv" data-mm="open" aria-label="Chỉnh tempo"><span id="mmbpm">${song.bpm}</span><small>BPM</small></button>
+        <span class="ext"><button data-mm="-" aria-label="Giảm">−</button><button data-mm="+" aria-label="Tăng">+</button><button class="tapb" data-mm="tap">Tap</button></span>
+        <button class="mgo" data-mm="go" aria-label="Bật metronome">${ICON.play}</button></div>` : ''}
       <div class="sheet-wrap"><div class="sheet ${prefs.darkSheet ? 'dark' : ''}" id="sheet"></div></div>
       <label class="mynote"><span>Ghi chú của tôi</span><textarea rows="2" placeholder="VD: vào chorus 2 đổi tiếng clean…">${esc(S.getNote(song.id))}</textarea></label>
     </section>
@@ -252,7 +257,30 @@ function viewSong(view, id, q) {
   let zoom = +localStorage.getItem('br.zoom') || 100;
   const applyZoom = () => { sheetEl.style.width = zoom + '%'; };
   applyZoom();
-  renderSheets(sheetEl, song);
+  const T = timing(song);
+  const semis = nav?.item?.key && song.key ? semitonesBetween(song.key, nav.item.key) : 0;
+  const ctx = { ctrls: [], T, mm: new Metronome(), beat0: 0, song };
+  let startBeat = 0;
+  renderSheets(sheetEl, song, { chart: { semis, targetKey: key, onBarClick: (bar, fromBeat) => {
+    if (player && playerSongId === song.id && player.duration) { player.seek(Math.max(0, T.toTime(fromBeat))); if (!player.playing) toast('Đã tua tới ô ' + (bar || 'lấy đà')); return; }
+    startBeat = fromBeat;
+    if (ctx.mm.running) mmStart(); else toast('Metronome sẽ chạy từ ô ' + (bar || 'lấy đà'));
+  } } }).then(c => { ctx.ctrls = c; });
+  // mini metronome on the sheet page
+  const mm = ctx.mm; mm.bpm = song.bpm || 120; mm.beats = ts.beats; mm.sub = 1;
+  function mmStart() { if (mm.running) mm.stop(); if (player?.playing) player.pause(); mm.start(); ctx.beat0 = startBeat; $('[data-mm="go"]', view).innerHTML = ICON.pause; $('[data-mm="go"]', view).classList.add('on'); }
+  function mmStop() { mm.stop(); const b = $('[data-mm="go"]', view); if (b) { b.innerHTML = ICON.play; b.classList.remove('on'); } $$('#mmet .dots i', view).forEach(d => d.classList.remove('on')); }
+  ctx.mmStop = mmStop;
+  const mmTap = new TapTempo();
+  const setMmBpm = (v) => { v = Math.max(30, Math.min(300, Math.round(v))); if (mm.running) { ctx.beat0 += (getCtx().currentTime - mm.t0) / (60 / mm.bpm); mm.t0 = getCtx().currentTime; } mm.bpm = v; $('#mmbpm', view).textContent = v; };
+  $('#mmet', view)?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mm]'); if (!b) return; unlockAudio();
+    const a = b.dataset.mm;
+    if (a === 'open') $('#mmet', view).classList.toggle('open');
+    if (a === 'go') mm.running ? mmStop() : mmStart();
+    if (a === '-' || a === '+') setMmBpm(mm.bpm + (a === '+' ? 1 : -1));
+    if (a === 'tap') { const v = mmTap.tap(); if (v) setMmBpm(v); }
+  });
   $$('[data-z]', view).forEach(b => b.onclick = () => { zoom = Math.min(250, Math.max(60, zoom + (+b.dataset.z) * 20)); localStorage.setItem('br.zoom', zoom); applyZoom(); });
   $('[data-act="dark"]', view).onclick = (e) => { const v = !S.getPrefs().darkSheet; S.setPrefs({ darkSheet: v }); sheetEl.classList.toggle('dark', v); e.currentTarget.classList.toggle('on', v); };
   $('.mynote textarea', view).addEventListener('input', (e) => S.setNote(song.id, e.target.value));
@@ -267,7 +295,7 @@ function viewSong(view, id, q) {
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
   setTab(tab);
 
-  if (!hasStems) { return startBeatLoop(view, null); }
+  if (!hasStems) { return startBeatLoop(view, ctx); }
 
   // ---------- player ----------
   let built = false;
@@ -299,12 +327,12 @@ function viewSong(view, id, q) {
   function buildMixer() {
     built = true;
     const p = player;
-    const markers = (song.markers || []).slice().sort((a, b) => a.t - b.t);
+    const markers = songMarkers(song);
     const role = S.getPrefs().role;
     const roleStems = role ? p.stems.filter(s => s.name.toLowerCase().startsWith(role.replace(/s$/, ''))) : [];
     $('#mix', view).innerHTML = `
       <div class="wave-wrap"><canvas id="wave"></canvas><div class="wave-time"><span id="cur">0:00</span><span id="countin"></span><span>${fmtT(p.duration)}</span></div></div>
-      ${markers.length ? `<div class="markers">${markers.map((m, i) => `<button data-mk="${i}">${esc(m.label)}</button>`).join('')}</div>` : ''}
+      ${markers.length ? `<div class="markers">${markers.map((m, i) => `<button data-mk="${i}">${esc(m.label)}${m.startBar ? `<small>ô ${m.startBar}</small>` : ''}</button>`).join('')}</div>` : ''}
       <div class="transport">
         <button class="icon-btn" data-act="start" aria-label="Về đầu">${ICON.start}</button>
         <button class="icon-btn" data-act="rew" aria-label="Lùi 5 giây">${ICON.rew}</button>
@@ -410,22 +438,36 @@ function viewSong(view, id, q) {
   view.addEventListener('click', (e) => {
     const a = e.target.closest('[data-act="toggle"]'); if (!a) return;
     unlockAudio();
+    if (ctx.mm.running) ctx.mmStop();
     if (!player || playerSongId !== song.id) { a.classList.add('busy'); ensurePlayer().then(() => { a.classList.remove('busy'); player?.duration && player.play(); }); return; }
     if (player.duration) player.toggle();
   });
   const mbar = $('#mbar', view);
   mbar?.addEventListener('click', (e) => { if (!player?.duration || playerSongId !== song.id) return; const r = mbar.getBoundingClientRect(); player.seek((e.clientX - r.left) / r.width * player.duration); });
 
-  return startBeatLoop(view, song);
+  return startBeatLoop(view, ctx);
 }
 
 // per-frame UI updates for the song view (time, waveform, beat flash, play state)
-function startBeatLoop(view, song) {
+function startBeatLoop(view, sctx) {
   let raf = 0, lastPlaying = null;
   const dot = $('#beatdot', view);
+  const flash = (b) => { if (dot && S.getPrefs().flash) { dot.classList.remove('flash', 'acc'); void dot.offsetWidth; dot.classList.add('flash'); if (b.beat === 0) dot.classList.add('acc'); } };
   const frame = () => {
     raf = requestAnimationFrame(frame);
     const p = player;
+    // playhead on chart / score: from backing track, else from the mini metronome
+    if (sctx) {
+      let beat = null;
+      const mm = sctx.mm;
+      if (p && p.duration && sctx.song.bpm && (p.playing || p.pos > 0)) beat = sctx.T.toBeat(p.currentPos());
+      else if (mm.running) {
+        beat = sctx.beat0 + (getCtx().currentTime - mm.t0) / (60 / mm.bpm);
+        const dots = $$('#mmet .dots i', view);
+        for (const b of mm.popBeats()) { dots.forEach((d, i) => d.classList.toggle('on', i === b.beat)); flash(b); }
+      }
+      for (const c of sctx.ctrls) c.setBeat(beat);
+    }
     if (!p || !p.duration) return;
     const pos = p.currentPos();
     if (lastPlaying !== p.playing) {
@@ -438,14 +480,14 @@ function startBeatLoop(view, song) {
     const mb = $('#mbar i', view); if (mb) mb.style.width = (pos / p.duration * 100) + '%';
     const ci = $('#countin', view);
     for (const b of p.popBeats()) {
-      if (dot && S.getPrefs().flash) { dot.classList.remove('flash', 'acc'); void dot.offsetWidth; dot.classList.add('flash'); if (b.beat === 0) dot.classList.add('acc'); }
+      flash(b);
       if (ci) ci.textContent = b.countIn ? 'Đếm: ' + (b.beat + 1) : '';
     }
     if (ci && !p.isCountingIn() && ci.textContent) ci.textContent = '';
     drawWave(view, p, pos);
   };
   raf = requestAnimationFrame(frame);
-  return () => { cancelAnimationFrame(raf); document.body.classList.remove('is-playing'); if (player) player.pause(); };
+  return () => { cancelAnimationFrame(raf); document.body.classList.remove('is-playing'); if (player) player.pause(); if (sctx?.mm.running) sctx.mm.stop(); };
 }
 
 function drawWave(view, p, pos) {
@@ -456,16 +498,16 @@ function drawWave(view, p, pos) {
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const drag = cv._dragPos?.();
   const showPos = drag ?? pos;
-  if (p.loop.on) { g.fillStyle = 'rgba(255,184,48,.14)'; const x1 = p.loop.a / p.duration * w, x2 = p.loop.b / p.duration * w; g.fillRect(x1, 0, x2 - x1, h); }
+  if (p.loop.on) { g.fillStyle = 'rgba(31,111,235,.12)'; const x1 = p.loop.a / p.duration * w, x2 = p.loop.b / p.duration * w; g.fillRect(x1, 0, x2 - x1, h); }
   const bins = p.peaks.length, bw = w / bins, mid = h / 2, px = showPos / p.duration * w;
   for (let i = 0; i < bins; i++) {
     const x = i * bw; const a = Math.max(0.03, p.peaks[i]) * (h * 0.46);
-    g.fillStyle = x < px ? '#FFB830' : '#3A414D';
+    g.fillStyle = x < px ? '#1F6FEB' : '#C9D4E3';
     g.fillRect(x, mid - a, Math.max(1, bw - 0.6), a * 2);
   }
-  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.fillStyle = 'rgba(11,37,69,.35)';
   for (const m of cv._markers || []) { const x = m.t / p.duration * w; g.fillRect(x, 0, 1, h); }
-  g.fillStyle = '#fff'; g.fillRect(px - 1, 0, 2, h);
+  g.fillStyle = '#0B2545'; g.fillRect(px - 1, 0, 2, h);
 }
 
 /* ---------------- view: live (performance mode) ---------------- */
@@ -495,7 +537,7 @@ function viewLive(view, slId, i) {
       </footer>
     </div>`;
   const sheetEl = $('#lsheet', view);
-  renderSheets(sheetEl, song);
+  renderSheets(sheetEl, song, { chart: { semis: it.key && song.key ? semitonesBetween(song.key, it.key) : 0, targetKey: it.key || song.key } });
   const scroller = $('.live-sheet', view);
   view.addEventListener('click', (e) => {
     const z = e.target.closest('[data-scroll]');

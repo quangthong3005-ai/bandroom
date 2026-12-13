@@ -1,0 +1,453 @@
+// BandRoom notation editor (MuseScore-style note input) — admin only.
+import * as SC from '/app/js/score.js';
+import { getCtx, unlockAudio } from '/app/js/audio.js';
+import { chartLayout, parseTimeSig } from '/app/js/theory.js';
+
+const $ = (s, e = document) => e.querySelector(s);
+const $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KEY_FIFTHS = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7,
+  Am: 0, Em: 1, Bm: 2, 'F#m': 3, 'C#m': 4, 'G#m': 5, 'D#m': 6, Dm: -1, Gm: -2, Cm: -3, Fm: -4, Bbm: -5, Ebm: -6 };
+const DKEYS = { '7': 'w', '6': 'h', '5': 'q', '4': '8', '3': '16', '2': '32' };
+const DKEY_OF = Object.fromEntries(Object.entries(DKEYS).map(([k, v]) => [v, k]));
+
+/**
+ * openScoreEditor({ song, score|null, file|null, onSave(score) => Promise })
+ */
+export async function openScoreEditor({ song, score, onSave, toast }) {
+  const VF = await SC.loadVexFlow('/app/vendor/vexflow/');
+  const ts = song?.timeSig || '4/4';
+  const tsu = parseTimeSig(ts);
+  if (!score) {
+    const pickBeats = +song?.chart?.pickup || 0;
+    score = SC.newScore({
+      title: song?.title || 'Bản nhạc mới', composer: song?.artist || '', tempo: song?.bpm || 100, timeSig: ts,
+      keyFifths: KEY_FIFTHS[song?.key] ?? 0, pickupTicks: pickBeats * (1920 / tsu.unit),
+      measures: Math.max(8, (song?.chart ? chartLayout(song.chart, ts).totalBars : 0) + (pickBeats ? 1 : 0)),
+    });
+  }
+  const st = { score, sel: { m: 0, s: 0, i: 0 }, input: false, cur: { m: 0, s: 0, t: 0 }, dur: 'q', dots: 0, last: [], undo: [], redo: [], dirty: false, zoom: 1, layout: null, play: null, textMode: null };
+
+  const root = document.createElement('div'); root.className = 'se'; root.tabIndex = -1;
+  root.innerHTML = `
+    <div class="se-top">
+      <button class="btn ghost" data-a="close">← Đóng</button>
+      <input class="ttl" value="${esc(score.title)}" aria-label="Tên bản nhạc">
+      <span class="sp"></span>
+      <button class="btn ghost" data-a="play" title="Phát từ ô đang chọn (Space)">▶ Phát</button>
+      <button class="btn ghost" data-a="settings">⚙ Cài đặt bản nhạc</button>
+      <button class="btn ghost" data-a="xml" title="Mở được bằng MuseScore, Sibelius, Finale…">⬇ MusicXML</button>
+      <button class="btn ghost" data-a="print">🖨 In / PDF</button>
+      <button class="btn primary" data-a="save">Lưu vào bài</button>
+    </div>
+    <div class="se-pal">
+      <div class="g"><button class="pb mode" data-a="mode" title="Chế độ nhập nốt (N)">✎ Nhập nốt<small>N</small></button></div>
+      <div class="g">${SC.DUR_ORDER.map(d => `<button class="pb" data-dur="${d}" title="${SC.DUR_NAMES[d]} (${DKEY_OF[d]})">${SC.DUR_NAMES[d].replace('Nốt ', '')}<small>${DKEY_OF[d]}</small></button>`).join('')}
+        <button class="pb big" data-a="dot" title="Chấm dôi (.)">•<small>.</small></button></div>
+      <div class="g"><button class="pb" data-a="rest" title="Dấu lặng (0)">Lặng<small>0</small></button>
+        <button class="pb big" data-acc="1" title="Thăng">♯</button><button class="pb big" data-acc="-1" title="Giáng">♭</button><button class="pb big" data-acc="0" title="Bình">♮</button>
+        <button class="pb big" data-a="tie" title="Dấu nối (T hoặc +)">⌒<small>T</small></button></div>
+      <div class="g"><button class="pb" data-art="a." title="Staccato">stacc</button><button class="pb" data-art="a>" title="Accent">&gt;</button><button class="pb" data-art="a-" title="Tenuto">ten</button><button class="pb" data-art="a@a" title="Fermata">ferm</button></div>
+      <div class="g"><button class="pb" data-a="ch" title="Hợp âm trên nốt (Ctrl/⌘+K)">Hợp âm<small>⌘K</small></button><button class="pb" data-a="ly" title="Lời bài hát (Ctrl/⌘+L)">Lời<small>⌘L</small></button><button class="pb" data-a="txt" title="Chữ (Ctrl/⌘+T)">Chữ<small>⌘T</small></button></div>
+      <div class="g"><button class="pb" data-a="addm" title="Thêm ô nhịp cuối (Ctrl/⌘+B)">+ Ô<small>⌘B</small></button><button class="pb" data-a="insm" title="Chèn ô trước ô đang chọn">Chèn ô</button><button class="pb" data-a="delm" title="Xoá ô đang chọn">Xoá ô</button></div>
+      <div class="g"><button class="pb big" data-a="undo" title="Hoàn tác (⌘Z)">↶</button><button class="pb big" data-a="redo" title="Làm lại (⇧⌘Z)">↷</button>
+        <button class="pb" data-a="zout">−</button><button class="pb" data-a="zin">+</button></div>
+    </div>
+    <div class="se-body"><div class="se-page"><div class="se-svg"></div><div class="se-hl"></div></div>
+      <div class="se-text"><span></span><input><button class="btn tiny" data-a="textok">OK</button></div>
+      <div class="se-set"></div></div>
+    <div class="se-bar"><span id="se-pos"></span><span class="sp"></span>
+      <span><span class="kbd">N</span> nhập nốt · <span class="kbd">A</span>–<span class="kbd">G</span> nốt · <span class="kbd">⇧</span>+chữ thêm vào hợp âm · <span class="kbd">2</span>–<span class="kbd">7</span> trường độ · <span class="kbd">.</span> chấm · <span class="kbd">0</span> lặng · <span class="kbd">↑↓</span> nửa cung · <span class="kbd">⌘↑↓</span> quãng 8 · <span class="kbd">←→</span> di chuyển · <span class="kbd">Alt ↑↓</span> đổi khuông · <span class="kbd">Del</span> xoá · <span class="kbd">Space</span> phát</span></div>`;
+  document.body.appendChild(root);
+  const svgBox = $('.se-svg', root), page = $('.se-page', root), body = $('.se-body', root), hl = $('.se-hl', root), textBox = $('.se-text', root), setBox = $('.se-set', root);
+  root.focus();
+
+  /* ---------- helpers ---------- */
+  const S = () => st.score;
+  const snapshot = () => { st.undo.push(JSON.stringify(st.score)); if (st.undo.length > 120) st.undo.shift(); st.redo = []; st.dirty = true; };
+  const evAt = (m, s, i) => S().measures[m]?.staves[s]?.[i];
+  const selEv = () => evAt(st.sel.m, st.sel.s, st.sel.i);
+  const selStart = () => SC.withStarts(S().measures[st.sel.m].staves[st.sel.s])[st.sel.i]?.start || 0;
+  function selectAt(m, s, t) {
+    const r = SC.eventAt(S(), m, s, t);
+    st.sel = { m, s, i: r ? r.i : 0 };
+  }
+  const fifths = () => S().keyFifths || 0;
+  const clefOf = (s) => S().staves[s].clef || 'treble';
+
+  function render() {
+    const w = Math.min(1100, body.clientWidth - 48) - 12;
+    st.layout = SC.renderScore(VF, svgBox, S(), { width: w, scale: st.zoom, sel: st.input ? null : st.sel, cursor: st.input ? st.cur : null });
+    page.classList.toggle('input', st.input);
+    $('[data-a="mode"]', root).classList.toggle('on', st.input);
+    $$('[data-dur]', root).forEach(b => b.classList.toggle('on', b.dataset.dur === curDur()));
+    $('[data-a="dot"]', root).classList.toggle('on', curDots() > 0);
+    const e = st.input ? null : selEv();
+    $$('[data-art]', root).forEach(b => b.classList.toggle('on', !!e?.art?.includes(b.dataset.art)));
+    $('[data-a="tie"]', root).classList.toggle('on', !!e?.tie);
+    const pos = st.input ? st.cur : st.sel;
+    const ev = st.input ? null : e;
+    $('#se-pos', root).innerHTML = `Ô <b>${pos.m + (S().pickupTicks ? 0 : 1)}</b> · Khuông <b>${pos.s + 1}</b>${st.input ? ' · <b style="color:#1F6FEB">Đang nhập nốt</b> (' + SC.DUR_NAMES[st.dur] + (st.dots ? ' chấm' : '') + ')' : ev ? ' · ' + (ev.r ? 'Dấu lặng' : ev.keys.map(k => k.s + (k.a > 0 ? '♯' : k.a < 0 ? '♭' : '') + k.o).join(' ')) + ' · ' + SC.DUR_NAMES[ev.d] + (ev.dots ? ' chấm' : '') + (ev.ch ? ' · hợp âm ' + esc(ev.ch) : '') : ''}${st.dirty ? ' · <i>chưa lưu</i>' : ''}`;
+    $('.ttl', root).value = S().title;
+  }
+  const curDur = () => st.input ? st.dur : (selEv()?.d || st.dur);
+  const curDots = () => st.input ? st.dots : (selEv()?.dots || 0);
+  function ensureVisible() {
+    const n = st.layout?.notes.find(n => n.m === (st.input ? st.cur.m : st.sel.m) && n.s === (st.input ? st.cur.s : st.sel.s));
+    const meas = st.layout?.measures.find(x => x.m === (st.input ? st.cur.m : st.sel.m));
+    if (!meas) return;
+    const y = meas.y * st.zoom + page.offsetTop, h = meas.h * st.zoom;
+    if (y < body.scrollTop + 20 || y + h > body.scrollTop + body.clientHeight - 20) body.scrollTo({ top: y - 80, behavior: 'smooth' });
+  }
+
+  /* ---------- editing ops ---------- */
+  function insertPitch(step, addToChord) {
+    const sc = S();
+    if (addToChord) {
+      const targets = st.input && st.last.length ? st.last : [{ m: st.sel.m, s: st.sel.s, i: st.sel.i }];
+      snapshot();
+      for (const r of targets) {
+        const e = evAt(r.m, r.s, r.i); if (!e || e.r) continue;
+        const top = e.keys.reduce((a, k) => (k.o * 7 + 'CDEFGAB'.indexOf(k.s) > a.o * 7 + 'CDEFGAB'.indexOf(a.s) ? k : a), e.keys[0]);
+        let k = SC.nearestPitch(step, top, fifths());
+        if (k.o * 7 + 'CDEFGAB'.indexOf(k.s) <= top.o * 7 + 'CDEFGAB'.indexOf(top.s)) k = { ...k, o: k.o + 1 };
+        if (!e.keys.some(x => x.s === k.s && x.o === k.o)) e.keys.push(k);
+      }
+      render(); return;
+    }
+    if (!st.input) {
+      const e = selEv(); if (!e) return;
+      snapshot();
+      const ref = e.r ? (SC.prevPitch(sc, st.sel.m, st.sel.s, selStart()) || SC.CLEFS[clefOf(st.sel.s)].def) : e.keys[0];
+      const k = SC.nearestPitch(step, ref, fifths());
+      if (e.r) { delete e.r; e.keys = [k]; } else e.keys = [k];
+      render(); preview([k]); return;
+    }
+    const { m, s, t } = st.cur;
+    const ref = SC.prevPitch(sc, m, s, t) || SC.CLEFS[clefOf(s)].def;
+    const k = SC.nearestPitch(step, ref, fifths());
+    writeAtCursor({ keys: [k] });
+    preview([k]);
+  }
+  function writeAtCursor(base) {
+    snapshot();
+    const len = SC.DUR[st.dur] * (st.dots ? 1.5 : 1);
+    const { m, s, t } = st.cur;
+    const pos = SC.writeSpan(S(), m, s, t, len, (pc, isLast) => ({ ...SC.clone(base), d: pc.d, dots: pc.dots, ...(base.r ? {} : { tie: !isLast }) }));
+    // clean tie=false
+    st.last = pos.written.map(w => ({ m: w.m, s: w.s, i: SC.eventAt(S(), w.m, w.s, w.t).i }));
+    for (const r of st.last) { const e = evAt(r.m, r.s, r.i); if (e && e.tie === false) delete e.tie; }
+    SC.ensureMeasures(S(), pos.m + 2 > S().measures.length ? pos.m + 2 : S().measures.length);
+    let { m: nm, t: nt } = pos;
+    if (nt >= SC.measureCap(S(), nm) - 0.001) { nm++; nt = 0; SC.ensureMeasures(S(), nm + 1); }
+    st.cur = { m: nm, s, t: nt };
+    st.sel = { ...st.last[0] };
+    render(); ensureVisible();
+  }
+  function setDuration(d, dots) {
+    if (st.input) { st.dur = d; st.dots = dots; render(); return; }
+    const e = selEv(); if (!e) return;
+    snapshot();
+    const t = selStart();
+    const len = SC.DUR[d] * (dots ? 1.5 : 1);
+    const base = SC.clone(e);
+    const pos = SC.writeSpan(S(), st.sel.m, st.sel.s, t, len, (pc, isLast) => ({ ...base, d: pc.d, dots: pc.dots, ...(base.r ? {} : { tie: !isLast || !!base.tie }) }));
+    for (const w of pos.written) { const r = SC.eventAt(S(), w.m, w.s, w.t); if (r && r.e.tie === false) delete r.e.tie; }
+    selectAt(st.sel.m, st.sel.s, t);
+    st.dur = d; st.dots = dots;
+    render();
+  }
+  function toRest() {
+    if (st.input) { writeAtCursor({ r: true }); return; }
+    const e = selEv(); if (!e) return;
+    snapshot(); e.r = true; delete e.keys; delete e.tie; delete e.art; render();
+  }
+  function move(dir) {
+    if (st.input) {
+      const p = SC.nextPos(S(), st.cur.m, st.cur.s, st.cur.t, dir); st.cur = { m: p.m, s: st.cur.s, t: p.t };
+    } else {
+      const p = SC.nextPos(S(), st.sel.m, st.sel.s, selStart(), dir); selectAt(p.m, st.sel.s, p.t);
+    }
+    render(); ensureVisible();
+  }
+  function changeStaff(dir) {
+    const n = S().staves.length; if (n < 2) return;
+    if (st.input) { st.cur = { ...st.cur, s: (st.cur.s + dir + n) % n, t: 0 }; }
+    else { const t = selStart(); const s = (st.sel.s + dir + n) % n; selectAt(st.sel.m, s, t); }
+    render();
+  }
+  function transposeSel(fn) {
+    const targets = st.input ? st.last : [st.sel];
+    const evs = targets.map(r => evAt(r.m, r.s, r.i)).filter(e => e && !e.r);
+    if (!evs.length) return;
+    snapshot(); evs.forEach(e => { e.keys = e.keys.map(fn); }); render(); preview(evs[0].keys);
+  }
+  function setAcc(a) {
+    const e = st.input ? evAt(st.last[0]?.m, st.last[0]?.s, st.last[0]?.i) : selEv();
+    if (!e || e.r) return; snapshot(); e.keys = e.keys.map(k => ({ ...k, a })); render(); preview(e.keys);
+  }
+  function toggleTie() {
+    const r = st.input ? st.last[st.last.length - 1] : st.sel; const e = r && evAt(r.m, r.s, r.i);
+    if (!e || e.r) return; snapshot(); if (e.tie) delete e.tie; else e.tie = true; render();
+  }
+  function toggleArt(a) {
+    const e = selEv(); if (!e || e.r) return; snapshot();
+    e.art = e.art || []; e.art = e.art.includes(a) ? e.art.filter(x => x !== a) : [...e.art, a]; if (!e.art.length) delete e.art; render();
+  }
+  function toggleDot() {
+    if (st.input) { st.dots = st.dots ? 0 : 1; render(); return; }
+    const e = selEv(); if (e) setDuration(e.d, e.dots ? 0 : 1);
+  }
+  function measureOp(kind) {
+    const sc = S(); snapshot();
+    const m = st.input ? st.cur.m : st.sel.m;
+    if (kind === 'add') { sc.measures.push(SC.emptyMeasure(sc, sc.measures.length)); }
+    if (kind === 'ins') { sc.measures.splice(m === 0 && sc.pickupTicks ? 1 : m, 0, SC.emptyMeasure(sc, Math.max(1, m))); }
+    if (kind === 'del') {
+      if (sc.measures.length <= 1) return;
+      const notEmpty = sc.measures[m].staves.some(evs => evs.some(e => !e.r));
+      if (notEmpty && !confirm('Ô này có nốt. Xoá?')) { st.undo.pop(); return; }
+      sc.measures.splice(m, 1);
+      if (m === 0 && sc.pickupTicks) sc.pickupTicks = 0;
+      st.sel = { m: Math.min(m, sc.measures.length - 1), s: st.sel.s, i: 0 }; st.cur = { m: st.sel.m, s: st.sel.s, t: 0 };
+    }
+    render();
+  }
+  function undo() { if (!st.undo.length) return; st.redo.push(JSON.stringify(st.score)); st.score = JSON.parse(st.undo.pop()); clampSel(); render(); }
+  function redo() { if (!st.redo.length) return; st.undo.push(JSON.stringify(st.score)); st.score = JSON.parse(st.redo.pop()); clampSel(); render(); }
+  function clampSel() {
+    const sc = S(); const m = Math.min(st.sel.m, sc.measures.length - 1); const s = Math.min(st.sel.s, sc.staves.length - 1);
+    st.sel = { m, s, i: Math.min(st.sel.i, sc.measures[m].staves[s].length - 1) };
+    st.cur = { m: Math.min(st.cur.m, sc.measures.length - 1), s: Math.min(st.cur.s, sc.staves.length - 1), t: 0 };
+  }
+
+  /* ---------- text entry (chord symbols, lyrics, text) ---------- */
+  function openText(kind) {
+    if (st.input) { st.input = false; if (st.last[0]) st.sel = { ...st.last[0] }; render(); }
+    const e = selEv(); if (!e) return;
+    if (kind === 'ly' && e.r) { toast && toast('Chọn một nốt (không phải dấu lặng) để thêm lời'); return; }
+    st.textMode = kind;
+    const n = st.layout.notes.find(n => n.m === st.sel.m && n.s === st.sel.s && n.i === st.sel.i) || st.layout.notes.find(n => n.m === st.sel.m && n.s === st.sel.s);
+    const stv = st.layout.staves.find(x => x.m === st.sel.m && x.s === st.sel.s);
+    const label = { ch: 'Hợp âm', ly: 'Lời', txt: 'Chữ' }[kind];
+    $('span', textBox).textContent = label + ' · Enter: lưu & sang nốt kế · Esc: thoát';
+    const input = $('input', textBox); input.value = e[kind] || '';
+    textBox.style.display = 'flex';
+    const x = (n ? n.x : stv.x) * st.zoom + page.offsetLeft;
+    const y = (kind === 'ly' ? stv.top + stv.spacing * 4 + 34 : stv.top - 56) * st.zoom + page.offsetTop;
+    textBox.style.left = Math.max(8, x - 20) + 'px'; textBox.style.top = y + 'px';
+    input.focus(); input.select();
+  }
+  function commitText(advance) {
+    const kind = st.textMode; if (!kind) return;
+    const e = selEv(); const v = $('input', textBox).value.trim();
+    if (e && (e[kind] || '') !== v) { snapshot(); if (v) e[kind] = v; else delete e[kind]; }
+    if (advance) {
+      // next event (lyrics skip rests)
+      let p = SC.nextPos(S(), st.sel.m, st.sel.s, selStart(), 1); selectAt(p.m, st.sel.s, p.t);
+      if (kind === 'ly') { let g = 0; while (selEv()?.r && g++ < 64) { const q = SC.nextPos(S(), st.sel.m, st.sel.s, selStart(), 1); if (q.m === st.sel.m && q.t === selStart()) break; selectAt(q.m, st.sel.s, q.t); } }
+      render(); openText(kind);
+    } else closeText();
+  }
+  function closeText() { st.textMode = null; textBox.style.display = 'none'; render(); root.focus(); }
+  $('input', textBox).addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); commitText(true); }
+    else if (e.key === ' ' && st.textMode === 'ly') { e.preventDefault(); commitText(true); }
+    else if (e.key === 'Escape') { commitText(false); }
+  });
+  $('[data-a="textok"]', textBox).onclick = () => commitText(false);
+
+  /* ---------- settings panel ---------- */
+  function openSettings() {
+    const sc = S(); const tsx = SC.timeSigOf(sc); const pickBeats = sc.pickupTicks / (1920 / tsx.unit);
+    setBox.innerHTML = `<h4>Cài đặt bản nhạc</h4>
+      <label>Tên bản nhạc<input id="sx-title" value="${esc(sc.title)}"></label>
+      <label>Tác giả / nghệ sĩ<input id="sx-comp" value="${esc(sc.composer)}"></label>
+      <div class="row2"><label>Tempo (♩ =)<input id="sx-tempo" type="number" value="${sc.tempo}"></label>
+      <label>Nhịp<select id="sx-ts">${['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8', '2/2'].map(t => `<option ${sc.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <div class="row2"><label>Hoá biểu<select id="sx-key">${Object.entries(SC.KEY_NAMES).sort((a, b) => a[0] - b[0]).map(([f, n]) => `<option value="${f}" ${+f === (sc.keyFifths || 0) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>Ô lấy đà (phách)<select id="sx-pick"><option value="0">Không</option>${Array.from({ length: tsx.beats - 1 }, (_, i) => `<option value="${i + 1}" ${pickBeats === i + 1 ? 'selected' : ''}>${i + 1} phách</option>`).join('')}</select></label></div>
+      <h4 style="margin-top:6px">Khuông nhạc</h4>
+      <div id="sx-staves">${sc.staves.map((s, i) => `<div class="stf"><input data-sn="${i}" value="${esc(s.name)}" placeholder="Tên (VD: Piano, Sax)"><select data-sc="${i}">${['treble', 'bass', 'alto'].map(c => `<option value="${c}" ${s.clef === c ? 'selected' : ''}>${{ treble: 'Khoá Sol', bass: 'Khoá Fa', alto: 'Khoá Đô' }[c]}</option>`).join('')}</select><button class="icb x" data-sdel="${i}" ${sc.staves.length < 2 ? 'disabled' : ''}>✕</button></div>`).join('')}</div>
+      <div class="row-actions" style="margin-top:4px"><button class="btn tiny" data-sadd="treble">+ Khoá Sol</button><button class="btn tiny" data-sadd="bass">+ Khoá Fa</button><button class="btn tiny" data-sadd="piano">+ Piano (2 khuông)</button></div>
+      ${song?.chart?.sections?.length ? `<div class="row-actions"><button class="btn tiny blue" data-a2="fromchart">Lấy hợp âm từ chord chart của bài</button></div>` : ''}
+      <div class="row-actions"><button class="btn small primary" data-a2="apply">Áp dụng</button><button class="btn small" data-a2="close">Đóng</button></div>
+      <p class="se-help">Đổi nhịp hoặc ô lấy đà sẽ tự chia lại ô nhịp (nốt vượt vạch nhịp được nối bằng dấu nối).</p>`;
+    setBox.classList.add('show');
+  }
+  setBox.addEventListener('click', (e) => {
+    const sc = S();
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.sdel) { snapshot(); const i = +b.dataset.sdel; sc.staves.splice(i, 1); sc.measures.forEach(m => m.staves.splice(i, 1)); clampSel(); render(); openSettings(); }
+    if (b.dataset.sadd) {
+      snapshot();
+      const add = b.dataset.sadd === 'piano' ? [{ name: 'Piano', clef: 'treble', group: 'p' + Date.now() }, { name: '', clef: 'bass' }] : [{ name: '', clef: b.dataset.sadd }];
+      if (add.length === 2) add[1].group = add[0].group;
+      for (const s of add) { sc.staves.push(s); sc.measures.forEach((m, mi) => m.staves.push(SC.decompose(SC.measureCap(sc, mi)).map(x => ({ r: true, ...x })))); }
+      render(); openSettings();
+    }
+    if (b.dataset.a2 === 'close') setBox.classList.remove('show');
+    if (b.dataset.a2 === 'fromchart') { chordsFromChart(); setBox.classList.remove('show'); }
+    if (b.dataset.a2 === 'apply') {
+      snapshot();
+      sc.title = $('#sx-title').value; sc.composer = $('#sx-comp').value; sc.tempo = +$('#sx-tempo').value || 100;
+      sc.keyFifths = +$('#sx-key').value;
+      $$('[data-sn]', setBox).forEach(i => sc.staves[+i.dataset.sn].name = i.value);
+      $$('[data-sc]', setBox).forEach(i => sc.staves[+i.dataset.sc].clef = i.value);
+      const nts = $('#sx-ts').value; const unit = +nts.split('/')[1];
+      const npk = +$('#sx-pick').value * (1920 / unit);
+      if (nts !== sc.timeSig || npk !== (sc.pickupTicks || 0)) SC.rebar(sc, nts, npk);
+      clampSel(); render(); setBox.classList.remove('show'); toast && toast('Đã cập nhật');
+    }
+  });
+  function chordsFromChart() {
+    const sc = S(); snapshot();
+    const L = chartLayout(song.chart, sc.timeSig); const tpb = 1920 / SC.timeSigOf(sc).unit;
+    const pick = sc.pickupTicks || 0;
+    for (const ch of L.chords) {
+      let abs = ch.start * tpb + pick; if (abs < 0) continue;
+      let m = 0; while (abs >= SC.measureCap(sc, m) - 0.001) { abs -= SC.measureCap(sc, m); m++; SC.ensureMeasures(sc, m + 1); }
+      let r = SC.eventAt(sc, m, 0, abs);
+      if (r && r.start !== abs && r.e.r) { SC.writeSpan(sc, m, 0, abs, r.end - abs, (pc) => ({ r: true, d: pc.d, dots: pc.dots })); r = SC.eventAt(sc, m, 0, abs); }
+      if (r) r.e.ch = ch.c;
+    }
+    render();
+  }
+
+  /* ---------- playback ---------- */
+  function togglePlay() {
+    if (st.play) { st.play.stop(); st.play = null; hl.style.display = 'none'; $('[data-a="play"]', root).textContent = '▶ Phát'; return; }
+    unlockAudio();
+    const from = st.input ? st.cur.m : st.sel.m;
+    $('[data-a="play"]', root).textContent = '■ Dừng';
+    st.play = SC.playScore(getCtx(), S(), from, (p) => {
+      if (!p) { st.play = null; hl.style.display = 'none'; $('[data-a="play"]', root).textContent = '▶ Phát'; return; }
+      const meas = st.layout.measures.find(x => x.m === p.m); if (!meas) return;
+      hl.style.display = 'block';
+      Object.assign(hl.style, { left: meas.x * st.zoom + 6 + 'px', top: meas.y * st.zoom + 8 + 'px', width: meas.w * st.zoom + 'px', height: meas.h * st.zoom + 'px' });
+    });
+  }
+  function preview(keys) {
+    try { const c = unlockAudio(); const t = c.currentTime + 0.01;
+      for (const k of keys) { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (SC.midiOf(k) - 69) / 12); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.4); }
+    } catch {}
+  }
+
+  /* ---------- mouse ---------- */
+  svgBox.addEventListener('mousedown', (ev) => {
+    if (st.textMode) closeText();
+    const r = svgBox.getBoundingClientRect();
+    const x = (ev.clientX - r.left) / st.zoom, y = (ev.clientY - r.top) / st.zoom;
+    const cand = st.layout.staves.filter(s => x >= s.x && x <= s.x + s.w && y >= s.top - 40 && y <= s.top + s.spacing * 4 + 40);
+    if (!cand.length) return;
+    const stv = cand.reduce((a, b) => Math.abs(y - (a.top + a.spacing * 2)) < Math.abs(y - (b.top + b.spacing * 2)) ? a : b);
+    const notes = st.layout.notes.filter(n => n.m === stv.m && n.s === stv.s);
+    const allRest = S().measures[stv.m].staves[stv.s].every(e => e.r);
+    let t;
+    if (allRest || !notes.length) {
+      const meas = st.layout.measures.find(mm => mm.m === stv.m);
+      const cap = SC.measureCap(S(), stv.m);
+      const grid = SC.DUR[st.input ? st.dur : 'q'];
+      t = Math.max(0, Math.min(cap - grid, Math.floor(((x - meas.sx) / (meas.x + meas.w - meas.sx)) * cap / grid) * grid));
+      if (!st.input) { const rr = SC.eventAt(S(), stv.m, stv.s, t); t = rr ? rr.start : 0; }
+    } else {
+      const n = notes.reduce((a, b) => Math.abs(x - (a.x + a.w / 2)) < Math.abs(x - (b.x + b.w / 2)) ? a : b);
+      t = SC.withStarts(S().measures[stv.m].staves[stv.s])[n.i].start;
+    }
+    if (st.input) {
+      st.cur = { m: stv.m, s: stv.s, t };
+      const k = SC.pitchFromY(stv, y, fifths());
+      writeAtCursor({ keys: [k] }); preview([k]);
+    } else { selectAt(stv.m, stv.s, t); render(); }
+    root.focus();
+  });
+
+  /* ---------- keyboard ---------- */
+  root.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, select, textarea') && !e.target.classList.contains('se')) { if (e.target.classList.contains('ttl') && e.key === 'Enter') root.focus(); return; }
+    const mod = e.metaKey || e.ctrlKey;
+    const k = e.key;
+    let handled = true;
+    if (mod && k.toLowerCase() === 'z') e.shiftKey ? redo() : undo();
+    else if (mod && k.toLowerCase() === 'y') redo();
+    else if (mod && k.toLowerCase() === 'k') openText('ch');
+    else if (mod && k.toLowerCase() === 'l') openText('ly');
+    else if (mod && k.toLowerCase() === 't') openText('txt');
+    else if (mod && k.toLowerCase() === 'b') measureOp('add');
+    else if (mod && k.toLowerCase() === 's') save();
+    else if (mod && k === 'ArrowUp') transposeSel(x => ({ ...x, o: x.o + 1 }));
+    else if (mod && k === 'ArrowDown') transposeSel(x => ({ ...x, o: x.o - 1 }));
+    else if (e.altKey && k === 'ArrowUp') changeStaff(-1);
+    else if (e.altKey && k === 'ArrowDown') changeStaff(1);
+    else if (mod) handled = false;
+    else if (k === 'n' || k === 'N') { st.input = !st.input; if (st.input) { st.cur = { m: st.sel.m, s: st.sel.s, t: selStart() }; st.last = []; } render(); }
+    else if (k === 'Escape') { if (setBox.classList.contains('show')) setBox.classList.remove('show'); else { st.input = false; if (st.last[0]) st.sel = { ...st.last[0] }; render(); } }
+    else if (/^[a-gA-G]$/.test(k)) insertPitch(k.toUpperCase(), e.shiftKey);
+    else if (DKEYS[k]) setDuration(DKEYS[k], st.input ? st.dots : 0);
+    else if (k === '.') toggleDot();
+    else if (k === '0') toRest();
+    else if (k === 'ArrowUp') transposeSel(x => SC.shiftSemitone(x, 1, fifths()));
+    else if (k === 'ArrowDown') transposeSel(x => SC.shiftSemitone(x, -1, fifths()));
+    else if (k === 'ArrowLeft') move(-1);
+    else if (k === 'ArrowRight') move(1);
+    else if (k === 'Delete' || k === 'Backspace') { if (st.input) { move(-1); st.input = false; selectAt(st.cur.m, st.cur.s, st.cur.t); toRest(); st.input = true; } else toRest(); }
+    else if (k === 't' || k === 'T' || k === '+') toggleTie();
+    else if (k === ' ') togglePlay();
+    else handled = false;
+    if (handled) e.preventDefault();
+  });
+
+  /* ---------- toolbar ---------- */
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.closest('.se-set') || b.closest('.se-text')) return;
+    const a = b.dataset.a;
+    if (b.dataset.dur) setDuration(b.dataset.dur, st.input ? st.dots : (selEv()?.dots || 0));
+    if (b.dataset.acc) setAcc(+b.dataset.acc);
+    if (b.dataset.art) toggleArt(b.dataset.art);
+    if (a === 'mode') { st.input = !st.input; if (st.input) { st.cur = { m: st.sel.m, s: st.sel.s, t: selStart() }; st.last = []; } render(); }
+    if (a === 'dot') toggleDot();
+    if (a === 'rest') toRest();
+    if (a === 'tie') toggleTie();
+    if (a === 'ch' || a === 'ly' || a === 'txt') openText(a);
+    if (a === 'addm') measureOp('add');
+    if (a === 'insm') measureOp('ins');
+    if (a === 'delm') measureOp('del');
+    if (a === 'undo') undo();
+    if (a === 'redo') redo();
+    if (a === 'zin') { st.zoom = Math.min(1.6, st.zoom + 0.1); render(); }
+    if (a === 'zout') { st.zoom = Math.max(0.6, st.zoom - 0.1); render(); }
+    if (a === 'play') togglePlay();
+    if (a === 'settings') setBox.classList.contains('show') ? setBox.classList.remove('show') : openSettings();
+    if (a === 'xml') download(`${S().title || 'score'}.musicxml`, SC.toMusicXML(S()), 'application/vnd.recordare.musicxml+xml');
+    if (a === 'print') printScore();
+    if (a === 'save') save();
+    if (a === 'close') close();
+    if (!b.closest('.se-top') || a !== 'close') root.focus();
+  });
+  $('.ttl', root).addEventListener('input', (e) => { S().title = e.target.value; st.dirty = true; });
+
+  function download(name, text, type) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name.replace(/[\\/:*?"<>|]/g, '-'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function printScore() {
+    const tmp = document.createElement('div'); tmp.style.cssText = 'position:absolute;left:-9999px;width:760px'; document.body.appendChild(tmp);
+    SC.renderScore(VF, tmp, S(), { width: 740 });
+    const svg = tmp.innerHTML; tmp.remove();
+    const w = window.open('', '_blank');
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(S().title)}</title><style>@page{size:A4;margin:12mm}body{margin:0}svg{width:100%;height:auto}</style></head><body>${svg}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
+    w.document.close();
+  }
+  async function save() {
+    try { await onSave(SC.clone(S())); st.dirty = false; render(); toast && toast('Đã lưu bản nhạc ✓'); }
+    catch (err) { toast && toast('Lỗi lưu: ' + err.message); }
+  }
+  function close() {
+    if (st.dirty && !confirm('Bản nhạc chưa lưu. Đóng không lưu?')) return;
+    st.play?.stop(); root.remove(); window.removeEventListener('resize', onResize);
+  }
+  const onResize = () => render();
+  window.addEventListener('resize', onResize);
+  render();
+  return { close };
+}
