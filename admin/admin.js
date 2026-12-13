@@ -126,8 +126,9 @@ function parseChordTokens(text, bpb, prev) {
   const out = [];
   for (const tok of String(text).split(/[\s|]+/).filter(Boolean)) {
     if (tok === '%' || tok === '-') { const p = out[out.length - 1] || prev; if (p) out.push({ c: p.c, beats: bpb }); continue; }
-    const m = /^(.+?)(?::(\d+(?:\.\d+)?))?$/.exec(tok);
-    out.push({ c: m[1], beats: m[2] ? +m[2] : bpb });
+    const m = /^(.+?)(?::(\d*(?:[.,]\d+)?))?$/.exec(tok);
+    const bv = m[2] ? Math.round(parseFloat(m[2].replace(',', '.')) * 4) / 4 : bpb;
+    out.push({ c: m[1], beats: bv >= 0.25 ? bv : bpb });
   }
   return out;
 }
@@ -150,8 +151,8 @@ function textToChart(text, bpb) {
     const h = /^\[(.+?)\]\s*(.*)$/.exec(line);
     if (h) {
       const name = h[1].trim();
-      const pk = /^(lấy đà|lay da|pickup)\s*(\d+)?/i.exec(name);
-      if (pk) { chart.pickup = +(pk[2] || 1); chart.pickupChords = parseChordTokens(h[2], chart.pickup); cur = null; continue; }
+      const pk = /^(lấy đà|lay da|pickup)\s*(\d+(?:[.,]\d+)?)?/i.exec(name);
+      if (pk) { chart.pickup = parseFloat((pk[2] || "1").replace(",", ".")) || 1; chart.pickupChords = parseChordTokens(h[2], chart.pickup); cur = null; continue; }
       const nb = /^(.*?)\s+(\d+)\s*ô$/i.exec(name);
       cur = { name: nb ? nb[1] : name, bars: nb ? +nb[2] : 0, chords: [] };
       chart.sections.push(cur);
@@ -236,7 +237,7 @@ function songEditor(song) {
     const el = $('#cheditor', main); const c = chart(); const bpb = bpbOf();
     if (textMode) {
       el.innerHTML = `<textarea class="ch-text" rows="16">${esc(chartToText(c, bpb))}</textarea>
-        <div class="help">Mỗi đoạn mở đầu bằng <b>[Tên]</b>. Hợp âm cách nhau bằng dấu cách; mặc định mỗi hợp âm = 1 ô (${bpb} phách). Ghi <b>Am:2</b> = 2 phách, <b>%</b> = lặp hợp âm trước 1 ô. <b>[Lấy đà 1] G</b> = ô lấy đà 1 phách. <b>[Solo 8 ô]</b> = đoạn 8 ô không ghi hợp âm.</div>
+        <div class="help">Mỗi đoạn mở đầu bằng <b>[Tên]</b>. Hợp âm cách nhau bằng dấu cách; mặc định mỗi hợp âm = 1 ô (${bpb} phách). Ghi <b>Am:2</b> = 2 phách, <b>Am:0.5</b> = nửa phách (chia tới 0.25), <b>%</b> = lặp hợp âm trước 1 ô. <b>[Lấy đà 1] G</b> = ô lấy đà 1 phách. <b>[Solo 8 ô]</b> = đoạn 8 ô không ghi hợp âm.</div>
         <div class="row-actions"><button class="btn small primary" id="chapply">Áp dụng</button><button class="btn small" id="chcancel">Huỷ</button></div>`;
       $('#chapply', el).onclick = () => { song.chart = textToChart($('textarea', el).value, bpb); textMode = false; renderChartEditor(); save(); };
       $('#chcancel', el).onclick = () => { textMode = false; renderChartEditor(); };
@@ -245,10 +246,10 @@ function songEditor(song) {
     const L = chartLayout(c, song.timeSig); const T = timing(song);
     const chipHtml = (ch, si, ci, cum) => `<div class="chip" style="--b:${Math.min(ch.beats, bpb * 2)}" data-si="${si}" data-ci="${ci}">
         <input value="${esc(ch.c)}" data-k="c" aria-label="Hợp âm">
-        <div class="ctl"><button data-k="minus" title="Bớt 1 phách">−</button><span>${ch.beats} ph</span><button data-k="plus" title="Thêm 1 phách">+</button><button class="del" data-k="del" title="Xoá">✕</button></div></div>${(cum % bpb === 0) ? '<span class="barline"></span>' : ''}`;
+        <div class="ctl"><button data-k="minus" title="Bớt phách">−</button><span><input class="bt" data-k="bt" type="number" step="0.25" min="0.25" value="${ch.beats}" aria-label="Số phách">ph</span><button data-k="plus" title="Thêm phách">+</button><button class="del" data-k="del" title="Xoá">✕</button></div></div>${(cum % bpb === 0) ? '<span class="barline"></span>' : ''}`;
     const chipsOf = (arr, si) => { let cum = 0; return arr.map((ch, ci) => { cum += ch.beats; return chipHtml(ch, si, ci, cum); }).join(''); };
     el.innerHTML = `
-      <div class="ch-pick"><b>Ô lấy đà</b><select id="pk"><option value="0">Không có</option>${Array.from({ length: bpb - 1 }, (_, i) => `<option value="${i + 1}" ${c.pickup === i + 1 ? 'selected' : ''}>${i + 1} phách</option>`).join('')}</select>
+      <div class="ch-pick"><b>Ô lấy đà</b><select id="pk"><option value="0">Không có</option>${Array.from({ length: bpb * 4 - 1 }, (_, i) => (i + 1) / 4).map(v => `<option value="${v}" ${c.pickup === v ? 'selected' : ''}>${v} phách</option>`).join('')}</select>
         ${c.pickup ? `<input id="pkch" placeholder="Hợp âm trong ô lấy đà (tuỳ chọn)" value="${esc((c.pickupChords || []).map(x => x.c + (x.beats !== c.pickup ? ':' + x.beats : '')).join(' '))}">` : ''}</div>
       <div class="secs">${(c.sections || []).map((s, si) => {
         const ls = L.sections[si];
@@ -263,7 +264,7 @@ function songEditor(song) {
       }).join('')}</div>
       <datalist id="secnames">${SECTION_NAMES.map(n => `<option value="${n}">`).join('')}</datalist>
       <div class="quick-secs"><span class="help" style="margin:0 6px 0 0">Thêm đoạn:</span>${SECTION_NAMES.slice(0, 8).map(n => `<button class="btn tiny" data-addsec="${n}">+ ${n}</button>`).join('')}</div>
-      <div class="help">Thêm hợp âm: mặc định <b>${bpb} phách = 1 ô</b> theo nhịp ${song.timeSig}; chỉnh từng hợp âm bằng −/+. Vạch xanh đậm = vạch nhịp.</div>`;
+      <div class="help">Thêm hợp âm: mặc định <b>${bpb} phách = 1 ô</b> theo nhịp ${song.timeSig}; chỉnh bằng −/+ hoặc gõ số phách (bước 0.25, VD 0.5 = nửa phách). Vạch xanh đậm = vạch nhịp.</div>`;
     renderPreview();
   }
   const ce = $('#cheditor', main);
@@ -275,6 +276,7 @@ function songEditor(song) {
     const k = e.target.dataset.k;
     if (k === 'name') { s.name = e.target.value; renderPreview(); save(); }
     if (k === 'bars') { s.bars = +e.target.value || 0; renderChartEditor(); save(); }
+    if (k === 'bt') { const chip = e.target.closest('.chip'); const v = Math.round(parseFloat(String(e.target.value).replace(',', '.')) * 4) / 4; s.chords[+chip.dataset.ci].beats = v >= 0.25 ? v : 0.25; renderChartEditor(); save(); }
     if (k === 'c') { const chip = e.target.closest('.chip'); const ch = s.chords[+chip.dataset.ci]; if (e.target.value.trim()) ch.c = e.target.value.trim(); else s.chords.splice(+chip.dataset.ci, 1); renderChartEditor(); save(); }
   });
   ce.addEventListener('keydown', (e) => {
@@ -297,8 +299,8 @@ function songEditor(song) {
     if (k === 'down' && si < c.sections.length - 1) [c.sections[si + 1], c.sections[si]] = [c.sections[si], c.sections[si + 1]];
     if (k === 'dup') c.sections.splice(si + 1, 0, JSON.parse(JSON.stringify(s)));
     if (k === 'rm') { if ((s.chords || []).length && !confirm(`Xoá đoạn "${s.name}"?`)) return; c.sections.splice(si, 1); }
-    if (k === 'minus') s.chords[ci].beats = Math.max(1, s.chords[ci].beats - 1);
-    if (k === 'plus') s.chords[ci].beats += 1;
+    if (k === 'minus') { const b = s.chords[ci].beats; s.chords[ci].beats = Math.max(0.25, b - (b > 1 ? 1 : 0.25)); }
+    if (k === 'plus') { const b = s.chords[ci].beats; s.chords[ci].beats = b < 1 ? b + 0.25 : b + 1; }
     if (k === 'del') s.chords.splice(ci, 1);
     renderChartEditor(); save();
   });

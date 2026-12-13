@@ -90,7 +90,7 @@ h3 .sp { flex: 1; }
 .icb:hover { color: var(--tx); background: var(--s2); }
 .icb.x:hover { color: var(--bad); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 10px 0 8px; align-items: stretch; }
-.chip { --u: 34px; width: calc(var(--u) * var(--b)); min-width: 86px; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-right: 4px; overflow: hidden; }
+.chip { --u: 34px; width: calc(var(--u) * var(--b)); min-width: 112px; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-right: 4px; overflow: hidden; }
 .chip input { border: 0; border-radius: 0; font-weight: 800; font-size: 16px; padding: 6px 8px 2px; background: transparent; }
 .chip input:focus { box-shadow: none; background: var(--hlbg); }
 .chip .ctl { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 3px 6px; font-size: 11px; color: var(--mu); font-weight: 700; }
@@ -186,3 +186,7 @@ dialog pre { background: var(--bg); padding: 12px; border-radius: 8px; max-heigh
 .se-set .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stf { display: grid; grid-template-columns: 1fr 100px 30px; gap: 6px; margin-bottom: 6px; }
 .se-help { font-size: 12px; color: var(--mu); line-height: 1.7; }
+.chip .ctl span { display: inline-flex; align-items: center; gap: 2px; }
+.chip .ctl .bt { width: 34px; padding: 0 2px; border: 1px solid transparent; border-radius: 5px; font-size: 11px; font-weight: 700; text-align: right; color: var(--mu); background: transparent; -moz-appearance: textfield; }
+.chip .ctl .bt::-webkit-inner-spin-button { -webkit-appearance: none; }
+.chip .ctl .bt:hover, .chip .ctl .bt:focus { border-color: var(--line); background: #fff; color: var(--tx); box-shadow: none; }
