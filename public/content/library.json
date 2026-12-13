@@ -2,324 +2,64 @@
   "band": "The Demo Band",
   "songs": [
     {
-      "id": "demo-ballad",
-      "title": "Demo Ballad",
-      "artist": "BandRoom",
-      "key": "C",
-      "bpm": 96,
-      "timeSig": "4/4",
-      "offset": 0.5,
-      "notes": "Intro piano 4 ô",
-      "markers": [],
-      "sheets": [
-        {
-          "file": "songs/demo-ballad/sheets/mxllebe0-demo1-sheet.png",
-          "type": "image"
-        }
-      ],
-      "chart": {
-        "pickup": 0,
-        "pickupChords": [],
-        "sections": [
-          {
-            "name": "Intro",
-            "bars": 0,
-            "chords": [
-              {
-                "c": "C",
-                "beats": 4
-              },
-              {
-                "c": "G",
-                "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              },
-              {
-                "c": "F",
-                "beats": 4
-              }
-            ]
-          },
-          {
-            "name": "Verse",
-            "bars": 0,
-            "chords": [
-              {
-                "c": "C",
-                "beats": 4
-              },
-              {
-                "c": "G",
-                "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              },
-              {
-                "c": "F",
-                "beats": 4
-              }
-            ]
-          },
-          {
-            "name": "Chorus",
-            "bars": 0,
-            "chords": [
-              {
-                "c": "F",
-                "beats": 4
-              },
-              {
-                "c": "G",
-                "beats": 4
-              },
-              {
-                "c": "C",
-                "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              }
-            ]
-          },
-          {
-            "name": "Outro",
-            "bars": 0,
-            "chords": [
-              {
-                "c": "F",
-                "beats": 4
-              },
-              {
-                "c": "G",
-                "beats": 4
-              },
-              {
-                "c": "C",
-                "beats": 8
-              }
-            ]
-          }
-        ]
-      },
-      "stems": [
-        {
-          "name": "drums",
-          "label": "Drums",
-          "file": "songs/demo-ballad/stems/drums.m4a",
-          "duration": 41.5
-        },
-        {
-          "name": "bass",
-          "label": "Bass",
-          "file": "songs/demo-ballad/stems/bass.m4a",
-          "duration": 41.5
-        },
-        {
-          "name": "guitar",
-          "label": "Guitar",
-          "file": "songs/demo-ballad/stems/guitar.m4a",
-          "duration": 41.5
-        },
-        {
-          "name": "keys",
-          "label": "Keys",
-          "file": "songs/demo-ballad/stems/keys.m4a",
-          "duration": 41.5
-        },
-        {
-          "name": "others",
-          "label": "Others",
-          "file": "songs/demo-ballad/stems/others.m4a",
-          "duration": 41.5
-        },
-        {
-          "name": "click",
-          "label": "Click / Count",
-          "file": "songs/demo-ballad/stems/click.m4a",
-          "duration": 41.5
-        }
-      ],
-      "durationManual": 0,
-      "duration": 41.5,
-      "updatedAt": "2026-12-13T08:39:39.762Z"
-    },
-    {
-      "id": "demo-rock",
-      "title": "Demo Rock",
-      "artist": "BandRoom",
-      "key": "Am",
-      "bpm": 128,
-      "timeSig": "4/4",
-      "offset": 0,
-      "notes": "",
-      "markers": [],
-      "sheets": [
-        {
-          "file": "songs/demo-rock/sheets/mxllebea-demo2-sheet.pdf",
-          "type": "pdf"
-        }
-      ],
-      "chart": {
-        "pickup": 0,
-        "pickupChords": [],
-        "sections": [
-          {
-            "name": "Intro",
-            "bars": 0,
-            "chords": [
-              {
-                "c": "Am",
-                "beats": 4
-              },
-              {
-                "c": "F",
-                "beats": 4
-              },
-              {
-                "c": "C",
-                "beats": 4
-              },
-              {
-                "c": "G",
-                "beats": 4
-              }
-            ]
-          },
-          {
-            "name": "Verse",
-            "bars": 0,
-            "chords": [
-              {
-                "c": "Dm",
-                "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              },
-              {
-                "c": "Em",
-                "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              }
-            ]
-          },
-          {
-            "name": "Chorus",
-            "bars": 0,
-            "chords": [
-              {
-                "c": "Am",
-                "beats": 2
-              },
-              {
-                "c": "Am/G",
-                "beats": 2
-              },
-              {
-                "c": "F",
-                "beats": 4
-              },
-              {
-                "c": "C",
-                "beats": 4
-              },
-              {
-                "c": "G",
-                "beats": 4
-              }
-            ]
-          },
-          {
-            "name": "Bridge",
-            "bars": 0,
-            "chords": [
-              {
-                "c": "Dm",
-                "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              },
-              {
-                "c": "Em",
-                "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              }
-            ]
-          }
-        ]
-      },
-      "stems": [
-        {
-          "name": "drums",
-          "label": "Drums",
-          "file": "songs/demo-rock/stems/drums.m4a",
-          "duration": 31
-        },
-        {
-          "name": "bass",
-          "label": "Bass",
-          "file": "songs/demo-rock/stems/bass.m4a",
-          "duration": 31
-        },
-        {
-          "name": "guitar",
-          "label": "Guitar",
-          "file": "songs/demo-rock/stems/guitar.m4a",
-          "duration": 31
-        },
-        {
-          "name": "keys",
-          "label": "Keys",
-          "file": "songs/demo-rock/stems/keys.m4a",
-          "duration": 31
-        },
-        {
-          "name": "others",
-          "label": "Others",
-          "file": "songs/demo-rock/stems/others.m4a",
-          "duration": 31
-        },
-        {
-          "name": "click",
-          "label": "Click / Count",
-          "file": "songs/demo-rock/stems/click.m4a",
-          "duration": 31
-        }
-      ],
-      "durationManual": 0,
-      "duration": 31,
-      "updatedAt": "2026-12-13T08:39:39.762Z"
-    },
-    {
-      "id": "noi-nay-co-anh",
-      "title": "Nơi này có anh",
-      "artist": "Sơn Tùng M-TP",
-      "key": "F#m",
-      "bpm": 94,
+      "id": "this-love",
+      "title": "This love",
+      "artist": "maroon 5",
+      "key": "Bm",
+      "bpm": 100,
       "timeSig": "4/4",
       "offset": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "C#dim",
+                "beats": 4
+              },
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "C#dim",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
-      "durationManual": 262,
-      "duration": 262,
-      "updatedAt": "2026-12-13T08:39:39.762Z"
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T12:59:00.532Z"
     }
   ],
   "setlists": [
@@ -332,23 +72,8 @@
       "notes": "Dresscode đen. Soundcheck 16:00.",
       "items": [
         {
-          "songId": "demo-ballad",
-          "key": "",
-          "note": "Đón khách, nhẹ"
-        },
-        {
-          "songId": "noi-nay-co-anh",
-          "key": "Em",
-          "note": "Hạ tone cho chị Linh"
-        },
-        {
           "type": "break",
           "label": "Nghỉ – cắt bánh"
-        },
-        {
-          "songId": "demo-rock",
-          "key": "",
-          "note": "Nối liền, không dừng"
         }
       ]
     },
@@ -359,18 +84,7 @@
       "time": "19:00",
       "venue": "Phòng tập Q.3",
       "notes": "",
-      "items": [
-        {
-          "songId": "demo-rock",
-          "key": "",
-          "note": ""
-        },
-        {
-          "songId": "demo-ballad",
-          "key": "",
-          "note": ""
-        }
-      ]
+      "items": []
     },
     {
       "id": "old-show",
@@ -379,13 +93,7 @@
       "time": "",
       "venue": "Acoustic Bar",
       "notes": "",
-      "items": [
-        {
-          "songId": "demo-ballad",
-          "key": "",
-          "note": ""
-        }
-      ]
+      "items": []
     },
     {
       "id": "31-12",
@@ -394,73 +102,13 @@
       "time": "",
       "venue": "",
       "notes": "",
-      "items": [
-        {
-          "songId": "demo-ballad",
-          "key": "",
-          "note": ""
-        }
-      ]
+      "items": []
     }
   ],
   "schema": 1,
-  "files": {
-    "songs/demo-ballad/sheets/mxllebe0-demo1-sheet.png": {
-      "size": 48021,
-      "hash": "23ad049054c89446"
-    },
-    "songs/demo-ballad/stems/drums.m4a": {
-      "size": 458576,
-      "hash": "0be5453e956697a6"
-    },
-    "songs/demo-ballad/stems/bass.m4a": {
-      "size": 636770,
-      "hash": "4ab7a7187e7d2d7e"
-    },
-    "songs/demo-ballad/stems/guitar.m4a": {
-      "size": 468855,
-      "hash": "ab69aec55aecaa7d"
-    },
-    "songs/demo-ballad/stems/keys.m4a": {
-      "size": 632968,
-      "hash": "3fbcdadfdbef8d2a"
-    },
-    "songs/demo-ballad/stems/others.m4a": {
-      "size": 635968,
-      "hash": "62dd24bd3d2c7ea2"
-    },
-    "songs/demo-ballad/stems/click.m4a": {
-      "size": 115247,
-      "hash": "c77b6f9a8e1a3a3d"
-    },
-    "songs/demo-rock/sheets/mxllebea-demo2-sheet.pdf": {
-      "size": 82716,
-      "hash": "9d38a91202ecbb74"
-    },
-    "songs/demo-rock/stems/drums.m4a": {
-      "size": 398006,
-      "hash": "8d7164ea382f054d"
-    },
-    "songs/demo-rock/stems/bass.m4a": {
-      "size": 486126,
-      "hash": "03b0534b1b4adb67"
-    },
-    "songs/demo-rock/stems/guitar.m4a": {
-      "size": 380213,
-      "hash": "863ffcba3e20633c"
-    },
-    "songs/demo-rock/stems/keys.m4a": {
-      "size": 474024,
-      "hash": "e85cd2ee2f36130e"
-    },
-    "songs/demo-rock/stems/others.m4a": {
-      "size": 464433,
-      "hash": "105be30d8ae93d19"
-    },
-    "songs/demo-rock/stems/click.m4a": {
-      "size": 112775,
-      "hash": "127dadfcc5dbfccc"
-    }
-  },
-  "version": "2026-12-13T09:13:41.818Z"
+  "files": {},
+  "version": "2026-12-13T13:07:55.713Z",
+  "live": {
+    "code": "2wef96"
+  }
 }
