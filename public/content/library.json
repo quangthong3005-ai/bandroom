@@ -547,6 +547,913 @@
       "durationManual": 0,
       "duration": 0,
       "updatedAt": "2026-12-13T14:12:12.599Z"
+    },
+    {
+      "id": "purple-rain",
+      "title": "Purple rain",
+      "artist": "Prince",
+      "key": "Bb",
+      "bpm": 62,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "timeSig": "4/4",
+            "chords": [
+              {
+                "c": "Eb",
+                "beats": 0.75
+              },
+              {
+                "c": "D",
+                "beats": 0.75
+              },
+              {
+                "c": "C",
+                "beats": 0.75
+              },
+              {
+                "c": "Bb",
+                "beats": 0.75
+              },
+              {
+                "c": "Eb",
+                "beats": 0.25
+              },
+              {
+                "c": "D",
+                "beats": 0.25
+              },
+              {
+                "c": "C",
+                "beats": 0.5
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F7",
+                "beats": 6
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Eb9",
+                "beats": 8
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F7",
+                "beats": 14
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F7",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Eb9",
+                "beats": 8
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F7",
+                "beats": 14
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 3",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F7",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Eb9",
+                "beats": 8
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F7",
+                "beats": 16
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Guitar solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Keyboard solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Outtro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 4
+              },
+              {
+                "c": "Bb9",
+                "beats": 4
+              },
+              {
+                "c": "Gm7",
+                "beats": 4
+              },
+              {
+                "c": "F9",
+                "beats": 4
+              },
+              {
+                "c": "Eb9",
+                "beats": 0.75
+              },
+              {
+                "c": "D",
+                "beats": 0.75
+              },
+              {
+                "c": "C",
+                "beats": 0.75
+              },
+              {
+                "c": "Bb",
+                "beats": 0.75
+              },
+              {
+                "c": "Eb",
+                "beats": 0.25
+              },
+              {
+                "c": "D",
+                "beats": 0.25
+              },
+              {
+                "c": "C",
+                "beats": 0.25
+              },
+              {
+                "c": "Bb",
+                "beats": 0.25
+              },
+              {
+                "c": "Eb9",
+                "beats": 0.75
+              },
+              {
+                "c": "D",
+                "beats": 0.75
+              },
+              {
+                "c": "C",
+                "beats": 0.75
+              },
+              {
+                "c": "Bb",
+                "beats": 0.75
+              },
+              {
+                "c": "Eb",
+                "beats": 0.25
+              },
+              {
+                "c": "D",
+                "beats": 0.25
+              },
+              {
+                "c": "C",
+                "beats": 0.25
+              },
+              {
+                "c": "Bb",
+                "beats": 0.25
+              },
+              {
+                "c": "Eb9",
+                "beats": 0.75
+              },
+              {
+                "c": "D",
+                "beats": 0.75
+              },
+              {
+                "c": "C",
+                "beats": 0.75
+              },
+              {
+                "c": "Bb",
+                "beats": 0.75
+              },
+              {
+                "c": "Eb",
+                "beats": 0.25
+              },
+              {
+                "c": "D",
+                "beats": 0.25
+              },
+              {
+                "c": "C",
+                "beats": 0.25
+              },
+              {
+                "c": "Bb",
+                "beats": 0.25
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T17:30:22.658Z"
+    },
+    {
+      "id": "just-the-two-of-us",
+      "title": "Just the two of us",
+      "artist": "Bill Whiters",
+      "key": "Fm ",
+      "bpm": 94,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T17:58:34.386Z"
+    },
+    {
+      "id": "here-without-tou",
+      "title": "Here without tou",
+      "artist": "3 Doors Down",
+      "key": "Am",
+      "bpm": 76,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:00:08.915Z"
+    },
+    {
+      "id": "let-it-be",
+      "title": "Let it be",
+      "artist": "The Beatles",
+      "key": "Bb",
+      "bpm": 74,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:01:15.253Z"
+    },
+    {
+      "id": "country-road",
+      "title": "Country road",
+      "artist": "",
+      "key": "Bb",
+      "bpm": 83,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:02:25.760Z"
+    },
+    {
+      "id": "i-want-it-that-wat",
+      "title": "I want it that way",
+      "artist": "",
+      "key": "Bb/Gm",
+      "bpm": 104,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:03:27.657Z"
+    },
+    {
+      "id": "californication",
+      "title": "Californication",
+      "artist": "Red hot chili Peppers",
+      "key": "Am",
+      "bpm": 98,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:05:13.291Z"
+    },
+    {
+      "id": "can-t-stop",
+      "title": "Can't Stop",
+      "artist": "Red hot chili Peppers",
+      "key": "Em",
+      "bpm": 95,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:06:11.048Z"
+    },
+    {
+      "id": "all-stars",
+      "title": "All Stars",
+      "artist": "",
+      "key": "G",
+      "bpm": 102,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:07:28.028Z"
+    },
+    {
+      "id": "mr-brightside",
+      "title": "Mr.Brightside",
+      "artist": "The Killer",
+      "key": "C",
+      "bpm": 155,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:08:53.773Z"
+    },
+    {
+      "id": "have-you-ever-seen-the-rain",
+      "title": "Have you ever seen the rain",
+      "artist": "",
+      "key": "A",
+      "bpm": 120,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:11:22.841Z"
+    },
+    {
+      "id": "sultans-of-swing",
+      "title": "Sultans of Swing",
+      "artist": "Dire Straits",
+      "key": "Em",
+      "bpm": 149,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:13:17.937Z"
+    },
+    {
+      "id": "english-man-in-newyork",
+      "title": "English man in NewYork",
+      "artist": "",
+      "key": "Bm",
+      "bpm": 102,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:19:10.427Z"
+    },
+    {
+      "id": "as-it-was",
+      "title": "as it was",
+      "artist": "Harry Style",
+      "key": "A",
+      "bpm": 82,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:20:28.464Z"
+    },
+    {
+      "id": "adventure-of-lifetime",
+      "title": "Adventure of Lifetime",
+      "artist": "Cold play",
+      "key": "",
+      "bpm": 113,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:21:54.606Z"
+    },
+    {
+      "id": "wonderwall",
+      "title": "Wonderwall",
+      "artist": "Oasis",
+      "key": "F#m",
+      "bpm": 90,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:24:03.617Z"
+    },
+    {
+      "id": "superstition",
+      "title": "Superstition",
+      "artist": "Stevie Wonder",
+      "key": "Ebm",
+      "bpm": 98,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:24:59.363Z"
+    },
+    {
+      "id": "isn-t-she-lovely",
+      "title": "Isn't she lovely",
+      "artist": "Stevie Wonder",
+      "key": "Am",
+      "bpm": 118,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:27:02.893Z"
+    },
+    {
+      "id": "tennessee-whiskey",
+      "title": "Tennessee Whiskey",
+      "artist": "",
+      "key": "A",
+      "bpm": 148,
+      "timeSig": "6/8",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:30:34.509Z"
+    },
+    {
+      "id": "stuck-on-you",
+      "title": "Stuck on you",
+      "artist": "",
+      "key": "F",
+      "bpm": 76,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:33:36.393Z"
+    },
+    {
+      "id": "heyjude",
+      "title": "Hey Jude",
+      "artist": "The Beatles",
+      "key": "E",
+      "bpm": 75,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:35:11.706Z"
+    },
+    {
+      "id": "payphone",
+      "title": "Payphone",
+      "artist": "Maroon 5",
+      "key": "Bb",
+      "bpm": 110,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:37:27.267Z"
+    },
+    {
+      "id": "sugar",
+      "title": "Sugar",
+      "artist": " Maroon 5",
+      "key": "C",
+      "bpm": 120,
+      "timeSig": "4/4",
+      "offset": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-13T18:39:01.861Z"
     }
   ],
   "setlists": [
@@ -574,7 +1481,7 @@
   ],
   "schema": 1,
   "files": {},
-  "version": "2026-12-13T17:26:32.571Z",
+  "version": "2026-12-13T19:08:41.535Z",
   "live": {
     "code": "2wef96"
   }
