@@ -1,3 +1,4 @@
+import { stereoOut } from './audio.js';
 // BandRoom notation engine: score model + editing ops + VexFlow rendering + playback + MusicXML export.
 // Shared by the admin editor (read/write) and the member app (read-only with playhead).
 
@@ -389,7 +390,7 @@ export function scoreEvents(score) {
 export function playScore(ctx, score, fromMeasure = 0, onPos) {
   const { notes, measureStarts, total } = scoreEvents(score);
   const t0 = measureStarts[fromMeasure] || 0;
-  const out = ctx.createGain(); out.gain.value = 0.25; out.connect(ctx.destination);
+  const out = ctx.createGain(); out.gain.value = 0.25; out.connect(stereoOut());
   const start = ctx.currentTime + 0.08;
   const srcs = [];
   for (const n of notes) {

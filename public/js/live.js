@@ -197,6 +197,8 @@ let driftTimer = null;
 export function startSynced(player, cmd) {
   stopDrift();
   player.playAt(ctxTimeForServer(cmd.at), cmd.pos, cmd.countIn || 0);
+  // leader = reference: never nudge speed or jump — the backing plays untouched (bit-exact)
+  if (player.freeRun) return;
   const track = { player, cmd, err: 0 };
   live.track = track;
   driftTimer = setInterval(() => correct(track), 1000);

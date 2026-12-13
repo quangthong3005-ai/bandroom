@@ -1,4 +1,5 @@
 import { StemPlayer, unlockAudio, GridMetronome, getCtx, TapTempo } from '/app/js/audio.js';
+import { renderOutputPanel } from '/app/js/outputs.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
 import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
@@ -216,15 +217,13 @@ function songEditor(song) {
         <div class="ch-prev" id="chprev"></div></div></div>
     </div>
 
-    <div class="card"><h3>Backing track stems</h3>
-    <div class="opts">
-      <label><input type="checkbox" id="mono" ${localStorage.getItem('adm.mono') !== '0' ? 'checked' : ''}> Chuyển mono (nhẹ RAM điện thoại, khuyên dùng)</label>
-      <label>Bitrate <select id="kbps">${[96, 128, 160, 192].map(k => `<option ${(+localStorage.getItem('adm.kbps') || 128) === k ? 'selected' : ''}>${k}</option>`).join('')}</select> kbps AAC</label>
-    </div>
-    <div class="drop" id="bulkdrop">Kéo thả <b>tất cả stems</b> của bài vào đây — tự nhận Drums / Bass / Guitar / Keys / Vocal / Click / Others theo tên file<input type="file" multiple accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" hidden></div>
-    <div class="stems" id="stems" style="margin-top:12px"></div>
-    <div class="row-actions"><input id="customstem" placeholder="Thêm stem khác (VD: strings, brass, perc)" style="max-width:320px"><button class="btn small" id="addstem">+ Thêm stem</button></div>
-    <h3>Mixer — nghe thử như thành viên</h3><div id="mixer"></div></div>
+    <div class="card"><h3>Backing track & Count</h3>
+    <div class="help" style="margin:-4px 0 10px">Mỗi bài 2 file, xuất từ cùng một điểm bắt đầu. File gốc giữ nguyên (không nén, không đổi sample rate), chỉ lưu trên Mac này ở thư mục <b>media/</b>, không đưa lên GitHub. Thành viên chỉ nhận sheet + thanh chạy.</div>
+    <div class="stems" id="tracks"></div>
+    <div id="trkcheck"></div>
+    <div id="legacystems"></div>
+    <h3>Nghe thử & căn "Ô 1 bắt đầu lúc"</h3><div id="mixer"></div>
+    <div id="aoutpanel"></div></div>
 
     <div class="card"><h3>Sheet & bản nhạc<span class="sp"></span><button class="btn tiny blue" id="newscore">🎼 Soạn bản nhạc mới</button></h3>
     <div class="drop" id="sheetdrop">Kéo thả sheet PDF / PNG / JPG vào đây hoặc bấm để chọn<input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" hidden></div>
@@ -241,8 +240,6 @@ function songEditor(song) {
     if (['timeSig', 'bpm', 'offset'].includes(f)) { renderChartEditor(); if (adminPlayer) adminPlayer.setSongInfo(song); }
     save();
   });
-  $('#mono').onchange = (e) => localStorage.setItem('adm.mono', e.target.checked ? '1' : '0');
-  $('#kbps').onchange = (e) => localStorage.setItem('adm.kbps', e.target.value);
   $('#delsong').onclick = async () => {
     if (!confirm(`Xoá bài "${song.title}" cùng toàn bộ sheet & stems?`)) return;
     disposeMixer();
@@ -264,6 +261,7 @@ function songEditor(song) {
     } });
     fillFrom();
     if (adminMm) { const t = adminMm.now(); adminMm.setSong(song); amStart(t, true); }
+    if ($('#trkcheck', main)) checkTracks();
   }
   // ---- metronome to check the tempo/meter map while editing ----
   function fillFrom() {
@@ -472,76 +470,100 @@ function songEditor(song) {
   };
   dropzone($('#sheetdrop'), addSheets);
 
-  /* ----- stems ----- */
-  const extra = [];
-  const renderStems = () => {
-    const names = [...new Set([...song.stems.map(s => s.name), ...SLOT_ORDER, ...extra])];
-    $('#stems').innerHTML = names.map(n => {
-      const st = song.stems.find(s => s.name === n); const slot = SLOTS.find(s => s[0] === n);
-      const label = st?.label || slot?.[1] || n;
-      const size = st && lib.files?.[st.file]?.size;
-      return `<div class="slot ${st ? '' : 'empty'}" style="--c:${slotColor(n)}" data-name="${esc(n)}">
-        <div class="head"><b>${esc(label)}</b>
-          <button class="btn tiny" data-pick>${st ? 'Thay' : 'Chọn file'}</button>${st ? '<button class="btn tiny danger" data-rm>✕</button>' : ''}</div>
-        ${st ? `<div class="meta">${esc(st.file.split('/').pop())} · ${fmtT(st.duration)}${size ? ' · ' + fmtMB(size) : ''}</div>` : '<div class="meta">Kéo thả file vào ô này</div>'}
+  /* ----- Backing + Count (original files, kept on this Mac) ----- */
+  const TRK = [['backing', 'Backing track', '#0B3D91', 'Bản mix ra FOH'], ['count', 'Count (đếm + click)', '#E5484D', 'Bạn tự soạn — ra in-ear']];
+  let mediaHere = {};
+  const trkLine = (t) => [t.fmt?.split(' · ')[0], t.bits ? t.bits + '-bit' : '', t.sr ? (t.sr / 1000) + ' kHz' : '', t.ch ? (t.ch === 1 ? 'mono' : t.ch === 2 ? 'stereo' : t.ch + ' kênh') : '', t.dur ? fmtT(t.dur) : '', t.size ? fmtMB(t.size) : ''].filter(Boolean).join(' · ');
+  const renderTracks = () => {
+    const tr = song.tracks || {};
+    $('#tracks').innerHTML = TRK.map(([k, label, color, sub]) => {
+      const t = tr[k]; const missing = t && mediaHere[song.id + '/' + k] === 0;
+      return `<div class="slot ${t ? '' : 'empty'}" style="--c:${color}" data-k="${k}">
+        <div class="head"><b>${label}</b><button class="btn tiny" data-pick>${t ? 'Thay' : 'Chọn file'}</button>${t ? '<button class="btn tiny danger" data-rm>✕</button>' : ''}</div>
+        ${t ? `<div class="meta"><b style="color:var(--tx)">${esc(t.name)}</b><br>${esc(trkLine(t))}${missing ? '<br><span style="color:var(--bad);font-weight:700">Không có file trên máy này — hãy chọn lại</span>' : ''}</div>` : `<div class="meta">${sub}. Kéo thả WAV / AIFF / FLAC vào ô này</div>`}
         <div class="progress" hidden><i></i></div>
-        <input type="file" accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" hidden></div>`;
+        <input type="file" accept=".wav,.aif,.aiff,.flac,.caf,.m4a,.mp3,audio/*" hidden></div>`;
     }).join('');
-    $$('#stems .slot').forEach(el => {
-      const name = el.dataset.name;
-      const input = $('input[type=file]', el);
+    $$('#tracks .slot').forEach(el => {
+      const k = el.dataset.k; const input = $('input[type=file]', el);
       $('[data-pick]', el).onclick = () => input.click();
-      input.onchange = () => input.files[0] && uploadStem(name, input.files[0], el);
+      input.onchange = () => input.files[0] && uploadTrack(k, input.files[0], el);
       $('[data-rm]', el)?.addEventListener('click', async () => {
-        const i = song.stems.findIndex(s => s.name === name); const [st] = song.stems.splice(i, 1);
-        await fetch('/api/delete-file', { method: 'POST', body: JSON.stringify({ file: st.file }) });
-        await save(true); renderStems(); buildMixer();
+        if (!confirm('Xoá ' + (k === 'backing' ? 'backing track' : 'count') + ' của bài này?')) return;
+        const t = song.tracks[k]; delete song.tracks[k]; if (!Object.keys(song.tracks).length) delete song.tracks;
+        await fetch('/api/delete-file', { method: 'POST', body: JSON.stringify({ file: `media/${song.id}/${t.file}` }) });
+        song.updatedAt = new Date().toISOString(); await save(true); renderTracks(); checkTracks(); buildMixer();
       });
       el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('over'); });
       el.addEventListener('dragleave', () => el.classList.remove('over'));
-      el.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) uploadStem(name, f, el); });
+      el.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) uploadTrack(k, f, el); });
     });
   };
-  async function uploadStem(name, file, el, batch) {
+  async function uploadTrack(k, file, el) {
     const pr = el && $('.progress', el); if (pr) pr.hidden = false;
     try {
-      const duration = await audioDuration(file);
-      const r = await upload(file, { song: song.id, kind: 'stem', name, duration, mono: $('#mono').checked ? '1' : '0', kbps: $('#kbps').value }, (f) => { if (pr) $('i', pr).style.width = Math.round(f * 100) + '%'; });
-      const slot = SLOTS.find(s => s[0] === name);
-      const st = { name, label: slot?.[1] || name.replace(/^\w/, c => c.toUpperCase()), file: r.file, duration: r.duration };
-      const i = song.stems.findIndex(s => s.name === name);
-      if (i >= 0) song.stems[i] = st; else song.stems.push(st);
-      song.stems.sort((a, b) => ((SLOT_ORDER.indexOf(a.name) + 1) || 99) - ((SLOT_ORDER.indexOf(b.name) + 1) || 99));
+      const r = await upload(file, { song: song.id, kind: k }, (f) => { if (pr) $('i', pr).style.width = Math.round(f * 100) + '%'; });
+      song.tracks = { ...(song.tracks || {}), [k]: r.track };
+      mediaHere[song.id + '/' + k] = r.track.size;
       song.updatedAt = new Date().toISOString();
-      if (r.note) toast(`${name}: ${r.note}`);
+      if (r.note) toast(r.note, 5000);
       await save(true);
-    } catch (e) { toast('Lỗi tải ' + file.name + ': ' + e.message, 5000); }
-    renderStems();
-    if (!batch) buildMixer();
+    } catch (e) { toast('Lỗi tải ' + file.name + ': ' + e.message, 6000); }
+    renderTracks(); checkTracks(); buildMixer();
   }
-  renderStems();
-  dropzone($('#bulkdrop'), async (files) => {
-    const used = {};
-    const plan = [...files].map(f => { let n = guessSlot(f.name); used[n] = (used[n] || 0) + 1; if (used[n] > 1) n = `${n}-${used[n]}`; return [n, f]; });
-    toast('Đang xử lý ' + plan.length + ' stems: ' + plan.map(p => p[0]).join(', '), 4000);
-    for (const [n, f] of plan) { if (!SLOT_ORDER.includes(n)) extra.push(n); renderStems(); await uploadStem(n, f, $(`#stems .slot[data-name="${n}"]`), true); }
-    buildMixer();
-    toast('Xong ' + plan.length + ' stems ✓');
-  });
-  $('#addstem').onclick = () => { const v = $('#customstem').value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-'); if (!v) return; extra.push(v); $('#customstem').value = ''; renderStems(); };
+  // does the audio line up with the chord chart / with each other?
+  function checkTracks() {
+    const box = $('#trkcheck', main); if (!box) return;
+    const tr = song.tracks || {}; const b = tr.backing, c = tr.count; const out = [];
+    const add = (lvl, msg) => out.push(`<div class="chk ${lvl}">${msg}</div>`);
+    if (b?.dur) {
+      const tl = buildTimeline(song);
+      if (!tl.noTempo && tl.bars.length) {
+        const off = +song.offset || 0, endAt = off + tl.end, last = tl.bars[tl.bars.length - 1];
+        const barDur = last.full * last.beatDur; const d = b.dur - endAt;
+        if (d < -0.02) add('bad', `Backing <b>ngắn hơn chart ${fmtS(-d)}</b> (≈ ${(-d / barDur).toFixed(1)} ô). Chart hết ở ${fmtT(endAt)} (ô ${last.n}), file hết ở ${fmtT(b.dur)} — kiểm tra số ô hoặc "Ô 1 bắt đầu lúc".`);
+        else if (d > barDur * 4) add('warn', `Backing dài hơn chart ${fmtS(d)} (≈ ${(d / barDur).toFixed(1)} ô sau ô cuối). Nếu không phải đuôi ngân thì chart đang thiếu ô.`);
+        else add('ok', `Backing khớp chart: hết chart ở ${fmtT(endAt)} (ô ${last.n}), file dài thêm ${fmtS(Math.max(0, d))} đuôi.`);
+      } else add('warn', 'Chưa có chart theo ô nhịp + BPM nên chưa kiểm tra được độ dài.');
+      if (['MP3', 'M4A', 'AAC'].some(x => (b.fmt || '').toUpperCase().startsWith(x))) add('warn', 'Backing là file nén — nên dùng WAV 24-bit để chất lượng cao nhất.');
+    }
+    if (b && c) {
+      if (b.sr && c.sr && b.sr !== c.sr) add('bad', `Backing ${b.sr} Hz nhưng Count ${c.sr} Hz — hãy xuất cùng sample rate.`);
+      if (Math.abs((b.dur || 0) - (c.dur || 0)) > 0.05) add('warn', `Count ${c.dur > b.dur ? 'dài' : 'ngắn'} hơn backing ${fmtS(Math.abs(c.dur - b.dur))}. Hai file phải xuất từ cùng điểm bắt đầu để khớp nhau.`);
+      else add('ok', 'Count và Backing cùng độ dài.');
+    }
+    if (b?.sr) { const sr = getCtx().sampleRate; if (sr !== b.sr) add('warn', `Âm thanh trên máy đang chạy ${sr} Hz, file ${b.sr} Hz → sẽ bị đổi tần số mẫu khi phát. Đặt card về ${b.sr} Hz trong Audio MIDI Setup rồi tải lại trang.`); }
+    if (b && !c) add('info', 'Chưa có Count — khi diễn, app sẽ tự phát click ra cổng in-ear (nếu bật định tuyến).');
+    box.innerHTML = out.length ? `<div class="chks">${out.join('')}</div>` : '';
+  }
+  function fmtS(x) { return x < 10 ? x.toFixed(2) + ' s' : fmtT(x); }
+  const renderLegacy = () => {
+    const el = $('#legacystems', main); if (!el) return;
+    el.innerHTML = song.stems?.length ? `<div class="chk info">Bài còn ${song.stems.length} stems cũ (đang gửi xuống máy thành viên để tập). <button class="btn tiny danger" id="rmstems">Xoá stems cũ</button></div>` : '';
+    $('#rmstems', el)?.addEventListener('click', async () => {
+      if (!confirm('Xoá ' + song.stems.length + ' stems cũ? Thành viên sẽ không còn tập với stems của bài này.')) return;
+      for (const st of song.stems.splice(0)) await fetch('/api/delete-file', { method: 'POST', body: JSON.stringify({ file: st.file }) });
+      song.updatedAt = new Date().toISOString(); await save(true); renderLegacy(); buildMixer();
+    });
+  };
+  renderTracks(); checkTracks(); renderLegacy();
+  fetch('/api/media-check').then(r => r.json()).then(j => { mediaHere = j.files || {}; renderTracks(); }).catch(() => {});
+  renderOutputPanel($('#aoutpanel', main), { tracks: song.tracks });
 
   /* ----- mixer ----- */
   function buildMixer() {
     disposeMixer();
     const box = $('#mixer', main); if (!box) return;
-    if (!song.stems.length) { box.innerHTML = '<div class="help">Chưa có stem nào.</div>'; return; }
-    box.innerHTML = `<button class="btn small blue" id="mxload">▶ Nạp mixer (${song.stems.length} stems)</button>`;
+    const tr = song.tracks || {};
+    const defs = tr.backing ? ['backing', 'count'].filter(k => tr[k]).map(k => ({ name: k, label: k === 'backing' ? 'Backing' : 'Count', file: `media/${song.id}/${tr[k].file}?v=${tr[k].v || ''}` })) : (song.stems || []);
+    if (!defs.length) { box.innerHTML = '<div class="help">Chưa có backing track.</div>'; return; }
+    box.innerHTML = `<button class="btn small blue" id="mxload">▶ Nạp ${tr.backing ? (tr.count ? 'Backing + Count' : 'Backing') : defs.length + ' stems cũ'}</button>`;
     $('#mxload', box).onclick = async () => {
-      box.innerHTML = '<div class="help">Đang nạp stems…</div>';
-      unlockAudio();
+      box.innerHTML = '<div class="help">Đang đọc file gốc…</div>';
+      unlockAudio(); checkTracks();
       const p = adminPlayer = new StemPlayer();
       p.setSongInfo(song); p.clickVol = 0.8;
-      await p.load(song.stems, (f) => fetch('/content/' + f + '?v=' + (lib.files[f]?.hash || '')).then(r => r.ok ? r.arrayBuffer() : null));
+      await p.load(defs, (f) => f.startsWith('media/') ? fetch('/' + f).then(r => r.ok ? r.arrayBuffer() : null) : fetch('/content/' + f + '?v=' + (lib.files[f]?.hash || '')).then(r => r.ok ? r.arrayBuffer() : null));
       if (p !== adminPlayer) return;
       box.innerHTML = `<div class="mixer">
         <div class="mx-top"><button class="mx-play" id="mxplay">▶</button><span class="time" id="mxtime">0:00 / ${fmtT(p.duration)}</span>

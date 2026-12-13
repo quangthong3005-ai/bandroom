@@ -4,20 +4,80 @@ import { buildTimeline, barAt, nextBeat } from './theory.js';
 let ctx = null;
 let unlocked = false;
 
+/* ---------------- output device & routing (leader Mac → audio interface) ----------------
+   br.out = { on: bool, sinkId: '', routes: { backing: '1-2', count: '3-4', click: 'count' } }
+   route spec: '1-2' = stereo pair to outputs 1/2 · '3' = mono to output 3 · 'off'            */
+export const DEFAULT_ROUTES = { backing: '1-2', count: '3-4', click: 'count' };
+export function outPrefs() { try { return JSON.parse(localStorage.getItem('br.out')) || {}; } catch { return {}; } }
+export function routingOn() { return !!outPrefs().on; }
+export function setOutPrefs(patch) {
+  const before = outPrefs(); const next = { ...before, ...patch, routes: { ...DEFAULT_ROUTES, ...(before.routes || {}), ...(patch.routes || {}) } };
+  localStorage.setItem('br.out', JSON.stringify(next));
+  if (ctx && (next.sinkId || '') !== (before.sinkId || '') && next.on && ctx.setSinkId) ctx.setSinkId(next.sinkId || '').catch(() => {}).finally(() => { router = null; window.dispatchEvent(new Event('br-routing')); });
+  else { if (!next.on !== !before.on) router = null; window.dispatchEvent(new Event('br-routing')); }
+  return next;
+}
+export function routeFor(name) {
+  const r = { ...DEFAULT_ROUTES, ...(outPrefs().routes || {}) };
+  let v = r[name] ?? r.backing; if (v === 'count') v = r.count; if (v === 'backing') v = r.backing;
+  return v || '1-2';
+}
+
 export function getCtx() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     const lowMem = localStorage.getItem('br.lowmem') === '1';
-    try {
-      ctx = lowMem ? new AC({ sampleRate: 32000, latencyHint: 'interactive' }) : new AC({ latencyHint: 'interactive' });
-    } catch {
-      ctx = new AC();
-    }
+    const op = outPrefs();
+    const opts = { latencyHint: 'interactive' };
+    if (lowMem && !op.on) opts.sampleRate = 32000;
+    if (op.on && op.sinkId) opts.sinkId = op.sinkId;
+    try { ctx = new AC(opts); }
+    catch { try { delete opts.sinkId; ctx = new AC(opts); if (op.on && op.sinkId && ctx.setSinkId) ctx.setSinkId(op.sinkId).catch(() => {}); } catch { ctx = new AC(); } }
     // iOS: play through the silent switch (Safari 17+)
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
+}
+
+let router = null;
+function getRouter() {
+  const c = getCtx();
+  if (router && router.ctx === c) return router;
+  const max = Math.max(2, Math.min(32, c.destination.maxChannelCount || 2));
+  try { c.destination.channelCount = max; c.destination.channelCountMode = 'explicit'; c.destination.channelInterpretation = 'discrete'; } catch {}
+  const n = c.destination.channelCount || 2;
+  router = { ctx: c, n, merger: c.createChannelMerger(n) };
+  router.merger.connect(c.destination);
+  return router;
+}
+// number of physical outputs of the current device (2 when routing is off)
+export function outChannels() { return routingOn() ? getRouter().n : 2; }
+export function deviceChannels() { try { return Math.max(2, getCtx().destination.maxChannelCount || 2); } catch { return 2; } }
+// a stereo bus: explicit 2 channels so mono clicks/buffers are spread to L+R (no surprise when the destination is discrete)
+export function stereoGain(c = getCtx()) { const g = c.createGain(); g.channelCount = 2; g.channelCountMode = 'explicit'; g.channelInterpretation = 'speakers'; return g; }
+// connect a stereo node to physical outputs; returns an undo function
+export function connectRoute(node, spec) {
+  const c = getCtx();
+  if (!routingOn()) { node.connect(c.destination); return () => { try { node.disconnect(); } catch {} }; }
+  const R = getRouter(); const extra = [];
+  const m = /^(\d+)(?:-(\d+))?$/.exec(spec || '');
+  if (m && +m[1] <= R.n) {
+    if (m[2] && +m[2] <= R.n) { const sp = c.createChannelSplitter(2); node.connect(sp); sp.connect(R.merger, 0, +m[1] - 1); sp.connect(R.merger, 1, +m[2] - 1); extra.push(sp); }
+    else node.connect(R.merger, 0, +m[1] - 1); // mono: (L+R)/2
+  }
+  return () => { try { node.disconnect(); } catch {} extra.forEach(x => { try { x.disconnect(); } catch {} }); };
+}
+// shared output for previews (score playback, note preview) — follows the backing route
+let _so = null, _soUnroute = null;
+export function stereoOut() {
+  const c = getCtx();
+  if (!_so || _so.context !== c) {
+    _so = stereoGain(c);
+    const wire = () => { _soUnroute?.(); _soUnroute = connectRoute(_so, routingOn() ? routeFor('backing') : '1-2'); };
+    wire(); window.addEventListener('br-routing', wire);
+  }
+  return _so;
 }
 
 // Must be called from a user gesture. Also plays a silent <audio> so older iOS routes Web Audio as "playback".
@@ -69,14 +129,23 @@ export function parseTimeSig(ts) {
 }
 
 /* ---------------- decoded-audio cache (preloading the next song of a setlist) ---------------- */
-const decodeCache = new Map(); // file -> Promise<AudioBuffer|null>
+const decodeCache = new Map(); // file -> { pr: Promise<AudioBuffer>, bytes }
+const DECODE_LIMIT = 1.4e9; // bytes of decoded float32 audio kept in RAM (≈ 6–8 full-length stereo songs at 48 kHz)
+function evictDecoded(keep) {
+  let total = 0; for (const v of decodeCache.values()) total += v.bytes;
+  for (const [k, v] of decodeCache) {
+    if (total <= DECODE_LIMIT && decodeCache.size <= 16) break;
+    if (k === keep || !v.bytes) continue;
+    decodeCache.delete(k); total -= v.bytes;
+  }
+}
 export function decodeCached(file, getBuffer) {
-  if (decodeCache.has(file)) { const v = decodeCache.get(file); decodeCache.delete(file); decodeCache.set(file, v); return v; }
-  const pr = (async () => { const ab = await getBuffer(file); if (!ab) throw new Error('missing'); return await getCtx().decodeAudioData(ab); })();
-  pr.catch(() => decodeCache.delete(file));
-  decodeCache.set(file, pr);
-  while (decodeCache.size > 16) decodeCache.delete(decodeCache.keys().next().value);
-  return pr;
+  if (decodeCache.has(file)) { const v = decodeCache.get(file); decodeCache.delete(file); decodeCache.set(file, v); return v.pr; }
+  const ent = { pr: null, bytes: 0 };
+  ent.pr = (async () => { let ab = await getBuffer(file); if (!ab) throw new Error('missing'); const buf = await getCtx().decodeAudioData(ab); ab = null; ent.bytes = buf.length * buf.numberOfChannels * 4; evictDecoded(file); return buf; })();
+  ent.pr.catch(() => decodeCache.delete(file));
+  decodeCache.set(file, ent);
+  return ent.pr;
 }
 export function preloadStems(stems, getBuffer) { for (const st of stems || []) decodeCached(st.file, getBuffer).catch(() => {}); }
 
@@ -85,10 +154,18 @@ export class StemPlayer extends EventTarget {
   constructor() {
     super();
     this.ctx = getCtx();
-    this.master = this.ctx.createGain();
-    this.master.connect(this.ctx.destination);
+    // output buses: main (practice stems) · backing · count · click — each routed to its own outputs on the leader Mac
+    this.buses = Object.fromEntries(['main', 'backing', 'count', 'click'].map(k => [k, stereoGain(this.ctx)]));
+    this.master = this.buses.main; this.clickOut = this.buses.click;
     this.clickBus = this.ctx.createGain();
-    this.clickBus.connect(this.master);
+    this.clickBus.connect(this.clickOut);
+    this._unroute = [];
+    this._wire = () => {
+      this._unroute.forEach(u => u()); this._unroute = [];
+      const ro = routingOn();
+      for (const [k, g] of Object.entries(this.buses)) this._unroute.push(connectRoute(g, ro ? routeFor(k === 'main' ? 'backing' : k) : '1-2'));
+    };
+    this._wire(); window.addEventListener('br-routing', this._wire);
     this.stems = [];
     this.sources = [];
     this.duration = 0;
@@ -147,7 +224,7 @@ export class StemPlayer extends EventTarget {
     if (this.disposed) return;
     for (const { d, buffer, error } of results) {
       const gain = this.ctx.createGain();
-      gain.connect(this.master);
+      gain.connect(this.buses[d.name === 'backing' || d.name === 'count' ? d.name : 'main']);
       this.stems.push({ name: d.name, label: d.label || d.name, file: d.file, buffer, error, gain, vol: 1, mute: false, solo: false });
       if (buffer) this.duration = Math.max(this.duration, buffer.duration);
     }
@@ -255,7 +332,7 @@ export class StemPlayer extends EventTarget {
       for (const k of ci.clicks) {
         const t = downCtx + k.dt;
         if (t < now) continue;
-        if (!this.silentCountIn) scheduleClick(c, this.master, t, k.accent, 0.9);
+        if (!this.silentCountIn) scheduleClick(c, this.clickOut, t, k.accent, 0.9);
         this.beatQueue.push({ t, beat: k.beat, countIn: true, n: k.n });
       }
     }
@@ -274,9 +351,9 @@ export class StemPlayer extends EventTarget {
     this.rate = r;
   }
 
-  setOutput(on) { this.master.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.02); }
+  setOutput(on) { for (const b of Object.values(this.buses)) b.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.02); }
   // chained setlist: the outgoing song's tail fades out when the next one starts
-  fadeOutAt(ctxT, dur = 0.3) { const g = this.master.gain; const t = Math.max(this.ctx.currentTime, ctxT); try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + dur); } catch {} }
+  fadeOutAt(ctxT, dur = 0.3) { const t = Math.max(this.ctx.currentTime, ctxT); for (const b of Object.values(this.buses)) { const g = b.gain; try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + dur); } catch {} } }
 
   _launch(startCtx, pos) {
     const c = this.ctx;
@@ -316,7 +393,7 @@ export class StemPlayer extends EventTarget {
       for (const k of ci.clicks) {
         const t = downCtx + k.dt;
         if (t < now - 0.001) continue;
-        if (!this.silentCountIn) scheduleClick(c, this.master, t, k.accent, 0.9);
+        if (!this.silentCountIn) scheduleClick(c, this.clickOut, t, k.accent, 0.9);
         this.beatQueue.push({ t, beat: k.beat, countIn: true, n: k.n });
       }
     }
@@ -372,7 +449,8 @@ export class StemPlayer extends EventTarget {
   dispose() {
     this.disposed = true;
     this._halt();
-    try { this.master.disconnect(); } catch {}
+    window.removeEventListener('br-routing', this._wire);
+    this._unroute.forEach(u => u()); this._unroute = [];
     for (const s of this.stems) { s.buffer = null; try { s.gain.disconnect(); } catch {} }
     this.stems = [];
   }
@@ -386,7 +464,7 @@ export class Metronome {
   }
   start() {
     const c = unlockAudio();
-    this.out = this.out || (() => { const g = c.createGain(); g.connect(c.destination); return g; })();
+    this.out = this.out || (() => { const g = stereoGain(c); g.connect(c.destination); return g; })();
     this.out.gain.value = this.vol;
     this.next = c.currentTime + 0.06; this.t0 = this.next; this.step = 0; this.running = true; this.queue = [];
     this.timer = setInterval(() => this._tick(), 25); this._tick();
@@ -423,7 +501,11 @@ export class GridMetronome {
   // start so that timeline time `fromT` (0 = bar 1 downbeat) is heard at ctx time `atCtx` (default: now)
   start(fromT = 0, atCtx = null) {
     const c = unlockAudio();
-    this.out = this.out || (() => { const g = c.createGain(); g.connect(c.destination); return g; })();
+    if (!this.out) {
+      this.out = stereoGain(c);
+      this._wire = () => { this._unroute?.(); this._unroute = connectRoute(this.out, routingOn() ? routeFor('click') : '1-2'); };
+      this._wire(); window.addEventListener('br-routing', this._wire);
+    }
     this.out.gain.value = this.silent ? 0 : this.vol;
     this.t0Ctx = atCtx ?? c.currentTime + 0.06; this.t0 = fromT;
     this.schedT = fromT - 1e-4; this.running = true; this.queue = [];
@@ -473,3 +555,6 @@ export class TapTempo {
     return Math.round(this.raw);
   }
 }
+
+// test hook: render through an OfflineAudioContext to verify routing / bit-exactness
+export function __setCtx(c) { ctx = c; router = null; _so = null; }

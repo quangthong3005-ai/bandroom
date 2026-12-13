@@ -7,7 +7,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { ROOT, PUB, CONTENT, readLibrary, writeLibrary, rebuild, slugify } from '../tools/library.mjs';
+import { ROOT, PUB, CONTENT, MEDIA, readLibrary, writeLibrary, rebuild, slugify } from '../tools/library.mjs';
 import { attachLive } from './live-server.mjs';
 
 const run = promisify(execFile);
@@ -15,7 +15,7 @@ const PORT = +process.env.PORT || 5174;
 const ADMIN = path.join(ROOT, 'admin');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.command': 'text/plain',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.pdf': 'application/pdf',
-  '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.flac': 'audio/flac' };
+  '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.aif': 'audio/aiff', '.aiff': 'audio/aiff' };
 
 async function which(cmd) { try { await run(process.platform === 'win32' ? 'where' : 'which', [cmd]); return true; } catch { return false; } }
 const tools = { afconvert: await which('afconvert'), ffmpeg: await which('ffmpeg'), ffprobe: await which('ffprobe'), afinfo: await which('afinfo'), git: await which('git') };
@@ -47,6 +47,48 @@ async function probeDuration(abs) {
     if (tools.ffprobe) { const { stdout } = await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', abs]); if (+stdout) return +stdout; }
   } catch {}
   return 0;
+}
+
+// ---- đọc thông số file gốc: định dạng, sample rate, số kênh, bit depth, thời lượng ----
+async function readHead(abs, n = 1 << 16) { const fh = await fsp.open(abs, 'r'); try { const b = Buffer.alloc(n); const { bytesRead } = await fh.read(b, 0, n, 0); return b.subarray(0, bytesRead); } finally { await fh.close(); } }
+function parseWav(b, size) {
+  if (b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WAVE') return null;
+  let o = 12, f = null, dataLen = 0;
+  while (o + 8 <= b.length) {
+    const id = b.toString('ascii', o, o + 4), len = b.readUInt32LE(o + 4);
+    if (id === 'fmt ') { let tag = b.readUInt16LE(o + 8); if (tag === 0xFFFE && len >= 40) tag = b.readUInt16LE(o + 32); f = { tag, ch: b.readUInt16LE(o + 10), sr: b.readUInt32LE(o + 12), bpsec: b.readUInt32LE(o + 16), align: b.readUInt16LE(o + 20), bits: b.readUInt16LE(o + 22) }; }
+    if (id === 'data') { dataLen = Math.min(len, size - (o + 8)); break; }
+    o += 8 + len + (len & 1);
+  }
+  if (!f || !dataLen) return null;
+  return { fmt: f.tag === 3 ? 'WAV float' : f.tag === 1 ? 'WAV' : 'WAV (' + f.tag + ')', sr: f.sr, ch: f.ch, bits: f.bits, dur: dataLen / f.bpsec, pcm: f.tag === 1 || f.tag === 3 };
+}
+async function probeAudio(abs) {
+  const size = (await fsp.stat(abs)).size;
+  const w = parseWav(await readHead(abs), size); if (w) return { ...w, size };
+  const ext = path.extname(abs).slice(1).toUpperCase();
+  try {
+    if (tools.ffprobe) {
+      const { stdout } = await run('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name,sample_rate,channels,bits_per_raw_sample,bits_per_sample,sample_fmt:format=duration', '-of', 'json', abs]);
+      const j = JSON.parse(stdout); const st = j.streams?.[0] || {};
+      const bits = +st.bits_per_raw_sample || +st.bits_per_sample || 0;
+      return { fmt: ext + (st.codec_name ? ' · ' + st.codec_name : ''), sr: +st.sample_rate || 0, ch: +st.channels || 0, bits, dur: +j.format?.duration || 0, size, float: /flt|dbl/.test(st.sample_fmt || '') };
+    }
+    if (tools.afinfo) {
+      const { stdout } = await run('afinfo', [abs]);
+      const m = /(\d+) ch,\s+(\d+) Hz/.exec(stdout) || [];
+      const bits = /(?:Int|Float)(\d+)/.exec(stdout)?.[1] || /(\d+) bits(?! per)/.exec(stdout)?.[1] || 0;
+      return { fmt: ext, sr: +m[2] || 0, ch: +m[1] || 0, bits: +bits, dur: +(/estimated duration:\s*([\d.]+)/.exec(stdout)?.[1] || 0), size, float: /Float/.test(stdout) };
+    }
+  } catch {}
+  return { fmt: ext, sr: 0, ch: 0, bits: 0, dur: 0, size };
+}
+// AIFF/CAF (Chrome không giải mã được) -> WAV cùng bit depth: không mất chất lượng
+async function toWavLossless(src, dst, info) {
+  const bits = [16, 24, 32].includes(info.bits) ? info.bits : 24;
+  if (tools.afconvert) { await run('afconvert', ['-f', 'WAVE', '-d', info.float ? 'LEF32' : 'LEI' + bits, src, dst]); return true; }
+  if (tools.ffmpeg) { await run('ffmpeg', ['-y', '-v', 'error', '-i', src, '-c:a', info.float ? 'pcm_f32le' : `pcm_s${bits}le`, dst]); return true; }
+  return false;
 }
 
 // WAV/AIFF/FLAC… -> AAC .m4a (mono tuỳ chọn) để nhẹ cho điện thoại
@@ -84,6 +126,11 @@ async function api(req, res, url) {
     return send(res, 200, { converter: tools.afconvert ? 'afconvert' : tools.ffmpeg ? 'ffmpeg' : null, git, lan: lanUrls() });
   }
   if (p === '/api/library' && req.method === 'GET') return send(res, 200, await readLibrary());
+  if (p === '/api/media-check') { // track files present on this Mac?
+    const lib = await readLibrary(); const out = {};
+    for (const s of lib.songs) for (const [k, t] of Object.entries(s.tracks || {})) { try { const st = await fsp.stat(path.join(MEDIA, s.id, t.file)); out[s.id + '/' + k] = st.size; } catch { out[s.id + '/' + k] = 0; } }
+    return send(res, 200, { dir: MEDIA, files: out });
+  }
   if (p === '/api/library' && req.method === 'PUT') {
     const lib = JSON.parse((await readBody(req)).toString('utf8'));
     return send(res, 200, await libSave(lib));
@@ -100,7 +147,8 @@ async function api(req, res, url) {
     const songId = slugify(q.get('song')); const kind = q.get('kind');
     const orig = path.basename(q.get('filename') || 'file');
     const ext = path.extname(orig).toLowerCase();
-    const dir = path.join(CONTENT, 'songs', songId, kind === 'stem' ? 'stems' : 'sheets');
+    const isTrack = kind === 'backing' || kind === 'count';
+    const dir = isTrack ? path.join(MEDIA, songId) : path.join(CONTENT, 'songs', songId, kind === 'stem' ? 'stems' : 'sheets');
     if (kind !== 'score') await fsp.mkdir(dir, { recursive: true });
     const tmp = path.join(os.tmpdir(), `br-${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
     await new Promise((ok, no) => { const w = fs.createWriteStream(tmp); req.pipe(w); w.on('finish', ok); w.on('error', no); req.on('error', no); });
@@ -117,6 +165,21 @@ async function api(req, res, url) {
         const name = `${Date.now().toString(36)}-${slugify(path.basename(orig, ext))}${ext === '.jpeg' ? '.jpg' : ext}`;
         await fsp.rename(tmp, path.join(dir, name)).catch(async () => { await fsp.copyFile(tmp, path.join(dir, name)); await fsp.unlink(tmp); });
         return send(res, 200, { file: `songs/${songId}/sheets/${name}`, type: ext === '.pdf' ? 'pdf' : 'image' });
+      }
+      if (isTrack) { // giữ nguyên file gốc — không nén, không đổi sample rate
+        const ok = ['.wav', '.flac', '.mp3', '.m4a', '.aac', '.aif', '.aiff', '.caf'];
+        if (!ok.includes(ext)) throw new Error('Nhận WAV, AIFF, FLAC, MP3, M4A');
+        for (const f of await fsp.readdir(dir)) if (path.parse(f).name === kind) await fsp.unlink(path.join(dir, f));
+        let outExt = ext, note = '';
+        if (['.aif', '.aiff', '.caf'].includes(ext)) {
+          const info = await probeAudio(tmp);
+          if (!await toWavLossless(tmp, path.join(dir, kind + '.wav'), info)) throw new Error('Chrome không đọc được AIFF/CAF — hãy xuất WAV (cần afconvert hoặc ffmpeg để tự chuyển)');
+          await fsp.unlink(tmp); outExt = '.wav'; note = 'AIFF → WAV cùng bit depth (không mất chất lượng)';
+        } else await fsp.rename(tmp, path.join(dir, kind + ext)).catch(async () => { await fsp.copyFile(tmp, path.join(dir, kind + ext)); await fsp.unlink(tmp); });
+        const info = await probeAudio(path.join(dir, kind + outExt));
+        if (info.pcm === false) throw new Error('WAV dạng nén lạ, hãy xuất PCM');
+        if (['.mp3', '.m4a', '.aac'].includes(ext)) note = 'File nén (' + ext.slice(1).toUpperCase() + ') — nên dùng WAV để chất lượng cao nhất';
+        return send(res, 200, { track: { file: kind + outExt, name: orig, fmt: info.fmt, sr: info.sr, ch: info.ch, bits: info.bits, dur: Math.round(info.dur * 1000) / 1000, size: info.size, v: Date.now().toString(36) }, note });
       }
       // stem
       const stemName = slugify(q.get('name') || 'others');
@@ -137,7 +200,7 @@ async function api(req, res, url) {
   }
   if (p === '/api/delete-file' && req.method === 'POST') {
     const { file } = JSON.parse((await readBody(req)).toString());
-    const abs = inside(path.join(CONTENT, 'songs'), file.replace(/^songs\//, ''));
+    const abs = file.startsWith('media/') ? inside(MEDIA, file.slice(6)) : inside(path.join(CONTENT, 'songs'), file.replace(/^songs\//, ''));
     if (abs) await fsp.unlink(abs).catch(() => {});
     return send(res, 200, { ok: true });
   }
@@ -145,6 +208,7 @@ async function api(req, res, url) {
     const { id } = JSON.parse((await readBody(req)).toString());
     const abs = inside(path.join(CONTENT, 'songs'), slugify(id));
     if (abs) await fsp.rm(abs, { recursive: true, force: true });
+    const med = inside(MEDIA, slugify(id)); if (med) await fsp.rm(med, { recursive: true, force: true });
     return send(res, 200, { ok: true });
   }
   if (p === '/api/publish' && req.method === 'POST') {
@@ -172,6 +236,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/app') { res.writeHead(302, { Location: '/app/' }); return res.end(); }
     if (url.pathname.startsWith('/app/')) return await serveStatic(res, PUB, url.pathname.slice(5), req);
     if (url.pathname.startsWith('/content/')) return await serveStatic(res, CONTENT, url.pathname.slice(9), req);
+    if (url.pathname.startsWith('/media/')) return await serveStatic(res, MEDIA, url.pathname.slice(7), req);
     return await serveStatic(res, ADMIN, url.pathname === '/' ? 'index.html' : url.pathname.slice(1), req);
   } catch (e) {
     console.error(e); send(res, 500, { error: e.message });

@@ -38,9 +38,11 @@ npm run admin        # mở http://localhost:5174
 **Bài hát → + Thêm**
 - Điền tone, BPM, nhịp, "Phách 1 lúc (giây)" (thời điểm phách 1 trong file stems, để click khớp nhạc) và các marker đoạn (`0:16 Verse 1`…).
 - **Sheet**: kéo thả PDF/PNG/JPG, dùng ◀ ▶ để sắp thứ tự.
-- **Stems**: trong Logic, export stems (*File → Export → All Tracks as Audio Files*, hoặc bounce các bus Drums/Bass/Gtr/Keys/Others), tất cả **bắt đầu cùng điểm 0**. Kéo cả loạt file vào ô "Kéo thả tất cả stems"; app nhận diện từng stem theo tên file (`drum`, `bass`, `gtr`, `key/piano/synth`, `vox`, `click/count`, còn lại là `others`).
-- WAV được tự chuyển sang **AAC 128 kbps mono**. File nhẹ khoảng 1 MB mỗi phút cho mỗi stem, và điện thoại không bị hết RAM khi phát 6–7 stem cùng lúc.
-- **Click/Count stem**: có thể đưa luôn file Count.wav hoặc click track xuất từ Logic vào ô *Click / Count*. Bài nào **đổi tempo giữa bài** thì nên dùng cách này, vì click của app chỉ theo 1 BPM.
+- **Backing track & Count** (2 file mỗi bài): trong Logic, bounce **cùng một vùng** (cùng điểm bắt đầu) thành 2 file: bản mix backing ra FOH, và Count (đếm + click) cho in-ear. Nên xuất **WAV 24-bit**, cùng sample rate với card âm thanh (thường 48 kHz).
+  - File gốc được giữ nguyên: không nén, không đổi sample rate. AIFF/CAF được đổi sang WAV cùng bit depth (Chrome không đọc AIFF), không mất chất lượng.
+  - File nằm trong thư mục `media/` của project trên Mac, **không đưa lên GitHub**, nên một set dài bao nhiêu GB cũng được. Điện thoại thành viên không tải audio.
+  - Admin tự kiểm tra: backing có ngắn hơn chart không, Count với Backing có cùng độ dài, cùng sample rate không, và sample rate của máy có khớp file không.
+  - Bài cũ còn stems tập thì có nút **Xoá stems cũ**.
 
 **Cấu trúc & hợp âm (theo ô nhịp)**
 - Tạo các đoạn Intro / Verse / Chorus…, gõ hợp âm rồi Enter. Mỗi hợp âm mặc định dài **1 ô** theo nhịp bài: 4/4 là 4 phách, 3/4 là 3 phách.
@@ -51,7 +53,13 @@ npm run admin        # mở http://localhost:5174
 - **Xuất PDF hợp âm**.
 - Nếu setlist đổi tone cho một buổi, chord chart tự dịch giọng theo tone đó.
 
-**Mixer trong Admin**: nghe thử stems với M/S/volume và click. Thanh chạy trên chord chart cho biết nhạc đang ở ô nào. Nút **±10ms / Đặt = vị trí hiện tại** dùng để căn "Ô 1 bắt đầu lúc" cho click khớp nhạc.
+**Nghe thử trong Admin**: nạp Backing + Count, M/S/volume. Thanh chạy trên chord chart cho biết nhạc đang ở ô nào. Nút **±10ms / Đặt = vị trí hiện tại** dùng để căn "Ô 1 bắt đầu lúc" cho khớp file.
+
+**Định tuyến cổng ra** (trong Admin, tab Backing của bài, và trang Live của leader): bật lên, chọn card âm thanh, rồi chọn cổng cho từng track:
+- Backing → ví dụ Out 1-2 (FOH) · Count → Out 3-4 (in-ear) · Click của app → "Theo Count" (dùng cho bài chưa có Count và cho đoạn nghỉ giữa bài).
+- Có cổng stereo (1-2, 3-4…) và mono (1, 2, 3…). Nút **Thử** phát tiếng bíp ra đúng cổng đó để kiểm tra dây trước giờ diễn.
+- Dùng **Chrome** trên Mac (Safari không chọn được card). Đặt card về cùng sample rate với file trong *Audio MIDI Setup*. Nếu không khớp, app sẽ báo.
+- Đường tín hiệu ở gain 1.0: mẫu ra card giống hệt mẫu trong file (đã kiểm tra bit-exact với WAV 24-bit). Máy leader là đồng hồ gốc nên không bao giờ chỉnh tốc độ hay nhảy vị trí backing.
 
 **🎼 Soạn bản nhạc** (trong mục Sheet & bản nhạc): trình soạn nhạc dùng phím tắt giống MuseScore.
 - `N` bật/tắt chế độ nhập nốt, `A`–`G` nhập nốt, `⇧+chữ` thêm nốt vào hợp âm.
@@ -81,7 +89,7 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 
 ## 4. Live — cả band chạy chung một đồng hồ khi diễn
 
-**Mở buổi diễn (Leader, trên Mac):** bấm đúp **BandRoom Admin.command** trong thư mục project, hoặc chạy `npm run admin`. Mở `http://localhost:5174/app/#/sync` → **Mở buổi diễn (online)** → chọn setlist.
+**Mở buổi diễn (Leader, trên Mac):** bấm đúp **BandRoom Admin.command** trong thư mục project, hoặc chạy `npm run admin`. Mở `http://localhost:5174/app/#/sync` → **Mở buổi diễn (online)** → chọn setlist. Phải mở đúng địa chỉ **localhost** trên Mac thì leader mới phát được Backing + Count gốc. Danh sách bài của leader hiện bài nào thiếu backing/count.
 - Mac phát backing track **ra FOH** (không có click, không đếm vào).
 - Trong trang bài có thanh **LEADER** với ▶ / ■ / ⏮ ⏭.
 

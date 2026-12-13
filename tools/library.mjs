@@ -9,6 +9,8 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const PUB = path.join(ROOT, 'public');
 export const CONTENT = path.join(PUB, 'content');
 export const LIB = path.join(CONTENT, 'library.json');
+// Backing + Count gốc (WAV 24-bit…) chỉ nằm trên máy leader, không đưa lên GitHub
+export const MEDIA = process.env.BANDROOM_MEDIA ? path.resolve(process.env.BANDROOM_MEDIA) : path.join(ROOT, 'media');
 
 export function slugify(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
@@ -43,6 +45,15 @@ function normChart(c) {
   };
 }
 
+function normTracks(t) {
+  const out = {};
+  for (const k of ['backing', 'count']) {
+    const x = t?.[k]; if (!x || !x.file) continue;
+    out[k] = { file: String(x.file), name: x.name || x.file, fmt: x.fmt || '', sr: +x.sr || 0, ch: +x.ch || 0, bits: +x.bits || 0, dur: +x.dur || 0, size: +x.size || 0, v: x.v || '' };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export function normalize(lib) {
   lib.schema = 1;
   lib.songs = (lib.songs || []).map(s => ({
@@ -53,11 +64,12 @@ export function normalize(lib) {
     sheets: (s.sheets || []).map(x => ({ file: x.file, type: x.type || (/\.pdf$/i.test(x.file) ? 'pdf' : /\.json$/i.test(x.file) ? 'score' : 'image'), ...(x.title ? { title: x.title } : {}) })),
     chart: normChart(s.chart),
     stems: (s.stems || []).map(x => ({ name: x.name, label: x.label || x.name, file: x.file, duration: +x.duration || 0 })),
+    tracks: normTracks(s.tracks),
     durationManual: +s.durationManual || 0,
     duration: 0,
     updatedAt: s.updatedAt || new Date().toISOString(),
   }));
-  for (const s of lib.songs) s.duration = Math.round(Math.max(0, ...s.stems.map(x => x.duration), +s.durationManual || 0) * 100) / 100;
+  for (const s of lib.songs) s.duration = Math.round(Math.max(0, ...s.stems.map(x => x.duration), +s.tracks?.backing?.dur || 0, +s.durationManual || 0) * 100) / 100;
   lib.setlists = (lib.setlists || []).map(sl => ({
     id: sl.id, name: sl.name || 'Setlist', date: sl.date || '', time: sl.time || '', venue: sl.venue || '', notes: sl.notes || '',
     items: (sl.items || []).map(it => it.type === 'break' ? { type: 'break', label: it.label ?? '', bars: Math.max(0, +it.bars || 0), ...(/^\d+\/\d+$/.test(it.timeSig || '') ? { timeSig: it.timeSig } : {}), ...(+it.bpm > 0 ? { bpm: +it.bpm } : {}), click: it.click !== false } : { songId: it.songId, key: it.key || '', note: it.note || '' }),

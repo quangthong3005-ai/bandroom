@@ -1,6 +1,6 @@
 // BandRoom notation editor (MuseScore-style note input) — admin only.
 import * as SC from '/app/js/score.js';
-import { getCtx, unlockAudio } from '/app/js/audio.js';
+import { getCtx, unlockAudio, stereoOut } from '/app/js/audio.js';
 import { chartLayout, parseTimeSig } from '/app/js/theory.js';
 
 const $ = (s, e = document) => e.querySelector(s);
@@ -330,7 +330,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
   }
   function preview(keys) {
     try { const c = unlockAudio(); const t = c.currentTime + 0.01;
-      for (const k of keys) { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (SC.midiOf(k) - 69) / 12); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.4); }
+      for (const k of keys) { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (SC.midiOf(k) - 69) / 12); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); o.connect(g); g.connect(stereoOut()); o.start(t); o.stop(t + 0.4); }
     } catch {}
   }
 

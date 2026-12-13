@@ -1,8 +1,22 @@
-import { StemPlayer, Metronome, GridMetronome, TapTempo, unlockAudio, parseTimeSig, getCtx, preloadStems } from './audio.js';
+import { StemPlayer, Metronome, GridMetronome, TapTempo, unlockAudio, parseTimeSig, getCtx, preloadStems, routingOn } from './audio.js';
+import { renderOutputPanel } from './outputs.js';
 import { songMarkers, timing, semitonesBetween, buildTimeline, tempoMarkers, breakSong, barAt } from './theory.js';
 import * as L from './live.js';
 import * as S from './sync.js';
 import { renderSheets, releaseSheetUrls } from './sheet.js';
+
+/* ---------- audio source of a song ----------
+   Leader Mac (app opened from the admin server on localhost): Backing + Count original files from /media.
+   Everyone else: practice stems from the synced library (if any).                                        */
+const canTracks = () => L.isLocalHost() && location.pathname.startsWith('/app/') && !(L.isActive() && L.live.state.role === 'member');
+function audioDefs(song) {
+  if (canTracks() && song?.tracks?.backing) return ['backing', 'count'].filter(k => song.tracks[k]).map(k => ({ name: k, label: k === 'backing' ? 'Backing' : 'Count', file: `media/${song.id}/${song.tracks[k].file}?v=${song.tracks[k].v || ''}` }));
+  return song?.stems || [];
+}
+const tracksMode = (song) => canTracks() && !!song?.tracks?.backing;
+const hasAudio = (song) => audioDefs(song).length > 0;
+const getAudioBuf = (f) => f.startsWith('media/') ? fetch('/' + f).then(r => r.ok ? r.arrayBuffer() : null) : S.getArrayBuffer(f);
+function preloadSong(song) { if (song && hasAudio(song)) preloadStems(audioDefs(song), getAudioBuf); }
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -221,7 +235,7 @@ function viewSong(view, id, q) {
   const prefs = S.getPrefs();
   const liveOn = L.isActive();
   const ts = parseTimeSig(song.timeSig);
-  const hasStems = (song.stems || []).length > 0;
+  const hasStems = hasAudio(song); const tmode = tracksMode(song);
   let tab = q.tab === 'mix' && hasStems ? 'mix' : 'sheet';
   const key = nav?.item?.key || song.key;
 
@@ -241,7 +255,7 @@ function viewSong(view, id, q) {
       ${nav?.item?.note ? `<span class="chip note">${esc(nav.item.note)}</span>` : ''}
     </div>
     ${liveOn ? `<div class="livebar" id="livebar"></div>` : ''}
-    ${hasStems ? `<div class="seg" role="tablist"><button data-tab="sheet">Sheet</button><button data-tab="mix">Tập với stems</button></div>` : ''}
+    ${hasStems ? `<div class="seg" role="tablist"><button data-tab="sheet">Sheet</button><button data-tab="mix">${tmode ? 'Backing' : 'Tập với stems'}</button></div>` : ''}
     <section class="pane sheet-pane">
       <div class="sheet-tools">
         <button class="icon-btn sm" data-z="-1" aria-label="Thu nhỏ">${ICON.zout}</button>
@@ -353,7 +367,7 @@ function viewSong(view, id, q) {
       const t = (m.pos || 0) - ctx.off; let fromT = t, at = L.ctxTimeForServer(m.at);
       if (m.countIn && !ctx.mm.tl.noTempo) { const b = barAt(ctx.mm.tl, Math.max(0, t)); const d = m.countIn * b.full * b.beatDur; fromT -= d; at -= d; }
       if (ctx.mm.running) ctx.mm.stop();
-      ctx.mm.silent = L.isActive() && L.live.state.role === 'leader';
+      ctx.mm.silent = L.isActive() && L.live.state.role === 'leader' && !routingOn(); // routed: click goes to the in-ear outputs only
       ctx.mm.start(fromT, at);
       const g = $('[data-mm="go"]', view); if (g) { g.innerHTML = ICON.pause; g.classList.add('on'); }
     },
@@ -394,7 +408,7 @@ function viewSong(view, id, q) {
     p.clickOn = mix?.clickOn ?? false; p.clickVol = mix?.clickVol ?? prefs.clickVol;
     p.clickRate = +localStorage.getItem('br.rate.' + song.id) || 1;
     try {
-      await p.load(song.stems, S.getArrayBuffer, (f) => { const i = $('#mixload .pbar i', view); if (i) i.style.width = Math.round(f * 100) + '%'; });
+      await p.load(audioDefs(song), getAudioBuf, (f) => { const i = $('#mixload .pbar i', view); if (i) i.style.width = Math.round(f * 100) + '%'; });
     } catch (e) { console.error(e); }
     done();
     applyLiveToPlayer(p);
@@ -446,7 +460,9 @@ function viewSong(view, id, q) {
           <button class="ms s" data-ms="solo">S</button>
           <input type="range" min="0" max="1.5" step="0.01" value="${s.vol}" aria-label="Âm lượng ${esc(s.label)}">
         </div>`).join('')}</div>
-      <p class="hint">M = tắt tiếng · S = chỉ nghe phần đó (solo). Mix được lưu riêng trên máy bạn.</p>`;
+      <p class="hint">M = tắt tiếng · S = chỉ nghe phần đó (solo). Mix được lưu riêng trên máy bạn.</p>
+      ${tmode ? '<div id="outpanel"></div>' : ''}`;
+    if (tmode) renderOutputPanel($('#outpanel', view), { tracks: song.tracks });
 
     const refreshStems = () => {
       const anySolo = p.stems.some(s => s.solo);
@@ -803,7 +819,13 @@ let songCtl = null;
 const liveCleanups = [];
 function applyLiveToPlayer(p) {
   if (!L.isActive()) return;
-  if (L.live.state.role === 'leader') { p.silentCountIn = true; p.clickOn = false; p.setOutput(true); }
+  if (L.live.state.role === 'leader') {
+    p.freeRun = true; p.setOutput(true);
+    // Count track present → it carries count-in + click. Otherwise, with routing, the app click goes to the in-ear outputs.
+    const hasCount = p.stems.some(s => s.name === 'count' && s.buffer);
+    const appClick = routingOn() && !hasCount;
+    p.silentCountIn = !appClick; p.clickOn = appClick;
+  }
   else {
     p.setOutput(L.live.state.sound);
     const role = S.getPrefs().role; const minus = localStorage.getItem('br.live.minus') === '1';
@@ -891,7 +913,7 @@ function planChain(song, m) {
   let down = endAt;
   const sendAt = endAt - 3500 - L.serverNow();
   if (brk && +brk.bars > 0) { down += buildTimeline(breakSong(brk, nextSong)).end * 1000; later(() => dispatch({ cmd: 'break', sl: m.sl, item: brkIdx, at: endAt }), sendAt); }
-  if (!nextSong) { later(() => { if (!song.stems?.length && songCtl?.songId === song.id) songCtl.stopMetronome?.(); if (!L.isActive()) toast('Hết setlist 🎉'); }, endAt - L.serverNow() + 300); return; }
+  if (!nextSong) { later(() => { if (!hasAudio(song) && songCtl?.songId === song.id) songCtl.stopMetronome?.(); if (!L.isActive()) toast('Hết setlist 🎉'); }, endAt - L.serverNow() + 300); return; }
   const ntl = buildTimeline(nextSong);
   if (!(brk && +brk.bars > 0) && ntl.pickup) down += -ntl.pickup.t * 1000; // pickup after the previous song ends
   const at = down - (+nextSong.offset || 0) * 1000;
@@ -908,7 +930,7 @@ async function handleCmd(m) {
   if (!song) { toast('Bài chưa có trên máy — hãy đồng bộ'); return; }
   if (m.cmd === 'load') { chainClear(); L.stopDrift(); if (player?.playing) player.pause(); goSong(m); return; }
   if (m.cmd === 'play') {
-    if (song.stems?.length) preloadStems(song.stems, S.getArrayBuffer);
+    preloadSong(song);
     const lead = Math.max(1200, ((+song.offset || 0) - (m.pos || 0)) * 1000 + 900) + (m.countIn ? 0 : 0);
     const wait = (m.at - L.serverNow()) - lead;
     if (wait > 30) { later(() => startSongAt(m, song), wait); return; }
@@ -921,13 +943,16 @@ async function startSongAt(m, song) {
   if (songCtl && songCtl.songId !== m.songId && songCtl.mm?.running) { const mm = songCtl.mm; mm.keepAlive = true; chain.keep.push(mm); setTimeout(() => mm.stop(), Math.max(0, m.at - L.serverNow()) + 500); }
   goSong(m);
   const ctl = await waitCtl(m.songId); if (!ctl) return;
-  if (song.stems?.length) {
+  if (hasAudio(song)) {
     await ctl.ensurePlayer();
     if (player && playerSongId === m.songId && player.duration) { applyLiveToPlayer(player); L.startSynced(player, m); }
   } else ctl.startMetronomeAt?.(m);
   if (m.chain && chainOwner()) planChain(song, m);
+  // leader: decode the next song of the setlist while this one plays (large WAVs take a moment)
+  if (m.sl != null && tracksMode(song)) setTimeout(() => { const sl = S.setlistById(m.sl); const nx = sl && songItems(sl)[(m.i ?? -1) + 1]; preloadSong(nx && S.songById(nx.songId)); }, 2500);
 }
 L.live.addEventListener('cmd', (e) => handleCmd(e.detail));
+window.__br = { player: () => player, songCtl: () => songCtl }; // debug / tests
 
 /* ---------- break overlay ---------- */
 function hideBreak() { cancelAnimationFrame(chain.raf); $('#breakov')?.remove(); }
@@ -937,7 +962,7 @@ function scheduleBreak(m) {
   const next = nextIt && S.songById(nextIt.songId);
   const bs = breakSong(item, next); const tl = buildTimeline(bs);
   const mm = new GridMetronome(bs); mm.endT = tl.end;
-  mm.silent = item.click === false || (L.isActive() && L.live.state.role === 'leader'); // FOH gets no click
+  mm.silent = item.click === false || (L.isActive() && L.live.state.role === 'leader' && !routingOn()); // FOH gets no click; routed → in-ear outputs
   later(() => {
     chain.breakMm?.stop(); chain.breakMm = mm;
     mm.start(0, L.ctxTimeForServer(m.at));
@@ -1007,7 +1032,8 @@ function viewSync(view) {
       </div>
       ${canLead ? `<div class="card"><div class="set-row" style="display:block"><b>Máy này là Leader</b><small>Phát backing track ra FOH (không click, không đếm vào) và điều khiển cả band.</small></div>
         <button class="btn primary wide" data-sx="lead" ${code ? '' : 'disabled'}>Mở buổi diễn (online)</button>
-        ${lanHere ? `<button class="btn wide" data-sx="leadlan" style="margin-top:6px">Mở buổi diễn qua mạng nội bộ (không cần internet)</button>` : ''}</div>` : ''}`;
+        ${lanHere ? `<button class="btn wide" data-sx="leadlan" style="margin-top:6px">Mở buổi diễn qua mạng nội bộ (không cần internet)</button>` : ''}</div>` : ''}
+      ${canLead && canTracks() ? '<div class="card"><b>Âm thanh ra (máy leader)</b><div id="outpanel" style="margin-top:8px"></div></div>' : ''}`;
   } else if (role === 'leader') {
     body = `
       <div class="card"><div class="set-row"><div><b>Bạn là Leader · ${st.mode === 'lan' ? 'mạng nội bộ' : 'online'}</b><small>${st.mode === 'lan' ? 'Thành viên quét mã bên dưới (cùng Wi-Fi với Mac).' : 'Thành viên mở app → tab Live → <b>Vào buổi diễn</b>.'}</small></div><button class="btn danger" data-sx="leave">Dừng</button></div></div>
@@ -1016,6 +1042,7 @@ function viewSync(view) {
         <select id="lvsl" class="txt">${lib.setlists.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(sl => `<option value="${esc(sl.id)}">${esc(sl.name)} · ${esc(sl.date)}</option>`).join('')}</select>
         <div class="rows" id="lvsongs" style="margin-top:10px"></div>
         <p class="muted">Chạm vào bài để đưa cả band tới bài đó. Trong trang bài: ▶ trên thanh LEADER phát cho cả band (có đếm vào), ⏮ ⏭ chuyển bài.</p></div>
+      ${canTracks() ? '<div class="card"><b>Âm thanh ra (máy leader)</b><div id="outpanel" style="margin-top:8px"></div></div>' : ''}
       <div class="card"><b>Đang kết nối (${st.members.length})</b><div class="rows" style="margin-top:8px">${memberRows()}</div></div>`;
   } else {
     body = `
@@ -1053,8 +1080,16 @@ function viewSync(view) {
     const sel = $('#lvsl', view);
     const up = lib.setlists.filter(s => (daysUntil(s.date) ?? 0) >= 0).sort((a, b) => (a.date || '').localeCompare(b.date || ''))[0];
     if (up) sel.value = up.id;
-    const drawSongs = () => { const sl = S.setlistById(sel.value); $('#lvsongs', view).innerHTML = sl ? songItems(sl).map((it, i) => { const sg = S.songById(it.songId); return `<button class="row" data-load="${i}"><span class="num">${i + 1}</span><div class="row-main"><b>${esc(sg?.title || '?')}</b><small>${esc([it.key || sg?.key, sg?.bpm ? sg.bpm + ' BPM' : '', it.note].filter(Boolean).join(' · '))}</small></div></button>`; }).join('') : ''; };
+    let media = null; // which Backing/Count files exist on this Mac
+    const badge = (sg) => {
+      if (!canTracks() || !sg) return '';
+      const tr = sg.tracks || {}; const ok = (k) => tr[k] && (!media || media[sg.id + '/' + k] > 0);
+      const b = tr.backing;
+      return `<span class="trk">${ok('backing') ? '<i class="ok">Backing</i>' : '<i class="bad">Thiếu backing</i>'}${ok('count') ? '<i class="ok">Count</i>' : '<i class="no">Chưa có count</i>'}${b?.sr ? `<i>${b.sr / 1000} kHz${b.bits ? ' · ' + b.bits + '-bit' : ''}</i>` : ''}</span>`;
+    };
+    const drawSongs = () => { const sl = S.setlistById(sel.value); $('#lvsongs', view).innerHTML = sl ? songItems(sl).map((it, i) => { const sg = S.songById(it.songId); return `<button class="row" data-load="${i}"><span class="num">${i + 1}</span><div class="row-main"><b>${esc(sg?.title || '?')}</b><small>${esc([it.key || sg?.key, sg?.bpm ? sg.bpm + ' BPM' : '', it.note].filter(Boolean).join(' · '))}</small>${badge(sg)}</div></button>`; }).join('') : ''; const first = sl && songItems(sl)[0]; preloadSong(first && S.songById(first.songId)); };
     sel.onchange = drawSongs; drawSongs();
+    if (canTracks()) fetch('/api/media-check').then(r => r.json()).then(j => { media = j.files; drawSongs(); }).catch(() => {});
     $('#lvsongs', view).addEventListener('click', (e) => { const b = e.target.closest('[data-load]'); if (b) leaderLoad(sel.value, +b.dataset.load); });
     if (st.mode === 'lan') fetch('/api/status').then(r => r.json()).then(async (j) => {
       const urls = (j.lan || []).map(u => u + '#/sync');
@@ -1063,6 +1098,7 @@ function viewSync(view) {
       if (qrlib && urls[0]) { const q = qrlib(0, 'M'); q.addData(urls[0]); q.make(); $('#qr', view).innerHTML = q.createSvgTag({ cellSize: 5, margin: 2 }); }
     }).catch(() => {});
   }
+  if ($('#outpanel', view)) renderOutputPanel($('#outpanel', view));
   let t = null; const deb = () => { clearTimeout(t); t = setTimeout(() => { if (document.body.dataset.view === 'sync') route(); }, 400); };
   L.live.addEventListener('presence', deb);
   return () => L.live.removeEventListener('presence', deb);
