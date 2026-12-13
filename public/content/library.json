@@ -4,7 +4,7 @@
     {
       "id": "this-love",
       "title": "This love",
-      "artist": "maroon 5",
+      "artist": "Maroon 5",
       "key": "Bm",
       "bpm": 100,
       "timeSig": "4/4",
@@ -59,42 +59,10 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-13T12:59:00.532Z"
+      "updatedAt": "2026-12-13T14:07:23.042Z"
     }
   ],
   "setlists": [
-    {
-      "id": "wedding-2012",
-      "name": "Tiệc cưới – Riverside",
-      "date": "2026-12-20",
-      "time": "18:30",
-      "venue": "Riverside Palace, Q.4",
-      "notes": "Dresscode đen. Soundcheck 16:00.",
-      "items": [
-        {
-          "type": "break",
-          "label": "Nghỉ – cắt bánh"
-        }
-      ]
-    },
-    {
-      "id": "rehearsal",
-      "name": "Tập band tuần này",
-      "date": "2026-12-16",
-      "time": "19:00",
-      "venue": "Phòng tập Q.3",
-      "notes": "",
-      "items": []
-    },
-    {
-      "id": "old-show",
-      "name": "Show cuối tháng 11",
-      "date": "2026-11-28",
-      "time": "",
-      "venue": "Acoustic Bar",
-      "notes": "",
-      "items": []
-    },
     {
       "id": "31-12",
       "name": "31/12",
@@ -102,12 +70,22 @@
       "time": "",
       "venue": "",
       "notes": "",
-      "items": []
+      "items": [
+        {
+          "songId": "this-love",
+          "key": "",
+          "note": ""
+        },
+        {
+          "type": "break",
+          "label": "Nghỉ 15 phút"
+        }
+      ]
     }
   ],
   "schema": 1,
   "files": {},
-  "version": "2026-12-13T13:07:55.713Z",
+  "version": "2026-12-13T14:09:31.591Z",
   "live": {
     "code": "2wef96"
   }
