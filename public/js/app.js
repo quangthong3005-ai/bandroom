@@ -1,0 +1,682 @@
+import { StemPlayer, Metronome, TapTempo, unlockAudio, parseTimeSig } from './audio.js';
+import * as S from './sync.js';
+import { renderSheets, releaseSheetUrls } from './sheet.js';
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtT = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+const fmtLong = (s) => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`; };
+const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const parseDate = (d) => { const [y, m, dd] = String(d || '').split('-').map(Number); return y ? new Date(y, m - 1, dd) : null; };
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const daysUntil = (d) => { const x = parseDate(d); return x ? Math.round((x - today0()) / 864e5) : null; };
+const fmtBytes = (b) => b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round((b || 0) / 1e3) + ' KB';
+
+const STEM_COLORS = { drum: '#FF5A5F', bass: '#A47CFF', guitar: '#FF9F40', gtr: '#FF9F40', key: '#3DB9FF', piano: '#3DB9FF', synth: '#3DB9FF', vocal: '#FF6FB5', vox: '#FF6FB5', click: '#9AA4B2', count: '#9AA4B2', guide: '#9AA4B2', other: '#2ED3A0', perc: '#FFD166', string: '#7CE0FF', brass: '#FFC857' };
+const stemColor = (name) => { const n = (name || '').toLowerCase(); for (const k in STEM_COLORS) if (n.includes(k)) return STEM_COLORS[k]; return '#2ED3A0'; };
+const PALETTE = ['#FF5A5F', '#A47CFF', '#FF9F40', '#3DB9FF', '#2ED3A0', '#FF6FB5', '#FFD166'];
+const ROLES = [['', 'Chưa chọn'], ['vocal', 'Vocal'], ['guitar', 'Guitar'], ['bass', 'Bass'], ['drums', 'Drums'], ['keys', 'Keys'], ['others', 'Khác']];
+
+const ICON = {
+  back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  sync: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg>',
+  play: '<svg viewBox="0 0 24 24" class="fill"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" class="fill"><rect x="6" y="4.5" width="4.2" height="15" rx="1"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1"/></svg>',
+  start: '<svg viewBox="0 0 24 24" class="fill"><rect x="4" y="5" width="2.6" height="14" rx="1"/><path d="M20 5v14L8.5 12z"/></svg>',
+  rew: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" stroke="none" fill="currentColor">5</text></svg>',
+  fwd: '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" stroke="none" fill="currentColor">5</text></svg>',
+  loop: '<svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M3 11V9a4 4 0 0 1 4-4h13"/><path d="M7 22l-3-3 3-3"/><path d="M21 13v2a4 4 0 0 1-4 4H4"/></svg>',
+  stage: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  list: '<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>',
+  music: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+  metro: '<svg viewBox="0 0 24 24"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-9"/><path d="M7 15h10"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg>',
+  prev: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  zin: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6M11 8v6"/></svg>',
+  zout: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></svg>',
+  moon: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+};
+
+/* ---------------- global state ---------------- */
+let player = null;      // StemPlayer for current song
+let playerSongId = null;
+let cleanup = null;     // current view cleanup
+let wakeLock = null;
+const metro = new Metronome();
+const tapper = new TapTempo();
+
+function disposePlayer() { if (player) { player.dispose(); player = null; playerSongId = null; } }
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch {}
+}
+
+function toast(msg, ms = 2600) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/* ---------------- router ---------------- */
+function route() {
+  const hash = location.hash.slice(1) || '/setlists';
+  const [pathPart, qs] = hash.split('?');
+  const parts = pathPart.split('/').filter(Boolean);
+  const q = Object.fromEntries(new URLSearchParams(qs || ''));
+  if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
+  const old = $('#view'); const view = old.cloneNode(false); old.replaceWith(view); // drop old listeners
+  window.scrollTo(0, 0);
+  const name = parts[0];
+  if (name !== 'song' || decodeURIComponent(parts[1] || '') !== playerSongId) disposePlayer();
+  if (name !== 'metronome' && name !== 'live' && metro.running) metro.stop();
+  if (name !== 'live') keepAwake(false);
+  document.body.dataset.view = name;
+  $$('#tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === ({ setlist: 'setlists', song: 'songs', live: 'setlists' }[name] || name)));
+  releaseSheetUrls();
+  switch (name) {
+    case 'setlist': cleanup = viewSetlist(view, decodeURIComponent(parts[1])); break;
+    case 'songs': cleanup = viewSongs(view, q); break;
+    case 'song': cleanup = viewSong(view, decodeURIComponent(parts[1]), q); break;
+    case 'live': cleanup = viewLive(view, decodeURIComponent(parts[1]), +parts[2] || 0); break;
+    case 'metronome': cleanup = viewMetronome(view, q); break;
+    case 'settings': cleanup = viewSettings(view); break;
+    default: cleanup = viewSetlists(view);
+  }
+}
+
+/* ---------------- helpers ---------------- */
+const songItems = (sl) => (sl.items || []).filter(it => !it.type || it.type === 'song');
+const setlistDuration = (sl) => songItems(sl).reduce((n, it) => n + (S.songById(it.songId)?.duration || 0), 0);
+function syncButton() { return `<button class="icon-btn sync-btn ${S.isSyncing() ? 'spin' : ''}" data-act="sync" aria-label="Đồng bộ">${ICON.sync}</button>`; }
+function bindCommon(view) {
+  view.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act="sync"]'); if (b) { runSync(); }
+    const bk = e.target.closest('[data-act="back"]'); if (bk) { history.length > 1 ? history.back() : (location.hash = bk.dataset.to || '#/setlists'); }
+  });
+}
+function offlineDot(song) {
+  const st = S.songOfflineState(song);
+  if (!st.total) return '';
+  return st.have === st.total ? `<span class="off ok" title="Đã tải offline">${ICON.check}</span>` : `<span class="off" title="Chưa tải đủ (${st.have}/${st.total})">${ICON.cloud}</span>`;
+}
+
+/* ---------------- views: setlists ---------------- */
+function viewSetlists(view) {
+  const lib = S.getLibrary();
+  const sls = (lib.setlists || []).slice();
+  const up = sls.filter(s => (daysUntil(s.date) ?? 0) >= 0).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const past = sls.filter(s => (daysUntil(s.date) ?? 0) < 0).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const card = (s) => {
+    const d = parseDate(s.date); const du = daysUntil(s.date);
+    const badge = du === 0 ? '<span class="badge hot">Hôm nay</span>' : du === 1 ? '<span class="badge hot">Ngày mai</span>' : du > 1 && du <= 14 ? `<span class="badge">Còn ${du} ngày</span>` : '';
+    return `<a class="card sl-card ${du != null && du < 0 ? 'past' : ''}" href="#/setlist/${encodeURIComponent(s.id)}">
+      <div class="date-block">${d ? `<span class="dow">${DOW[d.getDay()]}</span><b>${d.getDate()}</b><span>TH${d.getMonth() + 1}</span>` : '<b>—</b>'}</div>
+      <div class="sl-main"><h3>${esc(s.name)}</h3>
+        <p>${esc([s.venue, s.time].filter(Boolean).join(' · ')) || '&nbsp;'}</p>
+        <p class="meta">${songItems(s).length} bài · ${fmtLong(setlistDuration(s))}</p></div>
+      ${badge}</a>`;
+  };
+  view.innerHTML = `
+    <header class="bar"><div class="bar-title"><h1>Setlist</h1><small>${esc(lib.band || 'BandRoom')}</small></div>${syncButton()}</header>
+    <div class="content">
+      ${!sls.length ? emptyLibrary() : ''}
+      ${up.length ? `<h2 class="sec">Sắp diễn</h2><div class="cards">${up.map(card).join('')}</div>` : ''}
+      ${past.length ? `<h2 class="sec">Đã diễn</h2><div class="cards">${past.map(card).join('')}</div>` : ''}
+    </div>`;
+  bindCommon(view);
+}
+function emptyLibrary() {
+  return `<div class="empty big"><div class="empty-ico">${ICON.music}</div><b>Chưa có dữ liệu</b><p>Kết nối mạng rồi bấm đồng bộ để tải setlist, sheet và backing track về máy.</p><button class="btn primary" data-act="sync">${ICON.sync} Đồng bộ ngay</button></div>`;
+}
+
+function viewSetlist(view, id) {
+  const sl = S.setlistById(id);
+  if (!sl) { view.innerHTML = `<header class="bar"><button class="icon-btn" data-act="back">${ICON.back}</button><h1>Không tìm thấy</h1></header>`; bindCommon(view); return; }
+  const d = parseDate(sl.date);
+  let n = 0;
+  const rows = (sl.items || []).map((it) => {
+    if (it.type === 'break') return `<div class="row brk"><span>${esc(it.label || 'Nghỉ')}</span></div>`;
+    const song = S.songById(it.songId); const idx = n++;
+    if (!song) return `<div class="row missing"><span class="num">${idx + 1}</span><div class="row-main"><b>Bài đã bị xoá</b></div></div>`;
+    return `<a class="row" href="#/song/${encodeURIComponent(song.id)}?sl=${encodeURIComponent(sl.id)}&i=${idx}">
+      <span class="num">${idx + 1}</span>
+      <div class="row-main"><b>${esc(song.title)}</b><small>${esc([song.artist, it.note].filter(Boolean).join(' · '))}</small></div>
+      <div class="row-tags">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${song.bpm ? `<span class="tag">${song.bpm}</span>` : ''}${offlineDot(song)}</div></a>`;
+  }).join('');
+  view.innerHTML = `
+    <header class="bar"><button class="icon-btn" data-act="back" data-to="#/setlists">${ICON.back}</button>
+      <div class="bar-title"><h1>${esc(sl.name)}</h1><small>${d ? `${DOW[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}` : ''}${sl.time ? ' · ' + esc(sl.time) : ''}</small></div>${syncButton()}</header>
+    <div class="content">
+      <div class="sl-head">
+        ${sl.venue ? `<div class="venue">${esc(sl.venue)}</div>` : ''}
+        <div class="sl-stats"><span><b>${songItems(sl).length}</b> bài</span><span><b>${fmtLong(setlistDuration(sl))}</b> tổng</span></div>
+        ${sl.notes ? `<p class="notes">${esc(sl.notes)}</p>` : ''}
+        <a class="btn primary wide" href="#/live/${encodeURIComponent(sl.id)}/0">${ICON.stage} Chế độ diễn</a>
+      </div>
+      <div class="rows">${rows || '<div class="empty">Setlist trống</div>'}</div>
+    </div>`;
+  bindCommon(view);
+}
+
+/* ---------------- views: songs ---------------- */
+function viewSongs(view, q) {
+  const lib = S.getLibrary();
+  view.innerHTML = `
+    <header class="bar"><div class="bar-title"><h1>Bài hát</h1><small>${lib.songs.length} bài</small></div>${syncButton()}</header>
+    <div class="content">
+      <div class="search"><input type="search" placeholder="Tìm bài, ca sĩ, tone…" value="${esc(q.q || '')}" autocomplete="off"></div>
+      <div class="rows" id="songrows"></div>
+      ${!lib.songs.length ? emptyLibrary() : ''}
+    </div>`;
+  const rowsEl = $('#songrows', view);
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+  const draw = (term) => {
+    const t = norm(term);
+    const list = lib.songs.filter(s => !t || norm(`${s.title} ${s.artist} ${s.key}`).includes(t)).sort((a, b) => a.title.localeCompare(b.title, 'vi'));
+    rowsEl.innerHTML = list.map(s => `<a class="row" href="#/song/${encodeURIComponent(s.id)}">
+      <span class="num ico" style="--c:${PALETTE[[...s.title].reduce((h, c) => h + c.charCodeAt(0), 0) % PALETTE.length]}">${esc((s.title || '?')[0])}</span>
+      <div class="row-main"><b>${esc(s.title)}</b><small>${esc(s.artist || '')}${s.duration ? ' · ' + fmtT(s.duration) : ''}${s.stems?.length ? ` · ${s.stems.length} stems` : ''}</small></div>
+      <div class="row-tags">${s.key ? `<span class="tag key">${esc(s.key)}</span>` : ''}${s.bpm ? `<span class="tag">${s.bpm}</span>` : ''}${offlineDot(s)}</div></a>`).join('')
+      || (lib.songs.length ? '<div class="empty">Không có kết quả</div>' : '');
+  };
+  draw(q.q);
+  $('input', view).addEventListener('input', (e) => { draw(e.target.value); history.replaceState(null, '', '#/songs?q=' + encodeURIComponent(e.target.value)); });
+  bindCommon(view);
+}
+
+/* ---------------- view: song (sheet + mixer) ---------------- */
+function setlistNav(q) {
+  if (!q.sl) return null;
+  const sl = S.setlistById(q.sl); if (!sl) return null;
+  const items = songItems(sl); const i = +q.i || 0;
+  const mk = (j) => items[j] && S.songById(items[j].songId) ? { href: `#/song/${encodeURIComponent(items[j].songId)}?sl=${encodeURIComponent(sl.id)}&i=${j}&tab=${q.tab || ''}`, song: S.songById(items[j].songId) } : null;
+  return { sl, i, count: items.length, item: items[i], prev: mk(i - 1), next: mk(i + 1) };
+}
+
+function viewSong(view, id, q) {
+  const song = S.songById(id);
+  if (!song) { view.innerHTML = `<header class="bar"><button class="icon-btn" data-act="back">${ICON.back}</button><h1>Không tìm thấy bài</h1></header>`; bindCommon(view); return; }
+  const nav = setlistNav(q);
+  const prefs = S.getPrefs();
+  const ts = parseTimeSig(song.timeSig);
+  const hasStems = (song.stems || []).length > 0;
+  let tab = q.tab === 'mix' && hasStems ? 'mix' : 'sheet';
+  const key = nav?.item?.key || song.key;
+
+  view.innerHTML = `
+    <header class="bar">
+      <button class="icon-btn" data-act="back" data-to="${nav ? '#/setlist/' + encodeURIComponent(nav.sl.id) : '#/songs'}">${ICON.back}</button>
+      <div class="bar-title"><h1>${esc(song.title)}</h1><small>${nav ? `${nav.i + 1}/${nav.count} · ${esc(nav.sl.name)}` : esc(song.artist || '')}</small></div>
+      <span class="beat-dot" id="beatdot"></span>
+    </header>
+    <div class="chips">
+      ${key ? `<span class="chip key"><i>Tone</i>${esc(key)}</span>` : ''}
+      ${song.bpm ? `<span class="chip"><i>BPM</i>${song.bpm}</span>` : ''}
+      <span class="chip"><i>Nhịp</i>${ts.beats}/${ts.unit}</span>
+      ${song.duration ? `<span class="chip"><i>Dài</i>${fmtT(song.duration)}</span>` : ''}
+      ${nav?.item?.note ? `<span class="chip note">${esc(nav.item.note)}</span>` : ''}
+    </div>
+    ${hasStems ? `<div class="seg" role="tablist"><button data-tab="sheet">Sheet</button><button data-tab="mix">Tập với stems</button></div>` : ''}
+    <section class="pane sheet-pane">
+      <div class="sheet-tools">
+        <button class="icon-btn sm" data-z="-1" aria-label="Thu nhỏ">${ICON.zout}</button>
+        <button class="icon-btn sm" data-z="1" aria-label="Phóng to">${ICON.zin}</button>
+        <button class="icon-btn sm ${prefs.darkSheet ? 'on' : ''}" data-act="dark" aria-label="Sheet nền tối">${ICON.moon}</button>
+        ${song.notes ? `<span class="sheet-note">${esc(song.notes)}</span>` : ''}
+      </div>
+      <div class="sheet-wrap"><div class="sheet ${prefs.darkSheet ? 'dark' : ''}" id="sheet"></div></div>
+      <label class="mynote"><span>Ghi chú của tôi</span><textarea rows="2" placeholder="VD: vào chorus 2 đổi tiếng clean…">${esc(S.getNote(song.id))}</textarea></label>
+    </section>
+    ${hasStems ? `<section class="pane mix-pane" id="mix">
+      <div class="loading" id="mixload"><div class="spinner"></div><span>Đang nạp backing track…</span><div class="pbar"><i style="width:0%"></i></div></div>
+    </section>` : ''}
+    ${hasStems ? `<div class="mini" id="mini">
+        <button class="play-sm" data-act="toggle">${ICON.play}</button>
+        <div class="mini-mid"><div class="mini-time"><span id="mcur">0:00</span><span id="mdur">${fmtT(song.duration)}</span></div><div class="mini-bar" id="mbar"><i></i></div></div>
+        <button class="icon-btn sm" data-tab="mix" aria-label="Mixer">${ICON.list}</button>
+      </div>` : ''}
+    ${nav ? `<nav class="songnav">
+      ${nav.prev ? `<a href="${nav.prev.href}" class="sn prev">${ICON.prev}<span><small>Trước</small>${esc(nav.prev.song.title)}</span></a>` : '<span></span>'}
+      ${nav.next ? `<a href="${nav.next.href}" class="sn next"><span><small>Tiếp theo</small>${esc(nav.next.song.title)}</span>${ICON.next}</a>` : '<span></span>'}
+    </nav>` : ''}`;
+  bindCommon(view);
+
+  // sheet
+  const sheetEl = $('#sheet', view);
+  let zoom = +localStorage.getItem('br.zoom') || 100;
+  const applyZoom = () => { sheetEl.style.width = zoom + '%'; };
+  applyZoom();
+  renderSheets(sheetEl, song);
+  $$('[data-z]', view).forEach(b => b.onclick = () => { zoom = Math.min(250, Math.max(60, zoom + (+b.dataset.z) * 20)); localStorage.setItem('br.zoom', zoom); applyZoom(); });
+  $('[data-act="dark"]', view).onclick = (e) => { const v = !S.getPrefs().darkSheet; S.setPrefs({ darkSheet: v }); sheetEl.classList.toggle('dark', v); e.currentTarget.classList.toggle('on', v); };
+  $('.mynote textarea', view).addEventListener('input', (e) => S.setNote(song.id, e.target.value));
+
+  const setTab = (t) => {
+    tab = t; view.dataset.tab = t;
+    $$('.seg button', view).forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    const u = new URL(location.href); const p = new URLSearchParams(location.hash.split('?')[1] || ''); p.set('tab', t);
+    history.replaceState(null, '', '#/song/' + encodeURIComponent(song.id) + '?' + p.toString());
+    if (t === 'mix') ensurePlayer();
+  };
+  view.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+  setTab(tab);
+
+  if (!hasStems) { return startBeatLoop(view, null); }
+
+  // ---------- player ----------
+  let built = false;
+  async function ensurePlayer() {
+    if (player && playerSongId === song.id) { if (!built) buildMixer(); return; }
+    disposePlayer();
+    player = new StemPlayer(); playerSongId = song.id;
+    const p = player;
+    p.setSongInfo(song);
+    const mix = S.getMix(song.id);
+    p.countInBars = prefs.countInBars;
+    p.clickOn = mix?.clickOn ?? false; p.clickVol = mix?.clickVol ?? prefs.clickVol;
+    try {
+      await p.load(song.stems, S.getArrayBuffer, (f) => { const i = $('#mixload .pbar i', view); if (i) i.style.width = Math.round(f * 100) + '%'; });
+    } catch (e) { console.error(e); }
+    if (p !== player) return;
+    if (!p.duration) { $('#mix', view).innerHTML = `<div class="empty">${navigator.onLine ? 'Không nạp được backing track.' : 'Backing track chưa tải về máy. Hãy online và đồng bộ (bật "Tải backing track" trong Cài đặt).'}</div>`; return; }
+    if (mix?.stems) for (const s of p.stems) { const m = mix.stems[s.name]; if (m) Object.assign(s, { vol: m.vol ?? 1, mute: !!m.mute, solo: !!m.solo }); }
+    else if (prefs.role) { /* default: everything on */ }
+    p.applyGains();
+    buildMixer();
+  }
+
+  const saveMix = () => {
+    if (!player) return;
+    S.setMix(song.id, { clickOn: player.clickOn, clickVol: player.clickVol, stems: Object.fromEntries(player.stems.map(s => [s.name, { vol: s.vol, mute: s.mute, solo: s.solo }])) });
+  };
+
+  function buildMixer() {
+    built = true;
+    const p = player;
+    const markers = (song.markers || []).slice().sort((a, b) => a.t - b.t);
+    const role = S.getPrefs().role;
+    const roleStems = role ? p.stems.filter(s => s.name.toLowerCase().startsWith(role.replace(/s$/, ''))) : [];
+    $('#mix', view).innerHTML = `
+      <div class="wave-wrap"><canvas id="wave"></canvas><div class="wave-time"><span id="cur">0:00</span><span id="countin"></span><span>${fmtT(p.duration)}</span></div></div>
+      ${markers.length ? `<div class="markers">${markers.map((m, i) => `<button data-mk="${i}">${esc(m.label)}</button>`).join('')}</div>` : ''}
+      <div class="transport">
+        <button class="icon-btn" data-act="start" aria-label="Về đầu">${ICON.start}</button>
+        <button class="icon-btn" data-act="rew" aria-label="Lùi 5 giây">${ICON.rew}</button>
+        <button class="play-lg" data-act="toggle" aria-label="Phát">${ICON.play}</button>
+        <button class="icon-btn" data-act="fwd" aria-label="Tới 5 giây">${ICON.fwd}</button>
+        <button class="icon-btn loop-btn" data-act="loop" aria-label="Lặp">${ICON.loop}<em id="looplbl"></em></button>
+      </div>
+      <div class="opts">
+        <button class="pill ${p.clickOn ? 'on' : ''}" data-act="click">Click ${song.bpm ? song.bpm : ''}</button>
+        <input type="range" min="0" max="1.5" step="0.01" value="${p.clickVol}" class="clickvol" aria-label="Âm lượng click" ${song.bpm ? '' : 'disabled'}>
+        <select class="countin" aria-label="Đếm vào">
+          ${[0, 1, 2].map(n => `<option value="${n}" ${p.countInBars === n ? 'selected' : ''}>${n ? `Đếm vào ${n} ô` : 'Không đếm vào'}</option>`).join('')}
+        </select>
+      </div>
+      <div class="quick">
+        ${roleStems.length ? `<button class="pill" data-act="minus">Tắt phần của tôi (${esc(roleStems.map(s => s.label).join(', '))})</button>` : ''}
+        <button class="pill ghost" data-act="reset">Reset mix</button>
+      </div>
+      <div class="stems">${p.stems.map((s, i) => `
+        <div class="stem ${s.buffer ? '' : 'err'}" style="--c:${stemColor(s.name)}" data-i="${i}">
+          <div class="stem-name"><b>${esc(s.label)}</b>${s.buffer ? '' : '<small>chưa tải</small>'}</div>
+          <button class="ms m" data-ms="mute">M</button>
+          <button class="ms s" data-ms="solo">S</button>
+          <input type="range" min="0" max="1.5" step="0.01" value="${s.vol}" aria-label="Âm lượng ${esc(s.label)}">
+        </div>`).join('')}</div>
+      <p class="hint">M = tắt tiếng · S = chỉ nghe phần đó (solo). Mix được lưu riêng trên máy bạn.</p>`;
+
+    const refreshStems = () => {
+      const anySolo = p.stems.some(s => s.solo);
+      $$('.stem', view).forEach(el => {
+        const s = p.stems[+el.dataset.i];
+        el.querySelector('.m').classList.toggle('on', s.mute);
+        el.querySelector('.s').classList.toggle('on', s.solo);
+        el.classList.toggle('dim', s.mute || (anySolo && !s.solo));
+        el.querySelector('input').value = s.vol;
+      });
+      $('[data-act="click"]', view).classList.toggle('on', p.clickOn);
+    };
+    refreshStems();
+    $('.stems', view).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ms]'); if (!b) return;
+      const s = p.stems[+b.closest('.stem').dataset.i];
+      s[b.dataset.ms] = !s[b.dataset.ms];
+      p.applyGains(); refreshStems(); saveMix();
+    });
+    $('.stems', view).addEventListener('input', (e) => {
+      if (e.target.type !== 'range') return;
+      const s = p.stems[+e.target.closest('.stem').dataset.i]; s.vol = +e.target.value; p.applyGains(); saveMix();
+    });
+    $('.clickvol', view).addEventListener('input', (e) => { p.clickVol = +e.target.value; p.applyGains(); saveMix(); });
+    $('.countin', view).addEventListener('change', (e) => { p.countInBars = +e.target.value; S.setPrefs({ countInBars: p.countInBars }); });
+
+    $('#mix', view).addEventListener('click', (e) => {
+      const a = e.target.closest('[data-act]')?.dataset.act;
+      const mk = e.target.closest('[data-mk]');
+      if (mk) {
+        const i = +mk.dataset.mk; const st = markers[i].t; const en = markers[i + 1]?.t ?? p.duration;
+        if (p.loop.on) p.setLoop(st, en, true); else p.seek(st);
+        return;
+      }
+      if (!a) return;
+      unlockAudio();
+      if (a === 'start') p.seek(p.loop.on ? p.loop.a : 0);
+      if (a === 'rew') p.seek(p.currentPos() - 5);
+      if (a === 'fwd') p.seek(p.currentPos() + 5);
+      if (a === 'click') { p.clickOn = !p.clickOn; refreshStems(); saveMix(); if (!song.bpm) toast('Bài chưa có BPM'); }
+      if (a === 'minus') { roleStems.forEach(s => { s.mute = true; s.solo = false; }); p.applyGains(); refreshStems(); saveMix(); toast('Đã tắt phần của bạn'); }
+      if (a === 'reset') { p.stems.forEach(s => Object.assign(s, { vol: 1, mute: false, solo: false })); p.applyGains(); refreshStems(); saveMix(); }
+      if (a === 'loop') loopStep();
+    });
+
+    // loop: with markers -> loop current section; else A -> B -> off
+    let pendingA = null;
+    function loopStep() {
+      const lbl = $('#looplbl', view);
+      if (p.loop.on) { p.setLoop(0, 0, false); pendingA = null; }
+      else if (markers.length) {
+        const pos = p.currentPos();
+        let i = 0; markers.forEach((m, k) => { if (m.t <= pos + 0.05) i = k; });
+        p.setLoop(markers[i].t, markers[i + 1]?.t ?? p.duration, true);
+        toast('Lặp đoạn: ' + markers[i].label + ' — bấm tên đoạn để đổi');
+      } else if (pendingA == null) { pendingA = p.currentPos(); toast('Đã đặt điểm A — bấm lần nữa để đặt B'); }
+      else { const b = p.currentPos(); if (b > pendingA + 0.3) p.setLoop(pendingA, b, true); pendingA = null; }
+      lbl.textContent = p.loop.on ? '' : pendingA != null ? 'A' : '';
+      updateLoopBtn();
+    }
+    const updateLoopBtn = () => $('.loop-btn', view)?.classList.toggle('on', p.loop.on);
+    p.addEventListener('loop', updateLoopBtn);
+
+    // waveform seek
+    const cv = $('#wave', view);
+    let dragging = null;
+    const posFromX = (x) => { const r = cv.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / r.width)) * p.duration; };
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); dragging = posFromX(e.clientX); });
+    cv.addEventListener('pointermove', (e) => { if (dragging != null) dragging = posFromX(e.clientX); });
+    cv.addEventListener('pointerup', (e) => { if (dragging != null) { p.seek(posFromX(e.clientX)); dragging = null; } });
+    cv.addEventListener('pointercancel', () => { dragging = null; });
+    cv._dragPos = () => dragging;
+    cv._markers = markers;
+  }
+
+  // shared transport bindings (mini + big)
+  view.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act="toggle"]'); if (!a) return;
+    unlockAudio();
+    if (!player || playerSongId !== song.id) { a.classList.add('busy'); ensurePlayer().then(() => { a.classList.remove('busy'); player?.duration && player.play(); }); return; }
+    if (player.duration) player.toggle();
+  });
+  const mbar = $('#mbar', view);
+  mbar?.addEventListener('click', (e) => { if (!player?.duration || playerSongId !== song.id) return; const r = mbar.getBoundingClientRect(); player.seek((e.clientX - r.left) / r.width * player.duration); });
+
+  return startBeatLoop(view, song);
+}
+
+// per-frame UI updates for the song view (time, waveform, beat flash, play state)
+function startBeatLoop(view, song) {
+  let raf = 0, lastPlaying = null;
+  const dot = $('#beatdot', view);
+  const frame = () => {
+    raf = requestAnimationFrame(frame);
+    const p = player;
+    if (!p || !p.duration) return;
+    const pos = p.currentPos();
+    if (lastPlaying !== p.playing) {
+      lastPlaying = p.playing;
+      $$('[data-act="toggle"]', view).forEach(b => { b.innerHTML = p.playing ? ICON.pause : ICON.play; b.classList.toggle('playing', p.playing); });
+      document.body.classList.toggle('is-playing', p.playing);
+    }
+    const cur = $('#cur', view); if (cur) cur.textContent = fmtT(pos);
+    const mc = $('#mcur', view); if (mc) mc.textContent = fmtT(pos);
+    const mb = $('#mbar i', view); if (mb) mb.style.width = (pos / p.duration * 100) + '%';
+    const ci = $('#countin', view);
+    for (const b of p.popBeats()) {
+      if (dot && S.getPrefs().flash) { dot.classList.remove('flash', 'acc'); void dot.offsetWidth; dot.classList.add('flash'); if (b.beat === 0) dot.classList.add('acc'); }
+      if (ci) ci.textContent = b.countIn ? 'Đếm: ' + (b.beat + 1) : '';
+    }
+    if (ci && !p.isCountingIn() && ci.textContent) ci.textContent = '';
+    drawWave(view, p, pos);
+  };
+  raf = requestAnimationFrame(frame);
+  return () => { cancelAnimationFrame(raf); document.body.classList.remove('is-playing'); if (player) player.pause(); };
+}
+
+function drawWave(view, p, pos) {
+  const cv = $('#wave', view); if (!cv || !p.peaks) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const drag = cv._dragPos?.();
+  const showPos = drag ?? pos;
+  if (p.loop.on) { g.fillStyle = 'rgba(255,184,48,.14)'; const x1 = p.loop.a / p.duration * w, x2 = p.loop.b / p.duration * w; g.fillRect(x1, 0, x2 - x1, h); }
+  const bins = p.peaks.length, bw = w / bins, mid = h / 2, px = showPos / p.duration * w;
+  for (let i = 0; i < bins; i++) {
+    const x = i * bw; const a = Math.max(0.03, p.peaks[i]) * (h * 0.46);
+    g.fillStyle = x < px ? '#FFB830' : '#3A414D';
+    g.fillRect(x, mid - a, Math.max(1, bw - 0.6), a * 2);
+  }
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  for (const m of cv._markers || []) { const x = m.t / p.duration * w; g.fillRect(x, 0, 1, h); }
+  g.fillStyle = '#fff'; g.fillRect(px - 1, 0, 2, h);
+}
+
+/* ---------------- view: live (performance mode) ---------------- */
+function viewLive(view, slId, i) {
+  const sl = S.setlistById(slId);
+  const items = sl ? songItems(sl) : [];
+  if (!sl || !items.length) { location.hash = '#/setlists'; return; }
+  i = Math.max(0, Math.min(items.length - 1, i));
+  const it = items[i]; const song = S.songById(it.songId) || { title: '?', sheets: [] };
+  const next = items[i + 1] ? S.songById(items[i + 1].songId) : null;
+  const prefs = S.getPrefs();
+  keepAwake(true);
+  view.innerHTML = `
+    <div class="live">
+      <header class="live-top">
+        <a class="icon-btn" href="#/setlist/${encodeURIComponent(sl.id)}" aria-label="Thoát">${ICON.close}</a>
+        <div class="live-title"><span class="live-n">${i + 1}/${items.length}</span><b>${esc(song.title)}</b></div>
+        <div class="live-meta">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${song.bpm ? `<button class="tag bpm ${metro.running ? 'on' : ''}" data-act="lclick">${song.bpm}<span class="beat-dot" id="ldot"></span></button>` : ''}</div>
+      </header>
+      ${it.note ? `<div class="live-note">${esc(it.note)}</div>` : ''}
+      <div class="live-sheet"><div class="sheet ${prefs.darkSheet ? 'dark' : ''}" id="lsheet"></div>
+        <div class="tapzone up" data-scroll="-1"></div><div class="tapzone down" data-scroll="1"></div></div>
+      <footer class="live-foot">
+        <a class="lbtn ${i ? '' : 'dis'}" href="#/live/${encodeURIComponent(sl.id)}/${i - 1}">${ICON.prev}</a>
+        <div class="live-next">${next ? `<small>Tiếp theo</small><b>${esc(next.title)}</b>` : '<small>Bài cuối</small><b>Hết setlist 🎉</b>'}</div>
+        <a class="lbtn ${next ? '' : 'dis'}" href="#/live/${encodeURIComponent(sl.id)}/${i + 1}">${ICON.next}</a>
+      </footer>
+    </div>`;
+  const sheetEl = $('#lsheet', view);
+  renderSheets(sheetEl, song);
+  const scroller = $('.live-sheet', view);
+  view.addEventListener('click', (e) => {
+    const z = e.target.closest('[data-scroll]');
+    if (z) scroller.scrollBy({ top: (+z.dataset.scroll) * scroller.clientHeight * 0.8, behavior: 'smooth' });
+    if (e.target.closest('[data-act="lclick"]')) {
+      unlockAudio();
+      if (metro.running) metro.stop(); else { metro.bpm = song.bpm; metro.beats = parseTimeSig(song.timeSig).beats; metro.sub = 1; metro.start(); }
+      e.target.closest('[data-act="lclick"]').classList.toggle('on', metro.running);
+    }
+  });
+  if (metro.running && song.bpm) { metro.bpm = song.bpm; metro.beats = parseTimeSig(song.timeSig).beats; }
+  // swipe between songs
+  let sx = null, sy = null;
+  scroller.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+  scroller.addEventListener('touchend', (e) => {
+    if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 1.6) location.hash = `#/live/${encodeURIComponent(sl.id)}/${i + (dx < 0 ? 1 : -1)}`.replace(/\/-1$/, '/0');
+  });
+  const onKey = (e) => {
+    if (['ArrowRight', 'PageDown'].includes(e.key) && next) location.hash = `#/live/${encodeURIComponent(sl.id)}/${i + 1}`;
+    if (['ArrowLeft', 'PageUp'].includes(e.key) && i) location.hash = `#/live/${encodeURIComponent(sl.id)}/${i - 1}`;
+    if (e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); scroller.scrollBy({ top: scroller.clientHeight * 0.8, behavior: 'smooth' }); }
+  };
+  document.addEventListener('keydown', onKey);
+  let raf = 0; const dot = $('#ldot', view);
+  const frame = () => { raf = requestAnimationFrame(frame); for (const b of metro.popBeats()) if (dot) { dot.classList.remove('flash', 'acc'); void dot.offsetWidth; dot.classList.add('flash'); if (b.beat === 0) dot.classList.add('acc'); } };
+  raf = requestAnimationFrame(frame);
+  return () => { document.removeEventListener('keydown', onKey); cancelAnimationFrame(raf); if (!location.hash.startsWith('#/live/')) { metro.stop(); } };
+}
+
+/* ---------------- view: metronome ---------------- */
+function viewMetronome(view, q) {
+  if (q.bpm) metro.bpm = +q.bpm;
+  const SIGS = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'];
+  const SUBS = [[1, '♩'], [2, '♪♪'], [3, '3'], [4, '♬♬']];
+  view.innerHTML = `
+    <header class="bar"><div class="bar-title"><h1>Metronome</h1><small>Click độc lập</small></div></header>
+    <div class="content metro">
+      <div class="beats" id="beats"></div>
+      <div class="bpm-row">
+        <button class="round" data-d="-1">−</button>
+        <div class="bpm-big"><input id="bpm" type="number" inputmode="numeric" min="30" max="300" value="${metro.bpm}"><small>BPM</small></div>
+        <button class="round" data-d="1">+</button>
+      </div>
+      <input type="range" id="bpmr" min="30" max="260" value="${metro.bpm}" class="wide-range">
+      <div class="metro-btns">
+        <button class="pill big" data-act="tap">Tap</button>
+        <button class="play-xl ${metro.running ? 'playing' : ''}" data-act="mtoggle">${metro.running ? ICON.pause : ICON.play}</button>
+        <button class="pill big" data-act="half">½ / ×2</button>
+      </div>
+      <div class="field"><span>Nhịp</span><div class="seg small">${SIGS.map(s => `<button data-sig="${s}" class="${parseTimeSig(s).beats === metro.beats && s.endsWith(metro.unit || '4') ? 'active' : ''}">${s}</button>`).join('')}</div></div>
+      <div class="field"><span>Chia phách</span><div class="seg small">${SUBS.map(([n, l]) => `<button data-sub="${n}" class="${metro.sub === n ? 'active' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="field"><span>Âm lượng</span><input type="range" min="0" max="1.5" step="0.01" value="${metro.vol}" id="mvol" class="wide-range"></div>
+      <div class="field"><span>Nhấn phách 1</span><button class="pill ${metro.accent ? 'on' : ''}" data-act="acc">${metro.accent ? 'Bật' : 'Tắt'}</button></div>
+    </div>`;
+  const drawBeats = () => { $('#beats', view).innerHTML = Array.from({ length: metro.beats }, (_, i) => `<i class="${i === 0 && metro.accent ? 'a' : ''}"></i>`).join(''); };
+  drawBeats();
+  const setBpm = (v) => { v = Math.max(30, Math.min(300, Math.round(v))); metro.bpm = v; $('#bpm', view).value = v; $('#bpmr', view).value = v; };
+  $('#bpm', view).addEventListener('change', (e) => setBpm(+e.target.value || 120));
+  $('#bpmr', view).addEventListener('input', (e) => setBpm(+e.target.value));
+  $('#mvol', view).addEventListener('input', (e) => metro.setVol(+e.target.value));
+  // hold-to-repeat +/- buttons
+  $$('[data-d]', view).forEach(b => {
+    let t1, t2;
+    const stop = () => { clearTimeout(t1); clearInterval(t2); };
+    b.addEventListener('pointerdown', () => { setBpm(metro.bpm + +b.dataset.d); t1 = setTimeout(() => { t2 = setInterval(() => setBpm(metro.bpm + +b.dataset.d), 70); }, 400); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  });
+  view.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.act === 'mtoggle') { metro.toggle(); t.innerHTML = metro.running ? ICON.pause : ICON.play; t.classList.toggle('playing', metro.running); }
+    if (t.dataset.act === 'tap') { unlockAudio(); const v = tapper.tap(); if (v) setBpm(v); }
+    if (t.dataset.act === 'half') setBpm(metro.bpm >= 120 ? metro.bpm / 2 : metro.bpm * 2);
+    if (t.dataset.act === 'acc') { metro.accent = !metro.accent; t.classList.toggle('on', metro.accent); t.textContent = metro.accent ? 'Bật' : 'Tắt'; drawBeats(); }
+    if (t.dataset.sig) { const s = parseTimeSig(t.dataset.sig); metro.beats = s.beats; metro.unit = String(s.unit); if (s.unit === 8 && metro.sub === 1 && [6, 12].includes(s.beats)) { /* compound: count dotted quarter */ } $$('[data-sig]', view).forEach(x => x.classList.toggle('active', x === t)); drawBeats(); }
+    if (t.dataset.sub) { metro.sub = +t.dataset.sub; $$('[data-sub]', view).forEach(x => x.classList.toggle('active', x === t)); }
+  });
+  let raf = 0;
+  const frame = () => {
+    raf = requestAnimationFrame(frame);
+    for (const b of metro.popBeats()) { const dots = $$('#beats i', view); dots.forEach((d, i) => d.classList.toggle('on', i === b.beat)); }
+    if (!metro.running) $$('#beats i.on', view).forEach(d => d.classList.remove('on'));
+  };
+  raf = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(raf);
+}
+
+/* ---------------- view: settings ---------------- */
+function viewSettings(view) {
+  const lib = S.getLibrary(); const prefs = S.getPrefs();
+  const files = Object.entries(lib.files || {});
+  const idx = S.getFileIndex();
+  const total = files.reduce((n, [, f]) => n + (f.size || 0), 0);
+  const have = files.filter(([p, f]) => idx[p] === f.hash).reduce((n, [, f]) => n + (f.size || 0), 0);
+  const ls = S.lastSync();
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  view.innerHTML = `
+    <header class="bar"><div class="bar-title"><h1>Cài đặt</h1><small>${esc(lib.band || 'BandRoom')}</small></div></header>
+    <div class="content settings">
+      ${!standalone ? `<div class="card install"><b>Cài app lên màn hình chính</b><p>${isIOS ? 'Safari → nút Chia sẻ <span class="kbd">⎋</span> → <b>Thêm vào MH chính</b>.' : 'Menu trình duyệt ⋮ → <b>Cài đặt ứng dụng / Thêm vào màn hình chính</b>.'} Sau khi cài, app mở toàn màn hình và dùng offline ổn định hơn.</p></div>` : ''}
+      <div class="card">
+        <div class="set-row"><div><b>Đồng bộ</b><small>${ls ? 'Lần cuối: ' + new Date(ls).toLocaleString('vi-VN') : 'Chưa đồng bộ'}${lib.version ? ' · bản ' + esc(String(lib.version).slice(0, 16).replace('T', ' ')) : ''}</small></div>
+          <button class="btn primary" data-act="sync">${ICON.sync} Đồng bộ</button></div>
+        <div class="meter"><i style="width:${total ? Math.round(have / total * 100) : 0}%"></i></div>
+        <small class="muted">Đã tải offline ${fmtBytes(have)} / ${fmtBytes(total)} · <span id="quota"></span></small>
+      </div>
+      <div class="card">
+        <label class="set-row"><div><b>Phần tôi chơi</b><small>Dùng cho nút "Tắt phần của tôi" trong mixer</small></div>
+          <select id="role">${ROLES.map(([v, l]) => `<option value="${v}" ${prefs.role === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="set-row"><div><b>Tải backing track về máy</b><small>Tắt nếu máy ít dung lượng — chỉ tải sheet</small></div><input type="checkbox" class="sw" id="dlstems" ${prefs.downloadStems ? 'checked' : ''}></label>
+        <label class="set-row"><div><b>Sheet nền tối</b><small>Đỡ chói khi diễn trên sân khấu tối</small></div><input type="checkbox" class="sw" id="dark" ${prefs.darkSheet ? 'checked' : ''}></label>
+        <label class="set-row"><div><b>Nháy theo nhịp</b><small>Chấm tròn nhấp nháy theo phách</small></div><input type="checkbox" class="sw" id="flash" ${prefs.flash ? 'checked' : ''}></label>
+        <label class="set-row"><div><b>Tiết kiệm RAM</b><small>Dùng cho máy yếu/cũ nếu app bị tải lại khi phát stems</small></div><input type="checkbox" class="sw" id="lowmem" ${prefs.lowMem ? 'checked' : ''}></label>
+      </div>
+      <div class="card">
+        <div class="set-row"><div><b>Xoá dữ liệu offline</b><small>Giải phóng bộ nhớ; lần sau online sẽ tải lại</small></div><button class="btn danger" data-act="clear">Xoá</button></div>
+      </div>
+      <p class="muted center">BandRoom · offline-first PWA</p>
+    </div>`;
+  bindCommon(view);
+  S.storageInfo().then(e => { const q = $('#quota', view); if (q && e) q.textContent = `bộ nhớ trình duyệt dùng ${fmtBytes(e.usage)}`; });
+  $('#role', view).onchange = (e) => S.setPrefs({ role: e.target.value });
+  $('#dlstems', view).onchange = (e) => { S.setPrefs({ downloadStems: e.target.checked }); if (navigator.onLine) runSync(); };
+  $('#dark', view).onchange = (e) => S.setPrefs({ darkSheet: e.target.checked });
+  $('#flash', view).onchange = (e) => S.setPrefs({ flash: e.target.checked });
+  $('#lowmem', view).onchange = (e) => { S.setPrefs({ lowMem: e.target.checked }); toast('Áp dụng sau khi mở lại app'); };
+  $('[data-act="clear"]', view).onclick = async () => { if (confirm('Xoá toàn bộ sheet & backing track đã tải?')) { await S.clearOffline(); toast('Đã xoá'); route(); } };
+}
+
+/* ---------------- sync UI ---------------- */
+function runSync() {
+  if (!navigator.onLine) { toast('Đang offline — dùng dữ liệu đã tải'); return; }
+  S.sync();
+}
+S.bus.addEventListener('sync', (e) => {
+  const d = e.detail; const bar = $('#syncbar');
+  $$('.sync-btn').forEach(b => b.classList.toggle('spin', d.phase === 'start' || d.phase === 'files'));
+  if (d.phase === 'files') {
+    bar.classList.add('show');
+    $('i', bar).style.width = (d.total ? d.done / d.total * 100 : d.files ? d.doneFiles / d.files * 100 : 100) + '%';
+    $('span', bar).textContent = d.files ? `Đang tải ${d.doneFiles}/${d.files} file · ${fmtBytes(d.done)} / ${fmtBytes(d.total)}` : '';
+  }
+  if (d.phase === 'done') {
+    bar.classList.remove('show');
+    if (d.downloaded || d.changed) toast(d.failed ? `Đồng bộ xong, ${d.failed} file lỗi` : 'Đã cập nhật ✓');
+    // re-render list views (not song/live, to avoid interrupting playback)
+    if (!['song', 'live', 'metronome'].includes(document.body.dataset.view)) route();
+  }
+  if (d.phase === 'error') { bar.classList.remove('show'); toast(d.error); }
+});
+
+function updateNetBadge() { document.body.classList.toggle('offline', !navigator.onLine); }
+window.addEventListener('online', () => { updateNetBadge(); S.sync({ silent: true }); });
+window.addEventListener('offline', updateNetBadge);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (document.body.dataset.view === 'live') keepAwake(true);
+    if (navigator.onLine && Date.now() - S.lastSync() > 10 * 60e3) S.sync({ silent: true });
+  }
+});
+
+/* ---------------- boot ---------------- */
+window.addEventListener('hashchange', route);
+document.addEventListener('pointerdown', () => unlockAudio(), { once: true });
+updateNetBadge();
+route();
+if (navigator.onLine) S.sync({ silent: true });
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      nw && nw.addEventListener('statechange', () => {
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          const b = $('#update'); b.classList.add('show');
+          b.onclick = () => { nw.postMessage('skipWaiting'); };
+        }
+      });
+    });
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+}

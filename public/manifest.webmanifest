@@ -1,0 +1,17 @@
+{
+  "name": "BandRoom",
+  "short_name": "BandRoom",
+  "description": "Setlist, sheet, metronome và backing track stems cho band — dùng offline",
+  "start_url": "./#/setlists",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B0D11",
+  "theme_color": "#0B0D11",
+  "lang": "vi",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

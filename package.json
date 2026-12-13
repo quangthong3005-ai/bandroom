@@ -1,0 +1,12 @@
+{
+  "name": "bandroom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BandRoom — setlist, sheet, metronome & stems player cho band, offline-first PWA",
+  "type": "module",
+  "scripts": {
+    "admin": "node admin/server.mjs --open",
+    "rebuild": "node tools/library.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
