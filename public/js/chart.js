@@ -15,9 +15,15 @@ export const CHART_CSS = `
 .cc-tm{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:800;color:#B42318;background:#FEF3F2;border:1px solid #FDA29B;border-radius:6px;padding:1px 7px}
 .cc-bar .odd{position:absolute;top:2px;right:4px;font-size:10px;font-weight:800;color:#B42318}
 .cc-row{display:grid;grid-template-columns:repeat(var(--cc-cols,4),minmax(0,1fr));border-left:2px solid var(--cc-ink)}
-.cc-bar{position:relative;display:flex;min-height:52px;border-right:1.5px solid var(--cc-ink);border-bottom:1px solid var(--cc-line);cursor:pointer;overflow:hidden}
+.cc-bar{position:relative;display:flex;flex-wrap:wrap;align-content:center;min-height:52px;border-right:1.5px solid var(--cc-ink);border-bottom:1px solid var(--cc-line);cursor:pointer;overflow:hidden}
 .cc-bar .n{position:absolute;top:2px;left:4px;font-size:10px;color:var(--cc-mu);font-weight:700}
-.cc-seg{flex:var(--w) 1 0;display:flex;align-items:center;padding:12px 4px 4px 8px;min-width:0;font-size:21px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-seg{flex:var(--w) 1 0;display:flex;align-items:center;padding:13px 3px 4px 7px;min-width:0;font-size:21px;font-weight:750;white-space:nowrap;overflow:hidden;letter-spacing:-.01em}
+.cc-seg .tx{display:inline-block;white-space:nowrap}
+.cc-seg.stack .tx{white-space:normal;line-height:1.05}
+.cc-seg.stack .sl{display:block}
+.cc-seg.nat{flex:0 0 auto;padding-right:6px}
+.cc-bar.wrapped .cc-seg{padding-top:12px}
+.cc-bar.wrapped .cc-seg+.cc-seg{border-left:1px dashed var(--cc-line)}
 .cc-seg+.cc-seg{border-left:1px dashed var(--cc-line)}
 .cc-seg.cont{color:var(--cc-line);font-weight:600;font-size:18px}
 .cc-seg .sl{font-weight:600;font-size:.8em;color:var(--cc-mu)}
@@ -30,7 +36,7 @@ export const CHART_CSS = `
 .cc.dark{--cc-ink:#E6EDF7;--cc-line:#2C3A52;--cc-mu:#8FA1BC;--cc-hl:#6EA8FF;--cc-hlbg:#16284A;--cc-bg:#0B1424}
 .cc.dark .cc-sec-h b{background:#E6EDF7;color:#0B1424}
 .cc.dark .cc-bar.pick{background:#111D33}
-@media (max-width:420px){.cc-seg{font-size:18px;padding-left:5px}}
+@media (max-width:420px){.cc-seg{font-size:18px;padding-left:4px;padding-right:2px}.cc-bar .n{font-size:9px}}
 @media print{.cc{padding:0}.cc-bar{min-height:46px}.cc-ph{display:none}.cc-bar.cur{background:none}}
 `;
 let cssDone = false;
@@ -63,7 +69,7 @@ export function renderChart(el, song, opts = {}) {
   const ts = parseTimeSig(song.timeSig);
   const barCell = (b, cls = '') => {
     const segs = segmentsIn(tl.chords, b.t, b.t + b.dur);
-    const inner = segs.length ? segs.map((sg, i) => `<div class="cc-seg ${sg.isStart ? '' : 'cont'}" style="--w:${((sg.to - sg.from) / b.dur).toFixed(3)}" data-ct="${sg.ch.t}">${sg.isStart ? chordHtml(tr(sg.c)) : (segs.length === 1 ? '%' : '·')}</div>`).join('')
+    const inner = segs.length ? segs.map((sg, i) => `<div class="cc-seg ${sg.isStart ? '' : 'cont'}" style="--w:${((sg.to - sg.from) / b.dur).toFixed(3)}" data-ct="${sg.ch.t}">${sg.isStart ? `<span class="tx">${chordHtml(tr(sg.c))}</span>` : (segs.length === 1 ? '%' : '·')}</div>`).join('')
       : `<div class="cc-seg cont" style="--w:1"></div>`;
     const odd = !b.pickup && b.beats < b.full ? `<span class="odd">${b.beats}/${b.unit}</span>` : '';
     return `<div class="cc-bar ${cls}" data-bar="${b.n}" data-from="${b.t}" data-to="${b.t + b.dur}">${b.n > 0 ? `<span class="n">${b.n}</span>` : '<span class="n">lấy đà</span>'}${odd}${inner}</div>`;
@@ -116,7 +122,29 @@ export function renderChart(el, song, opts = {}) {
       if (seg !== curSeg) { curSeg?.classList.remove('on'); curSeg = seg || null; curSeg?.classList.add('on'); }
     }
   }
-  return { setTime, setBeat: (b) => setTime(b == null ? null : b * 60 / tl.first.bpm), timeline: tl };
+  // shrink chord text until it fits its segment (long chords / several chords in one bar on phones)
+  const MIN = 13; // smallest readable chord size; below that, chords of a busy bar wrap onto a 2nd line
+  const fit = () => {
+    for (const bar of root.querySelectorAll('.cc-bar')) bar.classList.remove('wrapped');
+    for (const sg of root.querySelectorAll('.cc-seg')) {
+      const tx = sg.querySelector('.tx'); if (!tx) continue;
+      sg.style.fontSize = ''; sg.classList.remove('stack', 'nat');
+      const cs = getComputedStyle(sg); let fs = parseFloat(cs.fontSize);
+      const avail = sg.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (avail <= 0) continue;
+      let g = 0;
+      while (tx.scrollWidth > avail + 0.5 && fs > MIN && g++ < 16) { fs -= 1; sg.style.fontSize = fs + 'px'; }
+      if (tx.scrollWidth <= avail + 0.5) continue;
+      if (tx.querySelector('.sl')) { sg.classList.add('stack'); if (tx.scrollWidth <= avail + 0.5) continue; sg.classList.remove('stack'); }
+      // still too wide: give this bar's chords their natural width and let them wrap
+      const bar = sg.closest('.cc-bar'); bar.classList.add('wrapped');
+      bar.querySelectorAll('.cc-seg').forEach(x => { x.classList.add('nat'); x.style.fontSize = MIN + 'px'; });
+    }
+  };
+  requestAnimationFrame(fit);
+  if (window.ResizeObserver) { let w = 0, tm = 0; const ro = new ResizeObserver(() => { if (root.clientWidth === w) return; w = root.clientWidth; clearTimeout(tm); tm = setTimeout(fit, 80); }); ro.observe(root); }
+  if (document.fonts?.ready) document.fonts.ready.then(fit);
+  return { setTime, setBeat: (b) => setTime(b == null ? null : b * 60 / tl.first.bpm), timeline: tl, fit };
 }
 
 // Print-ready HTML document of a chart (admin: "Xuất PDF")

@@ -1,4 +1,4 @@
-import { StemPlayer, unlockAudio } from '/app/js/audio.js';
+import { StemPlayer, unlockAudio, GridMetronome, getCtx } from '/app/js/audio.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
 import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
@@ -121,8 +121,9 @@ const audioDuration = (file) => new Promise((ok) => { const a = new Audio(); con
 function freshMain() { const o = $('#main'); const n = o.cloneNode(false); o.replaceWith(n); return n; }
 /* ---------- song editor ---------- */
 const SECTION_NAMES = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Interlude', 'Solo', 'Outro', 'Break', 'Tag', 'Coda'];
-let adminPlayer = null, mixRaf = 0;
-function disposeMixer() { cancelAnimationFrame(mixRaf); if (adminPlayer) { adminPlayer.dispose(); adminPlayer = null; } }
+let adminPlayer = null, mixRaf = 0, adminMm = null, mmRaf = 0;
+function stopAdminMm() { cancelAnimationFrame(mmRaf); if (adminMm) { adminMm.stop(); adminMm = null; } }
+function disposeMixer() { cancelAnimationFrame(mixRaf); stopAdminMm(); if (adminPlayer) { adminPlayer.dispose(); adminPlayer = null; } }
 
 function parseChordTokens(text, bpb, prev) {
   const out = [];
@@ -192,7 +193,20 @@ function songEditor(song) {
 
     <div class="card"><h3>Cấu trúc & hợp âm (theo ô nhịp)<span class="sp"></span>
       <button class="btn tiny" id="chtext">Nhập nhanh bằng chữ</button><button class="btn tiny blue" id="chpdf">Xuất PDF hợp âm</button></h3>
-      <div class="ch-wrap"><div id="cheditor"></div><div class="ch-prev" id="chprev"></div></div>
+      <div class="ch-wrap"><div id="cheditor"></div><div class="ch-right">
+        <div class="ametro" id="ametro">
+          <button class="mx-play" id="amgo" title="Chạy metronome theo marker nhịp/tempo của bài">▶</button>
+          <div class="am-info"><b id="ambpm">–</b><small id="amts">BPM</small></div>
+          <div class="am-dots" id="amdots"></div>
+          <div class="am-pos" id="ampos">Bấm ▶ hoặc bấm vào một ô bên dưới</div>
+          <div class="am-ctl">
+            <select id="amfrom" title="Bắt đầu từ"></select>
+            <select id="amrate" title="Tốc độ click"><option value="1">×1</option><option value="2">×2</option><option value="0.5">÷2</option></select>
+            <select id="amci" title="Đếm vào"><option value="0">Không đếm</option><option value="1" selected>Đếm 1 ô</option><option value="2">Đếm 2 ô</option></select>
+            <input type="range" id="amvol" min="0" max="1.5" step="0.01" value="0.9" title="Âm lượng">
+          </div>
+        </div>
+        <div class="ch-prev" id="chprev"></div></div></div>
     </div>
 
     <div class="card"><h3>Backing track stems</h3>
@@ -237,8 +251,58 @@ function songEditor(song) {
   const chart = () => (song.chart ||= { pickup: 0, pickupChords: [], sections: [] });
   let textMode = false;
   function renderPreview() {
-    preview = renderChart($('#chprev', main), song, { onBarClick: (bar, fromT) => { if (adminPlayer?.duration) adminPlayer.seek(Math.max(0, (+song.offset || 0) + fromT)); } });
+    preview = renderChart($('#chprev', main), song, { onBarClick: (bar, fromT) => {
+      if (adminPlayer?.duration && (adminPlayer.playing || !adminMm)) { adminPlayer.seek(Math.max(0, (+song.offset || 0) + fromT)); return; }
+      amStart(fromT);
+    } });
+    fillFrom();
+    if (adminMm) { const t = adminMm.now(); adminMm.setSong(song); amStart(t, true); }
   }
+  // ---- metronome to check the tempo/meter map while editing ----
+  function fillFrom() {
+    const sel = $('#amfrom', main); if (!sel) return; const cur = sel.value;
+    const tl = buildTimeline(song);
+    sel.innerHTML = (tl.pickup ? `<option value="${tl.pickup.t}">Từ ô lấy đà</option>` : '') + `<option value="0">Từ ô 1</option>` +
+      tl.sections.map(x => `<option value="${x.t}">Từ ${esc(x.name || 'đoạn')} (ô ${x.startBar})</option>`).join('');
+    if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  }
+  function amStart(fromT, keep = false) {
+    if (adminPlayer?.playing) adminPlayer.pause();
+    unlockAudio();
+    const tl = buildTimeline(song);
+    if (tl.noTempo) { toast('Bài chưa có BPM'); return; }
+    cancelAnimationFrame(mmRaf);
+    if (adminMm) adminMm.stop();
+    adminMm = adminMm && keep ? adminMm : new GridMetronome(song);
+    adminMm.setSong(song);
+    adminMm.rate = +$('#amrate', main).value; adminMm.setVol(+$('#amvol', main).value);
+    let t = fromT ?? +$('#amfrom', main).value;
+    const ci = keep ? 0 : +$('#amci', main).value;
+    if (ci) { const b = barAt(tl, Math.max(t, tl.pickup ? tl.pickup.t : 0)); t -= ci * b.full * b.beatDur; }
+    adminMm.start(t);
+    $('#amgo', main).textContent = '■';
+    const end = tl.end;
+    const frame = () => {
+      mmRaf = requestAnimationFrame(frame);
+      if (!adminMm) return;
+      const now = adminMm.now();
+      preview?.setTime(now >= (tl.pickup ? tl.pickup.t : 0) - 1e-6 ? now : null);
+      const b = barAt(tl, now);
+      $('#ambpm', main).textContent = b.bpm;
+      $('#amts', main).textContent = `BPM · ${b.full}/${b.unit}`;
+      const sec = tl.sections.find(x => now >= x.t - 1e-6 && now < x.t + x.dur - 1e-6);
+      $('#ampos', main).textContent = now < (tl.pickup ? tl.pickup.t : 0) ? 'Đếm vào…' : b.pickup ? 'Ô lấy đà' : now >= end ? `Hết bài (ô ${b.n}, lặp nhịp cuối)` : `Ô ${b.n}${sec ? ' · ' + sec.name : ''} · phách ${Math.floor((now - b.t) / b.beatDur + 1e-6) + 1}/${b.beats}`;
+      for (const x of adminMm.popBeats()) $('#amdots', main).innerHTML = Array.from({ length: x.beats }, (_, i) => `<i class="${i === x.beat ? (i ? 'on' : 'on a') : ''}"></i>`).join('');
+    };
+    mmRaf = requestAnimationFrame(frame);
+  }
+  function amStop() { stopAdminMm(); const g = $('#amgo', main); if (g) g.textContent = '▶'; preview?.setTime(null); $('#ampos', main).textContent = 'Đã dừng'; $('#amdots', main).innerHTML = ''; }
+  $('#amgo', main).onclick = () => adminMm ? amStop() : amStart();
+  $('#amrate', main).onchange = () => { if (adminMm) { const t = adminMm.now(); amStart(t, true); } };
+  $('#amvol', main).oninput = (e) => adminMm?.setVol(+e.target.value);
+  $('#amfrom', main).onchange = () => { if (adminMm) amStart(); };
+  { const tl0 = buildTimeline(song); $('#ambpm', main).textContent = tl0.noTempo ? '–' : tl0.first.bpm; $('#amts', main).textContent = `BPM · ${tl0.first.ts.beats}/${tl0.first.ts.unit}`; }
+
   function renderChartEditor() {
     const el = $('#cheditor', main); const c = chart(); const bpb = bpbOf();
     if (textMode) {
@@ -447,7 +511,7 @@ function songEditor(song) {
       const refresh = () => { const anySolo = p.stems.some(s => s.solo); $$('.mx-row', box).forEach(r => { const s = p.stems[+r.dataset.i]; $('.m', r).classList.toggle('on', s.mute); $('.s', r).classList.toggle('on', s.solo); r.classList.toggle('dim', s.mute || (anySolo && !s.solo)); }); $('#mxclick', box).classList.toggle('on', p.clickOn); };
       $('.mx-rows', box).addEventListener('click', (e) => { const b = e.target.closest('.ms'); if (!b) return; const s = p.stems[+b.closest('.mx-row').dataset.i]; if (b.classList.contains('m')) s.mute = !s.mute; else s.solo = !s.solo; p.applyGains(); refresh(); });
       $('.mx-rows', box).addEventListener('input', (e) => { const s = p.stems[+e.target.closest('.mx-row').dataset.i]; s.vol = +e.target.value; p.applyGains(); });
-      $('#mxplay', box).onclick = () => { unlockAudio(); p.toggle(); };
+      $('#mxplay', box).onclick = () => { unlockAudio(); if (adminMm) amStop(); p.toggle(); };
       $('#mxclick', box).onclick = () => { p.clickOn = !p.clickOn; refresh(); };
       let seeking = false;
       $('#mxseek', box).addEventListener('input', () => { seeking = true; });

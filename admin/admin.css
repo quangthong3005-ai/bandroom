@@ -102,7 +102,21 @@ h3 .sp { flex: 1; }
 .add-chords input { flex: 1; }
 .add-chords .nb { width: 90px; }
 .quick-secs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.ch-prev { position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.ch-right { position: sticky; top: 70px; display: grid; gap: 10px; max-height: calc(100vh - 90px); grid-template-rows: auto minmax(0, 1fr); }
+.ch-prev { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.ametro { display: grid; grid-template-columns: 44px auto 1fr; grid-template-areas: "go info dots" "pos pos pos" "ctl ctl ctl"; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--sh); }
+.ametro .mx-play { grid-area: go; }
+.am-info { grid-area: info; display: grid; line-height: 1.05; }
+.am-info b { font-size: 26px; color: var(--ac); }
+.am-info small { font-size: 11px; color: var(--mu); font-weight: 700; }
+.am-dots { grid-area: dots; display: flex; gap: 6px; flex-wrap: wrap; }
+.am-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--s3); }
+.am-dots i.on { background: #7FB0FF; }
+.am-dots i.on.a { background: var(--hl); }
+.am-pos { grid-area: pos; font-size: 13px; font-weight: 700; color: var(--tx); }
+.am-ctl { grid-area: ctl; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.am-ctl select { width: auto; padding: 4px 6px; font-size: 12px; }
+.am-ctl input[type=range] { flex: 1; min-width: 80px; padding: 0; border: 0; accent-color: var(--hl); }
 .ch-text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
 /* mixer */
 .mixer { display: grid; gap: 10px; }
@@ -151,7 +165,7 @@ h3 .sp { flex: 1; }
 #toast.show { transform: translate(-50%, 0); opacity: 1; }
 dialog { background: #fff; color: var(--tx); border: 1px solid var(--line); border-radius: 14px; width: min(720px, 92vw); }
 dialog pre { background: var(--bg); padding: 12px; border-radius: 8px; max-height: 50vh; overflow: auto; white-space: pre-wrap; font-size: 12px; }
-@media (max-width: 1000px) { .ch-wrap { grid-template-columns: 1fr; } .ch-prev { position: static; } }
+@media (max-width: 1000px) { .ch-wrap { grid-template-columns: 1fr; } .ch-prev, .ch-right { position: static; max-height: none; } }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .side { position: static; height: auto; } .sl-wrap { grid-template-columns: 1fr; } .grid { grid-template-columns: repeat(2, 1fr); } .c3, .c6 { grid-column: span 2; } }
 
 /* ---------- score editor ---------- */
