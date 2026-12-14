@@ -586,7 +586,7 @@ function viewSong(view, id, q) {
   ctx.setRate = setRate;
   function mmStart() { if (L.live.state.role === 'leader') { leaderToggle(song, nav); return; } if (mm.running) mm.stop(); if (player?.playing) player.pause(); mm.endT = null;
     const n = songCountIn(song); let fromT = startT;
-    if (n && !mm.tl.noTempo) { const b = barAt(mm.tl, Math.max(startT, mm.tl.pickup ? mm.tl.pickup.t : 0)); fromT = startT - n * b.full * b.beatDur; }
+    if (n && !mm.tl.noTempo) { const b = barAt(mm.tl, Math.max(startT, mm.tl.pickup ? mm.tl.pickup.t : 0)); fromT = startT - n * b.full * b.beatDur - (ctx.countVoice && startT > 0.01 ? barAt(mm.tl, startT - 1e-6).beatDur : 0); } // + one beat for the section name before the "1"
     // from the top of a song whose backing has click bars before the intro: run those bars too (+ the beat where the name is said)
     if (!n && startT <= (mm.tl.pickup ? mm.tl.pickup.t : 0) + 0.01 && +song.preroll > 0 && ctx.countVoice?.leadIn) fromT = Math.min(fromT, -(+song.offset || 0) - (ctx.countVoice.leadIn - 0.06));
     ctx.countTo = n && startT > 0.01 ? startT : null; ctx.cueT = null;
@@ -865,7 +865,7 @@ function startBeatLoop(view, sctx) {
       const running = !!((p && p.playing) || mm.running);
       if (sctx.voice) sctx.voice.tick(t, p && p.playing ? (p.rate || 1) : mm.running ? mm.scale : 1, running && t != null);
       if (sctx.countVoice) sctx.countVoice.tick(t, p && p.playing ? (p.rate || 1) : mm.running ? mm.scale : 1, running && t != null, target != null && target > 0.01 ? target : null);
-      if (p && p !== sctx.mixedPlayer && p.stems?.length && playerSongId === sctx.song.id) { sctx.mixedPlayer = p; p.leadIn = sctx.countVoice?.leadIn || 0; for (const k of ['click', 'count', 'backing']) sctx.applyMix?.(k, mixLevel(k)); }
+      if (p && p !== sctx.mixedPlayer && p.stems?.length && playerSongId === sctx.song.id) { sctx.mixedPlayer = p; p.leadIn = sctx.countVoice?.leadIn || 0; p.ciVoiceLead = !!sctx.countVoice; for (const k of ['click', 'count', 'backing']) sctx.applyMix?.(k, mixLevel(k)); }
       if (t == null && !running && sctx.cueT != null) t = sctx.cueT; // ready position chosen by the leader
       if (target == null) target = mm.tl.pickup ? mm.tl.pickup.t : 0;
       // counting in to a chosen bar: keep the playhead parked on that bar instead of running through the bars before it
@@ -1431,7 +1431,7 @@ function scheduleBreak(m) {
   later(() => {
     chain.breakMm?.stop(); chain.breakMm = mm;
     mm.start(0, L.ctxTimeForServer(m.at));
-    if (item.voice !== false) speakBreak(getCtx(), mm.out, tl, (t) => mm.ctxOf(t), { skipLast: +next?.preroll > 0 && !!next?.chart?.sections?.length }).catch(() => {}); // spoken "1 . 2 . 1 2 3 4" into the next song, same in-ear route as the click
+    if (item.voice !== false) speakBreak(getCtx(), mm.out, tl, (t) => mm.ctxOf(t), { next }).catch(() => {}); // spoken "1 . 2 . 1 2 3 4" into the next song, same in-ear route as the click
     showBreak(item, next, mm, tl);
   }, m.at - L.serverNow() - 400);
 }

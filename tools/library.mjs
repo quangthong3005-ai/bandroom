@@ -41,7 +41,7 @@ function normChart(c) {
   return {
     pickup: Math.max(0, +c.pickup || 0),
     pickupChords: (c.pickupChords || []).filter(x => x && x.c).map(x => ({ c: String(x.c), beats: +x.beats || 1 })),
-    sections: (c.sections || []).map(sec => ({ name: sec.name || '', bars: +sec.bars || 0, ...(/^\d+\/\d+$/.test(sec.timeSig || '') ? { timeSig: sec.timeSig } : {}), ...(+sec.bpm > 0 ? { bpm: Math.round(+sec.bpm * 100) / 100 } : {}), chords: (sec.chords || []).filter(x => x && x.c).map(x => ({ c: String(x.c), beats: +x.beats || 1 })) })),
+    sections: (c.sections || []).map(sec => ({ name: sec.name || '', bars: +sec.bars || 0, ...(/^\d+\/\d+$/.test(sec.timeSig || '') ? { timeSig: sec.timeSig } : {}), ...(+sec.bpm > 0 ? { bpm: Math.round(+sec.bpm * 100) / 100 } : {}), ...(typeof sec.say === 'string' && sec.say.trim() ? { say: sec.say.trim().slice(0, 40) } : {}), chords: (sec.chords || []).filter(x => x && x.c).map(x => ({ c: String(x.c), beats: +x.beats || 1 })) })),
   };
 }
 

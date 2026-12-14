@@ -6,23 +6,42 @@
 import { buildTimeline, barAt } from './theory.js';
 import { getCtx, stereoGain, connectRoute, routeFor, routingOn } from './audio.js';
 
-const CUE_NAMES = ['1', '2', '3', '4', '5', '6', '7', '8', 'All In', 'Bass Solo', 'Break', 'Bridge', 'Build', 'Chorus', 'Drums Solo', 'Ending', 'Full Band', 'Guitar Solo',
-  'Instrumental', 'Interlude', 'Intro', 'Key Change', 'Keys Solo', 'Last Time', 'Outro', 'Post Chorus', 'Pre Chorus', 'Pre', 'Repeat', 'Sax Solo', 'Solo', 'Stop', 'Tag', 'Tutti', 'Vamp', 'Verse'];
+const CUE_NAMES = ['1', '2', '3', '4', '5', '6', '7', '8', 'A Cappella', 'Again', 'All In', 'Bass Solo', 'Break', 'Breakdown', 'Bridge', 'Build', 'Chant', 'Chorus', 'Coda', 'Double Time', 'Down', 'Drop', 'Drums Solo',
+  'Ending', 'Fade Out', 'Fill', 'Full Band', 'Groove', 'Guitar Solo', 'Half Time', 'Hit', 'Hook', 'Instrumental', 'Interlude', 'Intro', 'Key Change', 'Keys Solo', 'Last Time', 'Medley', 'Modulation',
+  'Outro', 'Piano Solo', 'Post Chorus', 'Pre Chorus', 'Pre Hook', 'Pre', 'Rap', 'Refrain', 'Repeat', 'Riff', 'Sax Solo', 'Solo', 'Stop', 'Tag', 'Theme', 'Turnaround', 'Tutti', 'Vamp', 'Verse', 'Vocal'];
+export const CUE_LIST = CUE_NAMES.filter(n => !/^\d$/.test(n));
 const NUM = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', mot: '1', hai: '2', ba: '3', bon: '4', nam: '5', sau: '6', bay: '7', tam: '8' };
-const SYN = { prechorus: 'prechorus', pre_chorus: 'prechorus', pre: 'pre', post: 'post', postchorus: 'postchorus', chorus: 'chorus', hook: 'chorus', diep_khuc: 'chorus', dk: 'chorus',
-  verse: 'verse', phien_khuc: 'verse', pk: 'verse', intro: 'intro', mo_dau: 'intro', dao_dau: 'intro', outro: 'outro', coda: 'outro', ending: 'outro', ket: 'outro', ket_thuc: 'outro', end: 'end', bridge: 'bridge', cau: 'bridge', cau_noi: 'bridge',
+const SYN = { prechorus: 'prechorus', pre_chorus: 'prechorus', pre: 'pre', post: 'post', postchorus: 'postchorus', chorus: 'chorus', hook: 'hook', pre_hook: 'pre_hook', prehook: 'pre_hook', diep_khuc: 'chorus', dk: 'chorus',
+  verse: 'verse', phien_khuc: 'verse', pk: 'verse', intro: 'intro', mo_dau: 'intro', dao_dau: 'intro', outro: 'outro', coda: 'coda', ending: 'outro', ket: 'outro', ket_thuc: 'outro', end: 'end', bridge: 'bridge', cau: 'bridge', cau_noi: 'bridge',
   inst: 'instrumental', instrumental: 'instrumental', interlude: 'interlude', gian_tau: 'interlude', giantau: 'interlude', full_band: 'full_band', fullband: 'full_band', solo: 'solo',
-  break: 'break', tag: 'tag', vamp: 'vamp', tutti: 'tutti', all_in: 'all_in', allin: 'all_in', stop: 'stop', build: 'build', key_change: 'key_change', last_time: 'last_time', repeat: 'repeat' };
-const INST = { guitar: 'guitar', gtr: 'guitar', keys: 'keys', piano: 'keys', bass: 'bass', drum: 'drums', drums: 'drums', sax: 'sax', violin: 'violin' };
+  break: 'break', tag: 'tag', vamp: 'vamp', tutti: 'tutti', all_in: 'all_in', allin: 'all_in', stop: 'stop', build: 'build', key_change: 'key_change', last_time: 'last_time', repeat: 'repeat', rap: 'rap', drop: 'drop', breakdown: 'breakdown', refrain: 'refrain', theme: 'theme', fill: 'fill', groove: 'groove', riff: 'riff', turnaround: 'turnaround',
+  fade: 'fade_out', fade_out: 'fade_out', fadeout: 'fade_out', vocal: 'vocal', vocals: 'vocal', a_cappella: 'a_cappella', acapella: 'a_cappella', a_capella: 'a_cappella', hit: 'hit', hits: 'hit', again: 'again', down: 'down',
+  half_time: 'half_time', halftime: 'half_time', double_time: 'double_time', doubletime: 'double_time', modulation: 'modulation', medley: 'medley', chant: 'chant', ngam: 'instrumental', dao: 'intro', lap_lai: 'repeat' };
+const INST = { guitar: 'guitar', gtr: 'guitar', keys: 'keys', piano: 'piano', pno: 'piano', bass: 'bass', drum: 'drums', drums: 'drums', sax: 'sax', violin: 'violin' };
 const TWO = { prechorus: ['pre', 'chorus'], postchorus: ['post', 'chorus'], all_in: ['all', 'in'], last_time: ['last', 'time'] };
 const ALT = { instrumental: ['inst', 'interlude', 'solo'], interlude: ['instrumental', 'inst'], postchorus: ['chorus'], tag: ['outro'], end: ['ending', 'outro'] };
 
+// typo-tolerant: "Brigde" → bridge, "Outtro" → outro, "Chrous" → chorus (Damerau–Levenshtein ≤ 1, or ≤ 2 for long words)
+function dist(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+function fix(tok, dict) {
+  if (dict[tok] || tok.length < 4) return tok;
+  let best = null, bd = 9; for (const k of Object.keys(dict)) { if (k.includes('_')) continue; const x = dist(tok, k); if (x < bd) { bd = x; best = k; } }
+  return bd <= (tok.length >= 7 ? 2 : 1) ? best : tok;
+}
 const slug = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 export function guess(name) {
   let s = slug(name).replace(/^(cue|guide|vox|voice)_/, '').replace(/^\d{2,3}_/, '');
   if (NUM[s]) return NUM[s];
   if (/^[1-8]$/.test(s)) return s;
-  const t = s.split('_');
+  const t = s.split('_').map(x => INST[x] ? x : fix(fix(x, SYN), INST));
+  s = t.join('_');
   const inst = t.map(x => INST[x]).find(Boolean);
   if (t.includes('solo') && inst) return inst + '_solo';
   if (inst && t.length === 1) return inst;
@@ -34,9 +53,10 @@ export function guess(name) {
 }
 const CUE_KEY = Object.fromEntries(CUE_NAMES.map(n => [guess(n), n]));
 // cue key (file) for a spoken word — note the two-word cues already exist as one file ("Pre Chorus")
-function wordsFor(text) {
+function wordsFor(text, say) {
+  if (say) { const k0 = guess(say); if (k0 && CUE_KEY[k0]) return { words: [k0] }; }
   const k = guess(text);
-  if (!k) return { words: [], note: `không nhận ra tên đoạn “${text}” → chỉ đếm số` };
+  if (!k) return { words: [], note: `chưa có giọng đọc cho “${text}” → chọn “Đọc là” bên cạnh, hoặc đặt lại tên đoạn` };
   const b = k.replace(/_[1-9]$/, '');
   if (CUE_KEY[b]) return { words: [b] };
   if (TWO[b] && TWO[b].every(w => CUE_KEY[w])) return { words: TWO[b] };
@@ -86,22 +106,15 @@ export function planSong(song, { countBars = 1, leadBeats = 1, halfBar = true } 
     const name = (S.name || '').trim(); if (!name) return;
     const T = off + S.t;
     const pb = barAt(tl, S.t - 1e-6); const n = Math.round(pb.full), bt = pb.beatDur, bl = n * bt;
-    const { words, note } = wordsFor(name);
-    const row = { bar: S.startBar, name, words: words.map(w => CUE_KEY[w] || w), countin: false, note: note || '' };
+    const { words, note } = wordsFor(name, song.chart?.sections?.[i]?.say);
+    const row = { bar: S.startBar, name, si: i, words: words.map(w => CUE_KEY[w] || w), countin: false, note: note || '' };
     rows.push(row); if (note) warns.push(note);
     let ci = i === 0 || guess(name)?.startsWith('intro');
-    let pre = countBars + (ci && halfBar ? 1 : 0), squeeze = false;
+    let pre = countBars + (ci && halfBar ? 1 : 0); const squeeze = false;
     const lead = words.length ? leadBeats * bt : 0;
     const pr = i === 0 ? Math.round(+song.preroll || 0) : 0;
-    if (pr > 0) {
-      // the click bar(s) already in the backing ARE the count: name one beat before them, then 1 2 3 4 (two bars → "1 . 2 . | 1 2 3 4"); the name may fall before the file starts — the app plays it, the player waits that beat
-      pre = pr; ci = pr >= 2 && halfBar;
-      row.note = `${row.words.join(' ') || 'tên đoạn'} 1 phách trước ô click có sẵn, rồi đếm ${ci ? '“1 . 2 .” + ' : ''}1 2 3 4 trong ${pr} ô click`;
-    } else if (T - pre * bl - lead < -1e-4) {
-      if (ci && T - countBars * bl - lead >= -1e-4) { pre = countBars; ci = false; row.note += (row.note ? '; ' : '') + 'thiếu chỗ cho “1 . 2 .” → chỉ đếm 1 ô'; }
-      else if (T - countBars * bl >= -1e-4) { pre = countBars; ci = false; squeeze = true; if (i === 0 && +song.preroll > 0) row.note = `đếm trong ${+song.preroll} ô click có sẵn trước intro: “${row.words.join(' ') || 1}” 2 3 4`; else { const m = `${name} (ô ${S.startBar}): thiếu chỗ → đọc tên ở phách 1 rồi đếm 2 3 4. Muốn đủ count-in hãy để thêm khoảng trống đầu backing (tăng “Ô 1 bắt đầu lúc”).`; row.note = m; warns.push(m); } }
-      else { const m = `${name} (ô ${S.startBar}): không đủ chỗ để đếm trước — đầu file backing quá ngắn`; row.note = m; warns.push(m); return; }
-    }
+    if (pr > 0) { pre = pr; ci = pr >= 2 && halfBar; if (!note) row.note = `“${row.words.join(' ')}” 1 phách trước ô click có sẵn, rồi 1 2 3 4`; }
+    else if (T - pre * bl - lead < -1e-4 && !note) row.note = 'đầu file chưa đủ chỗ → app tự chờ trước khi phát backing';
     row.countin = ci;
     const start = T - pre * bl;
     for (let b = 0; b < pre; b++) {
@@ -142,19 +155,25 @@ export function wav24(samples, sr) {
 }
 
 /* ---- live: speak the count over a setlist break / count-in segment (numbers only: "1 . 2 . 1 2 3 4" in the last two bars) ---- */
-export async function speakBreak(c, dest, tl, ctxOf, { bars = 2, skipLast = false } = {}) {
+export async function speakBreak(c, dest, tl, ctxOf, { bars = 2, next = null } = {}) {
   const B = tl.bars; if (!B.length) return;
-  const last = B.slice(-Math.min(bars, B.length));
+  if (next && +next.preroll > 0 && next.chart?.sections?.length) return; // the next song's click bar is its count — its own Count says the name a beat before
+  const ntl = next?.chart?.sections?.length ? buildTimeline(next) : null; const S0 = ntl?.sections?.[0];
+  const words = S0 ? wordsFor(S0.name || '', next.chart.sections[0]?.say).words : [];
+  let use = Math.min(bars, B.length);
+  // the name needs one beat before the first counted bar; give up the "1 . 2 ." bar if that is what makes room
+  if (words.length && use === B.length && use > 1) use--;
+  const last = B.slice(-use);
   const cues = [];
   last.forEach((b, j) => {
     const n = Math.round(b.full); const half = last.length > 1 && j === 0 && n % 2 === 0 && n >= 4;
     const nums = half ? [[0, '1'], [n / 2, '2']] : Array.from({ length: n }, (_, k) => [k, String(k + 1)]);
     for (const [k, key] of nums) cues.push({ t: b.t + k * b.beatDur, key, slot: b.beatDur * (half ? n / 2 : 1) });
   });
-  if (skipLast) cues.pop(); // next song's own Count says its section name on that beat, right before its click bar
+  if (words.length && B.length > use) { const bt = last[0].beatDur, sl = bt / words.length; words.forEach((w, j) => cues.push({ t: last[0].t - bt + j * sl, key: w, slot: sl, kind: 'word' })); }
   const lib = await loadCues(c, cues.map(x => x.key));
   const now = c.currentTime;
-  for (const q of cues) { const at = ctxOf(q.t); if (at > now + 0.02) playCue(c, dest, lib[q.key], at, Math.min(q.slot, 0.9), 'num'); }
+  for (const q of cues) { const at = ctxOf(q.t); if (at > now + 0.02) playCue(c, dest, lib[q.key], at, Math.min(q.slot, 0.9), q.kind || 'num'); }
 }
 
 /* ---- live Count track generated by the app: follows any clock (backing, metronome, live) — tick(t, scale, running, countTo) every frame ---- */
@@ -178,15 +197,13 @@ export class CountVoice {
   setVol(v) { this.vol = v; this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.015); }
   // spoken count-in into a chosen bar (practice from the middle): name + numbers over the count-in bars
   _countIn(from, to) {
-    const tl = this.tl; const S = tl.sections.find(x => Math.abs(x.t - to) < 1e-3); const out = [];
+    const tl = this.tl; const si = tl.sections.findIndex(x => Math.abs(x.t - to) < 1e-3); const S = tl.sections[si]; const out = [];
     const b = barAt(tl, to - 1e-6); const n = Math.round(b.full), bt = b.beatDur, bl = n * bt;
-    const bars = Math.max(1, Math.round((to - from) / bl)); const words = S ? wordsFor(S.name || '').words : [];
-    const two = bars >= 2 && n % 2 === 0 && n >= 4; const start = to - (two ? 2 : 1) * bl;
-    if (two) { out.push({ t: start, key: '1', slot: bl / 2 }, { t: start + bl / 2, key: '2', slot: bl / 2 }); }
-    const last = to - bl;
-    const lead = words.length && (two ? start - bt >= from - 1e-3 : false);
-    for (let k = 0; k < n; k++) { if (k === 0 && words.length && !lead) continue; out.push({ t: last + k * bt, key: String(k + 1), slot: bt }); }
-    if (words.length) { const w0 = lead ? start - bt : last; const sl = bt / words.length; words.forEach((w, j) => out.push({ t: w0 + j * sl, key: w, slot: sl, kind: 'word' })); }
+    const words = S ? wordsFor(S.name || '', this.song.chart?.sections?.[si]?.say).words : [];
+    const two = n % 2 === 0 && n >= 4 && to - from >= 2 * bl - 1e-3; const start = to - (two ? 2 : 1) * bl;
+    if (two) out.push({ t: start, key: '1', slot: bl / 2 }, { t: start + bl / 2, key: '2', slot: bl / 2 });
+    for (let k = 0; k < n; k++) out.push({ t: to - bl + k * bt, key: String(k + 1), slot: bt });
+    const sl = bt / Math.max(1, words.length); words.forEach((w, j) => out.push({ t: start - bt + j * sl, key: w, slot: sl, kind: 'word' })); // name: one beat BEFORE the "1"
     return out.sort((a, b) => a.t - b.t);
   }
   tick(t, scale = 1, running = true, countTo = null) {

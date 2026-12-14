@@ -384,3 +384,4 @@ html .cc .cc-bar.pick { background: repeating-linear-gradient(135deg, var(--s2) 
 .se-page svg { fill: #000; }
 .mx3-m { color: var(--tx); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+select.cg-say { height: 30px; font-size: 13px; padding: 0 6px; max-width: 190px; }

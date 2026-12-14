@@ -570,11 +570,16 @@ function songEditor(song) {
     const out = $('#cg-out', main); e.target.disabled = true; e.target.textContent = 'Đang tạo…';
     try {
       cgRes = await CG.renderSongCount(song, { countBars: +$('#cg-bars', main).value, halfBar: $('#cg-half', main).checked, length: song.tracks?.backing?.dur || 0 });
-      out.innerHTML = `<table class="cg-tab"><tr><th>Ô</th><th>Đoạn</th><th>Đọc</th><th>Kiểu</th><th></th></tr>${cgRes.rows.map(r => `<tr class="${r.note ? 'w' : ''}"><td>${r.bar}</td><td>${esc(r.name)}</td><td>${esc(r.words.join(' ') || '—')}</td><td>${r.countin ? 'count-in “1 . 2 .”' : 'đếm 1 ô'}</td><td>${esc(r.note)}</td></tr>`).join('')}</table>
+      out.innerHTML = `<table class="cg-tab"><tr><th>Ô</th><th>Đoạn</th><th>Đọc là</th><th>Kiểu</th><th></th></tr>${cgRes.rows.map(r => `<tr class="${r.note ? 'w' : ''}"><td>${r.bar}</td><td>${esc(r.name)}</td><td><select class="cg-say" data-si="${r.si}" title="Đọc là"><option value="">${r.words.length && !(song.chart.sections[r.si] || {}).say ? 'Tự động: ' + esc(r.words.join(' ')) : (song.chart.sections[r.si] || {}).say ? 'Tự động' : '— chọn —'}</option>${CG.CUE_LIST.map(n => `<option ${(song.chart.sections[r.si] || {}).say === n ? 'selected' : ''}>${n}</option>`).join('')}</select></td><td>${r.countin ? 'count-in “1 . 2 .”' : 'đếm 1 ô'}</td><td>${esc(r.note)}</td></tr>`).join('')}</table>
         ${cgRes.before ? `<div class="chk warn">Tên đoạn đầu nằm ${cgRes.before.toFixed(2)}s trước đầu file (1 phách trước ô click) nên file xuất không chứa chữ này. Khi phát trong app thì app tự đọc đủ và chờ đúng 1 phách.</div>` : ''}<div class="help">File ${fmtT(cgRes.duration)} · WAV 24-bit 48 kHz mono${song.tracks?.backing ? ' · dài bằng backing' : ''}. Ô 1 của chart rơi đúng ${song.offset || 0}s trong file.</div>
         <div class="row-actions"><button class="btn small" data-cg="play">▶ Nghe thử</button><button class="btn small primary" data-cg="use">Dùng làm track Count</button><button class="btn small" data-cg="wav">WAV</button><button class="btn small" data-cg="mp3">MP3</button></div>`;
     } catch (err) { out.innerHTML = `<div class="chk bad">${esc(err.message)}</div>`; cgRes = null; }
     e.target.disabled = false; e.target.textContent = 'Tạo lại';
+  };
+  $('#cg-out', main).onchange = (e) => {
+    const sel = e.target.closest('.cg-say'); if (!sel) return; const sec = song.chart.sections[+sel.dataset.si]; if (!sec) return;
+    if (sel.value) sec.say = sel.value; else delete sec.say;
+    save(); $('#cg-make', main).click(); adminCount?.setSong(song);
   };
   $('#cg-out', main).onclick = async (e) => {
     const b = e.target.closest('[data-cg]'); if (!b || !cgRes) return; const a = b.dataset.cg;

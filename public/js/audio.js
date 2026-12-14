@@ -202,7 +202,7 @@ export class StemPlayer extends EventTarget {
     const bd = bar.beatDur, B = bar.full;
     const clicks = [];
     for (let k = 0; k < n * B; k++) clicks.push({ dt: -(n * B - k) * bd, beat: k % B, accent: k % B === 0, n: n * B - k });
-    return { downPos: this.offset + downT, lead: n * B * bd, clicks, snapPos: t > origin + 0.01 ? this.offset + downT : pos };
+    return { downPos: this.offset + downT, lead: n * B * bd, clicks, snapPos: t > origin + 0.01 ? this.offset + downT : pos, bd, mid: t > origin + 0.01 };
   }
 
   async load(defs, getBuffer, onProgress) {
@@ -384,7 +384,7 @@ export class StemPlayer extends EventTarget {
       const ci = this._countIn(pos, this.countInBars);
       pos = ci.snapPos;
       const lead = ci.downPos - pos; // audio before the downbeat (pickup / intro silence)
-      const downCtx = now + Math.max(ci.lead, lead + (pos <= 0.01 ? pre : 0));
+      const downCtx = now + Math.max(ci.lead + (this.ciVoiceLead && ci.mid ? ci.bd : 0), lead + (pos <= 0.01 ? pre : 0)); // + a beat for the spoken section name
       startCtx = downCtx - lead;
       for (const k of ci.clicks) {
         const t = downCtx + k.dt;
