@@ -129,6 +129,8 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 
 **Bắt đầu buổi diễn (Leader)**: tab Live → mở buổi diễn → chọn setlist → bấm **▶ Bắt đầu buổi diễn**: cả band sang bài 1, cùng vào và chạy liền tới hết setlist. Nút ▶ cạnh từng bài: bắt đầu từ bài đó; chạm tên bài: đưa cả band tới bài đó nhưng chưa phát.
 
+**Đếm vào theo setlist (Leader)**: đếm vào thuộc về từng buổi diễn chứ không thuộc về bài. Trên trang Live, phía trên mỗi bài có dòng **＋ Thêm đếm vào**: chọn số ô, tempo (để trống = theo bài) và nhịp (để trống = theo bài). Ví dụ: 2 ô theo tempo bài 1 trước bài 1; 1 ô 3/4 ở 150 BPM giữa bài 1 và bài 2. App phát click đếm vào (ra cổng in-ear nếu bật định tuyến), máy thành viên hiện khung **ĐẾM VÀO**. Backing của bài **không bị ảnh hưởng**: ô 1 của bài vào đúng lúc đếm xong (đã đo trùng tới từng mẫu). Đuôi ngân của bài trước vẫn được giữ trong lúc đếm. Cài đặt này lưu trên máy leader.
+
 **Thanh điều khiển khi diễn** (cuối trang bài, trên mọi máy): trạng thái **ĐANG DIỄN / ĐẾM VÀO / SẴN SÀNG / ĐANG DỪNG**, bài mấy/tổng, đoạn + ô đang chạy, thanh tiến độ của bài, bài tiếp theo (kèm nghỉ nếu có), số thành viên sẵn sàng. Leader có ▶/■ lớn, ⏮ ⏭ và nút ≡ về danh sách. Rời trang bài để xem danh sách thì band vẫn chạy; trên trang Live có nút "Đang diễn: … — mở trang bài". **Kết thúc** trên trang Live đưa mọi máy ra khỏi buổi diễn.
 
 **Dừng và chọn ô (Leader)**: bấm ■ để dừng, cả band dừng và hiện **SẴN SÀNG · vào từ ô X**, tức ô đang dừng. Leader chạm vào ô khác trên chord chart thì cả band (kể cả backing track) chuyển tới ô đó. Bấm ▶: có đếm vào ít nhất 1 ô (click ra cổng in-ear nếu đã bật định tuyến, không ra FOH), rồi backing và metronome của mọi máy cùng vào đúng ô đã chọn. Khi đang phát thì không chọn ô được, phải dừng trước.
