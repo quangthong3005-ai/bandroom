@@ -8,7 +8,7 @@ import * as C from './cloud.js';
 import { SheetVoice } from './score.js';
 import { speakBreak } from './countgen.js';
 import { renderMixer, level as mixLevel } from './mixer.js';
-const applyTheme = () => { let t = localStorage.getItem('br.theme') || 'dark'; if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.documentElement.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'light' ? '#F6F5FB' : '#0B0D17'; };
+const applyTheme = () => { let t = localStorage.getItem('br.theme') || 'light'; if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.documentElement.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'light' ? '#FFFFFF' : '#0B0D17'; };
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if (localStorage.getItem('br.theme') === 'auto') applyTheme(); });
 import { renderSheets, releaseSheetUrls } from './sheet.js';
 
@@ -1068,7 +1068,7 @@ function viewSettings(view) {
         <label class="set-row"><div><b>Phần tôi chơi</b><small>Leader thấy bạn chơi gì khi vào buổi diễn</small></div>
           <select id="role">${ROLES.map(([v, l]) => `<option value="${v}" ${prefs.role === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         ${anyStems ? `        <label class="set-row"><div><b>Tải backing track về máy</b><small>Tắt nếu máy ít dung lượng — chỉ tải sheet</small></div><input type="checkbox" class="sw" id="dlstems" ${prefs.downloadStems ? 'checked' : ''}></label>` : ''}
-        <label class="set-row"><div><b>Giao diện</b><small>Tối đỡ chói trên sân khấu</small></div><select class="txt" id="theme">${[['dark', 'Tối'], ['light', 'Sáng'], ['auto', 'Theo máy']].map(([v, l]) => `<option value="${v}" ${(localStorage.getItem('br.theme') || 'dark') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="set-row"><div><b>Giao diện</b><small>Sáng dễ nhìn ban ngày · Tối đỡ chói khi diễn</small></div><select class="txt" id="theme">${[['light', 'Sáng'], ['dark', 'Tối (sân khấu)'], ['auto', 'Theo máy']].map(([v, l]) => `<option value="${v}" ${(localStorage.getItem('br.theme') || 'light') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="set-row"><div><b>Sheet đen tuyền</b><small>Nền đen hoàn toàn cho hợp âm và sheet khi diễn</small></div><input type="checkbox" class="sw" id="dark" ${prefs.darkSheet ? 'checked' : ''}></label>
         <label class="set-row"><div><b>Nháy theo nhịp</b><small>Chấm tròn nhấp nháy theo phách</small></div><input type="checkbox" class="sw" id="flash" ${prefs.flash ? 'checked' : ''}></label>
         ${anyStems ? `        <label class="set-row"><div><b>Tiết kiệm RAM</b><small>Dùng cho máy yếu/cũ nếu app bị tải lại khi phát stems</small></div><input type="checkbox" class="sw" id="lowmem" ${prefs.lowMem ? 'checked' : ''}></label>` : ''}
@@ -1491,7 +1491,7 @@ function viewSync(view) {
   const role = st.role;
   const instName = esc((ROLES.find(r => r[0] === prefs.role) || ROLES[0])[1]);
   const canLead = L.isLocalHost() || localStorage.getItem('br.live.leaderDevice') === '1';
-  const memberRows = () => st.members.map(m => `<div class="row"><span class="num ico" style="--c:${m.role === 'leader' ? '#8B5CF6' : '#22C55E'}">${esc((m.name || '?')[0])}</span>
+  const memberRows = () => st.members.map(m => `<div class="row"><span class="num ico" style="--c:${m.role === 'leader' ? '#2563EB' : '#22C55E'}">${esc((m.name || '?')[0])}</span>
       <div class="row-main"><b>${esc(m.name)}${m.role === 'leader' ? ' · Leader' : ''}</b><small>${esc(m.inst || '')}${m.status?.rtt != null && m.role !== 'leader' ? ' · ping ' + m.status.rtt + 'ms' : ''}${m.status?.err != null ? ' · lệch ' + (m.status.err > 0 ? '+' : '') + m.status.err + 'ms' : ''}${m.status?.lat ? ' · bù ' + m.status.lat + 'ms' : ''}${m.status?.sound === false ? ' · chỉ xem' : ''}</small></div>
       <div class="row-tags">${m.role === 'member' ? (m.status?.ready ? '<span class="tag ok">Sẵn sàng</span>' : '<span class="tag">Đang nạp…</span>') : ''}</div></div>`).join('') || '<div class="empty small">Chưa có ai kết nối</div>';
   const connecting = !!st.want && !st.connected;

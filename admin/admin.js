@@ -474,7 +474,7 @@ function songEditor(song) {
   dropzone($('#sheetdrop'), addSheets);
 
   /* ----- Backing + Count (original files, kept on this Mac) ----- */
-  const TRK = [['backing', 'Backing track', '#8B5CF6', 'Bản mix ra FOH'], ['count', 'Count (đếm + click)', '#E5484D', 'Bạn tự soạn — ra in-ear']];
+  const TRK = [['backing', 'Backing track', '#2563EB', 'Bản mix ra FOH'], ['count', 'Count (đếm + click)', '#E5484D', 'Bạn tự soạn — ra in-ear']];
   let mediaHere = {};
   const trkLine = (t) => [t.fmt?.split(' · ')[0], t.bits ? t.bits + '-bit' : '', t.sr ? (t.sr / 1000) + ' kHz' : '', t.ch ? (t.ch === 1 ? 'mono' : t.ch === 2 ? 'stereo' : t.ch + ' kênh') : '', t.dur ? fmtT(t.dur) : '', t.size ? fmtMB(t.size) : ''].filter(Boolean).join(' · ');
   const renderTracks = () => {

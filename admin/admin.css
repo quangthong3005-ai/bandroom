@@ -3,29 +3,30 @@
 :root {
   --bg: #0B0D17; --s1: #141826; --s2: #1C2133; --s3: #2A3046; --line: rgba(255,255,255,.10); --line2: rgba(255,255,255,.18);
   --tx: #F1F5F9; --mu: #A3AEC2; --mu2: #7A849C;
-  --ac: #7C3AED; --ac-ink: #FFFFFF; --hl: #A78BFA; --hlbg: rgba(124,58,237,.20); --go: #22C55E; --go-ink: #052E16;
+  --ac: #2563EB; --ac-ink: #FFFFFF; --hl: #60A5FA; --hlbg: rgba(var(--ac-rgb),.20); --go: #22C55E; --go-ink: #052E16; --ac-rgb: 37,99,235; --hl-rgb: 96,165,250;
   --ok: #22C55E; --bad: #F05252; --warn: #F59E0B; --on: #FFFFFF;
   --okbg: rgba(34,197,94,.14); --oktx: #4ADE80; --badbg: rgba(240,82,82,.15); --badtx: #FCA5A5; --warnbg: rgba(245,158,11,.14); --warntx: #FCD34D; --warnline: rgba(245,158,11,.4);
   --amb: #FFB020; --amb-ink: #2A1A00; --ambbg: rgba(255,176,32,.12); --ambtx: #FCD34D; --ambline: rgba(255,176,32,.38);
-  --infobg: rgba(124,58,237,.14); --infoline: rgba(167,139,250,.38);
-  --field: #0F1322; --paper: #FFFFFF; --glass: rgba(20,24,38,.97); --dock: #1E1340; --scrim: rgba(124,58,237,.94);
+  --infobg: rgba(var(--ac-rgb),.14); --infoline: rgba(var(--hl-rgb),.38);
+  --field: #0F1322; --paper: #FFFFFF; --glass: rgba(20,24,38,.97); --dock: #0F2550; --scrim: rgba(var(--ac-rgb),.94);
   --r: 14px; --tab-h: 62px;
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
   --shadow: 0 1px 2px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.28); --shadow-lg: 0 14px 40px rgba(0,0,0,.5);
-  --focus: 0 0 0 3px rgba(167,139,250,.55);
+  --focus: 0 0 0 3px rgba(var(--hl-rgb),.55);
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --bg: #F6F5FB; --s1: #FFFFFF; --s2: #F1EFF8; --s3: #E4E1F0; --line: #E2DFEC; --line2: #CFCBDD;
-  --tx: #1E1B3A; --mu: #5E5A78; --mu2: #8E8AA8;
-  --ac: #6D28D9; --ac-ink: #FFFFFF; --hl: #7C3AED; --hlbg: #EDE9FE; --go: #16A34A; --go-ink: #FFFFFF;
+  --bg: #F4F7FC; --s1: #FFFFFF; --s2: #EEF3FA; --s3: #E1E9F4; --line: #DCE4EF; --line2: #C6D2E3;
+  --tx: #0F2747; --mu: #52627C; --mu2: #8592A8;
+  --ac: #1D4ED8; --ac-ink: #FFFFFF; --hl: #2563EB; --hlbg: #E5EDFF; --go: #16A34A; --go-ink: #FFFFFF;
+  --ac-rgb: 29,78,216; --hl-rgb: 37,99,235;
   --ok: #16A34A; --bad: #DC2626; --warn: #C2410C;
   --okbg: #DCFCE7; --oktx: #166534; --badbg: #FEE2E2; --badtx: #991B1B; --warnbg: #FFF4E5; --warntx: #8A3B06; --warnline: #F5C98B;
   --amb: #FFB020; --amb-ink: #3A2400; --ambbg: #FFF6D6; --ambtx: #7A5A00; --ambline: #F3D57A;
-  --infobg: #F5F3FF; --infoline: #DDD6FE;
-  --field: #FFFFFF; --glass: rgba(255,255,255,.97); --dock: #1E1B3A; --scrim: rgba(109,40,217,.94);
-  --shadow: 0 1px 2px rgba(30,27,58,.06), 0 4px 14px rgba(30,27,58,.07); --shadow-lg: 0 12px 36px rgba(30,27,58,.22);
-  --focus: 0 0 0 3px rgba(124,58,237,.35);
+  --infobg: #EEF4FF; --infoline: #C7D7FE;
+  --field: #FFFFFF; --glass: rgba(255,255,255,.97); --dock: #133A7C; --scrim: rgba(29,78,216,.95);
+  --shadow: 0 1px 2px rgba(15,39,71,.06), 0 4px 14px rgba(15,39,71,.07); --shadow-lg: 0 12px 36px rgba(15,39,71,.18);
+  --focus: 0 0 0 3px rgba(37,99,235,.35);
   color-scheme: light;
 }
 :root { --sh: var(--shadow); }
@@ -86,7 +87,7 @@ h3 .sp { flex: 1; }
 .drop.over, .drop:hover { border-color: var(--hl); color: var(--tx); background: var(--hlbg); }
 .sheets { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .sheet { width: 140px; background: var(--s1); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.sheet .thumb { height: 170px; background: var(--paper); color: #3B2A7A; display: grid; place-items: center; color: var(--ac); font-weight: 800; overflow: hidden; border-bottom: 1px solid var(--line); text-align: center; padding: 6px; }
+.sheet .thumb { height: 170px; background: var(--paper); display: grid; place-items: center; color: var(--ac); font-weight: 800; overflow: hidden; border-bottom: 1px solid var(--line); text-align: center; padding: 6px; }
 .sheet .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .sheet .bar { display: flex; gap: 4px; padding: 6px; justify-content: space-between; }
 .stems { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
@@ -223,7 +224,7 @@ dialog pre { background: var(--bg); padding: 12px; border-radius: 8px; max-heigh
 .se-page { background: var(--paper); color: #111; margin: 0 auto; max-width: 1100px; box-shadow: var(--shadow-lg); border-radius: 6px; padding: 8px 6px 20px; position: relative; cursor: default; }
 .se-page.input { cursor: crosshair; }
 .se-page svg { display: block; }
-.se-hl { position: absolute; background: rgba(124,58,237,.07); border: 2px solid rgba(124,58,237,.45); border-radius: 6px; pointer-events: none; display: none; }
+.se-hl { position: absolute; background: rgba(var(--ac-rgb),.07); border: 2px solid rgba(var(--ac-rgb),.45); border-radius: 6px; pointer-events: none; display: none; }
 .se-bar { display: flex; gap: 14px; align-items: center; padding: 6px 14px; background: var(--s1); border-top: 1px solid var(--line); font-size: 12px; color: var(--mu); }
 .se-bar b { color: var(--tx); }
 .se-bar .sp { flex: 1; }
@@ -339,7 +340,7 @@ body:not(.role-editor) .editor-only { display: none !important; }
 .se-mxw { position: relative; }
 .se-mx { top: 40px; right: 0; color: var(--tx); }
 .se-mx .mx3-m { border: 0; cursor: pointer; }
-.se-hl .se-ph { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; border-radius: 2px; background: #7C3AED; box-shadow: 0 0 0 3px rgba(124,58,237,.22); }
+.se-hl .se-ph { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--hl); box-shadow: 0 0 0 3px rgba(var(--hl-rgb),.22); }
 
 /* mini mixer: Click · Backing · Sheet */
 .mx3 { display: grid; gap: 4px; min-width: 250px; }
@@ -372,11 +373,11 @@ body:not(.role-editor) .editor-only { display: none !important; }
 .btn.blue { background: var(--ac); border-color: var(--ac); }
 .pb.on, .btn.on, .ms.s.on { background: var(--ac); border-color: var(--ac); }
 .btn, .pb, .icb, .btn-mini { color: var(--tx); }
-.btn.primary { box-shadow: 0 4px 14px rgba(124,58,237,.28); }
+.btn.primary { box-shadow: 0 4px 14px rgba(var(--ac-rgb),.28); }
 .help, .muted { color: var(--mu); }
 :focus-visible { outline: none; box-shadow: var(--focus); }
 select option { background: var(--s1); color: var(--tx); }
-::selection { background: rgba(124,58,237,.35); }
+::selection { background: rgba(var(--ac-rgb),.35); }
 html .cc { --cc-ink: var(--tx); --cc-line: var(--line2); --cc-mu: var(--mu); --cc-hl: var(--hl); --cc-hlbg: var(--hlbg); --cc-bg: var(--s1); }
 html .cc .cc-sec-h b { color: var(--cc-bg); }
 html .cc .cc-bar.pick { background: repeating-linear-gradient(135deg, var(--s2) 0 6px, var(--s1) 6px 12px); }
