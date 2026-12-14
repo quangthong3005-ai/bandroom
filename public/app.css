@@ -499,5 +499,7 @@ body.live-member .chainbtn { display: none; }
 #lvsongs .lvrow { background: var(--s1); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 4px; }
 .mmet .tapb.cib { white-space: nowrap; }
 .mmet .tapb.cib b { font-weight: 800; }
-.cichip { cursor: pointer; border: 1.5px dashed var(--hl) !important; }
-.cichip span { color: var(--hl); }
+.cichip { display: inline-flex; align-items: center; gap: 6px; }
+.cichip button { width: 28px; height: 28px; border-radius: 8px; background: var(--s2); color: var(--ac); font-size: 18px; font-weight: 800; line-height: 1; display: grid; place-items: center; }
+.cichip input { width: 40px; height: 28px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font: 800 16px/1 inherit; color: var(--ac); background: #fff; padding: 0; -moz-appearance: textfield; }
+.cichip input::-webkit-outer-spin-button, .cichip input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
