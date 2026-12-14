@@ -394,3 +394,8 @@ select.cg-say { height: 30px; font-size: 13px; padding: 0 6px; max-width: 190px;
 .mx3-rt { justify-content: flex-start; gap: 8px; text-align: left; line-height: 1.3; }
 .mx3-rt input[type=checkbox] { width: 18px; height: 18px; min-height: 0; flex: none; margin: 0; padding: 0; }
 .mx3-m { border: 0; padding: 0; display: grid; place-items: center; }
+.mx3-dev { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--mu); }
+.mx3-dev select { height: 34px; min-height: 34px; width: 100%; font-size: 13px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); color: var(--tx); }
+.mx3-dev b { color: var(--tx); font-size: 13px; }
+.mx3-names { height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line2); background: var(--s2); font-size: 12px; font-weight: 700; color: var(--tx); }
+.outp-sys { font-size: 14px; }

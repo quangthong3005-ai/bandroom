@@ -13,7 +13,7 @@ export function routingOn() { return !!outPrefs().on; }
 export function setOutPrefs(patch) {
   const before = outPrefs(); const next = { ...before, ...patch, routes: { ...DEFAULT_ROUTES, ...(before.routes || {}), ...(patch.routes || {}) } };
   localStorage.setItem('br.out', JSON.stringify(next));
-  if (ctx && (next.sinkId || '') !== (before.sinkId || '') && next.on && ctx.setSinkId) ctx.setSinkId(next.sinkId || '').catch(() => {}).finally(() => { router = null; window.dispatchEvent(new Event('br-routing')); });
+  if (ctx && (next.sinkId || '') !== (before.sinkId || '') && ctx.setSinkId) ctx.setSinkId(next.sinkId || '').catch(() => {}).finally(() => { router = null; window.dispatchEvent(new Event('br-routing')); });
   else { if (!next.on !== !before.on) router = null; window.dispatchEvent(new Event('br-routing')); }
   return next;
 }
@@ -31,9 +31,9 @@ export function getCtx() {
     const op = outPrefs();
     const opts = { latencyHint: 'interactive' };
     if (lowMem && !op.on) opts.sampleRate = 32000;
-    if (op.on && op.sinkId) opts.sinkId = op.sinkId;
+    if (op.sinkId) opts.sinkId = op.sinkId;
     try { ctx = new AC(opts); }
-    catch { try { delete opts.sinkId; ctx = new AC(opts); if (op.on && op.sinkId && ctx.setSinkId) ctx.setSinkId(op.sinkId).catch(() => {}); } catch { ctx = new AC(); } }
+    catch { try { delete opts.sinkId; ctx = new AC(opts); if (op.sinkId && ctx.setSinkId) ctx.setSinkId(op.sinkId).catch(() => {}); } catch { ctx = new AC(); } }
     // iOS: play through the silent switch (Safari 17+)
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   }
@@ -567,3 +567,10 @@ export class TapTempo {
 
 // test hook: render through an OfflineAudioContext to verify routing / bit-exactness
 export function __setCtx(c) { ctx = c; router = null; _so = null; }
+
+// output device list for pickers: '' = follow the system (Mac sound settings / phone Control Center)
+export async function outputDevices() {
+  let d = []; try { d = (await navigator.mediaDevices?.enumerateDevices?.() || []).filter(x => x.kind === 'audiooutput' && x.deviceId && x.deviceId !== 'default'); } catch {}
+  return { list: d, named: d.some(x => x.label), canPick: !!(getCtx().setSinkId) };
+}
+export async function revealDeviceNames() { try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(x => x.stop()); } catch {} }

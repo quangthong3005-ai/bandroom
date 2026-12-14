@@ -6,9 +6,9 @@
 import { buildTimeline, barAt } from './theory.js';
 import { getCtx, stereoGain, connectRoute, routeFor, routingOn } from './audio.js';
 
-const CUE_NAMES = ['1', '2', '3', '4', '5', '6', '7', '8', 'A Cappella', 'Again', 'All In', 'Bass Solo', 'Break', 'Breakdown', 'Bridge', 'Build', 'Chant', 'Chorus', 'Coda', 'Double Time', 'Down', 'Drop', 'Drums Solo',
-  'Ending', 'Fade Out', 'Fill', 'Full Band', 'Groove', 'Guitar Solo', 'Half Time', 'Hit', 'Hook', 'Instrumental', 'Interlude', 'Intro', 'Key Change', 'Keys Solo', 'Last Time', 'Medley', 'Modulation',
-  'Outro', 'Piano Solo', 'Post Chorus', 'Pre Chorus', 'Pre Hook', 'Pre', 'Rap', 'Refrain', 'Repeat', 'Riff', 'Sax Solo', 'Solo', 'Stop', 'Tag', 'Theme', 'Turnaround', 'Tutti', 'Vamp', 'Verse', 'Vocal'];
+const CUE_NAMES = ['1', '2', '3', '4', '5', '6', '7', '8', 'A Cappella', 'Again', 'All In', 'Bass', 'Break', 'Breakdown', 'Bridge', 'Build', 'Chant', 'Chorus', 'Coda', 'Double Time', 'Down', 'Drop', 'Drums',
+  'Ending', 'Fade Out', 'Fill', 'Full Band', 'Groove', 'Guitar', 'Half Time', 'Hit', 'Hook', 'Horns', 'Instrumental', 'Interlude', 'Intro', 'Key Change', 'Keyboard', 'Last Time', 'Medley', 'Modulation',
+  'Outro', 'Percussion', 'Piano', 'Post Chorus', 'Pre Chorus', 'Pre Hook', 'Pre', 'Rap', 'Refrain', 'Repeat', 'Riff', 'Sax', 'Solo', 'Stop', 'Strings', 'Synth', 'Tag', 'Theme', 'Trumpet', 'Turnaround', 'Tutti', 'Vamp', 'Verse', 'Violin', 'Vocal'];
 export const CUE_LIST = CUE_NAMES.filter(n => !/^\d$/.test(n));
 const NUM = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', mot: '1', hai: '2', ba: '3', bon: '4', nam: '5', sau: '6', bay: '7', tam: '8' };
 const SYN = { prechorus: 'prechorus', pre_chorus: 'prechorus', pre: 'pre', post: 'post', postchorus: 'postchorus', chorus: 'chorus', hook: 'hook', pre_hook: 'pre_hook', prehook: 'pre_hook', diep_khuc: 'chorus', dk: 'chorus',
@@ -17,7 +17,7 @@ const SYN = { prechorus: 'prechorus', pre_chorus: 'prechorus', pre: 'pre', post:
   break: 'break', tag: 'tag', vamp: 'vamp', tutti: 'tutti', all_in: 'all_in', allin: 'all_in', stop: 'stop', build: 'build', key_change: 'key_change', last_time: 'last_time', repeat: 'repeat', rap: 'rap', drop: 'drop', breakdown: 'breakdown', refrain: 'refrain', theme: 'theme', fill: 'fill', groove: 'groove', riff: 'riff', turnaround: 'turnaround',
   fade: 'fade_out', fade_out: 'fade_out', fadeout: 'fade_out', vocal: 'vocal', vocals: 'vocal', a_cappella: 'a_cappella', acapella: 'a_cappella', a_capella: 'a_cappella', hit: 'hit', hits: 'hit', again: 'again', down: 'down',
   half_time: 'half_time', halftime: 'half_time', double_time: 'double_time', doubletime: 'double_time', modulation: 'modulation', medley: 'medley', chant: 'chant', ngam: 'instrumental', dao: 'intro', lap_lai: 'repeat' };
-const INST = { guitar: 'guitar', gtr: 'guitar', keys: 'keys', piano: 'piano', pno: 'piano', bass: 'bass', drum: 'drums', drums: 'drums', sax: 'sax', violin: 'violin' };
+const INST = { guitar: 'guitar', gtr: 'guitar', guita: 'guitar', keys: 'keyboard', key: 'keyboard', keyboard: 'keyboard', keyboards: 'keyboard', kb: 'keyboard', piano: 'piano', pno: 'piano', organ: 'keyboard', synth: 'synth', strings: 'strings', horn: 'horns', horns: 'horns', brass: 'horns', trumpet: 'trumpet', percussion: 'percussion', perc: 'percussion', bass: 'bass', drum: 'drums', drums: 'drums', sax: 'sax', violin: 'violin' };
 const TWO = { prechorus: ['pre', 'chorus'], postchorus: ['post', 'chorus'], all_in: ['all', 'in'], last_time: ['last', 'time'] };
 const ALT = { instrumental: ['inst', 'interlude', 'solo'], interlude: ['instrumental', 'inst'], postchorus: ['chorus'], tag: ['outro'], end: ['ending', 'outro'] };
 
@@ -43,7 +43,7 @@ export function guess(name) {
   const t = s.split('_').map(x => INST[x] ? x : fix(fix(x, SYN), INST));
   s = t.join('_');
   const inst = t.map(x => INST[x]).find(Boolean);
-  if (t.includes('solo') && inst) return inst + '_solo';
+  if (t.includes('solo') && inst) return inst; // "Guitar solo" → say "Guitar"
   if (inst && t.length === 1) return inst;
   const num = t.find(x => /^[1-9]$/.test(x));
   const rest = t.filter(x => x !== num).join('_');
@@ -61,7 +61,6 @@ function wordsFor(text, say) {
   if (CUE_KEY[b]) return { words: [b] };
   if (TWO[b] && TWO[b].every(w => CUE_KEY[w])) return { words: TWO[b] };
   for (const a of ALT[b] || []) if (CUE_KEY[a]) return { words: [a], note: `“${text}” đọc là “${CUE_KEY[a]}”` };
-  if (b.endsWith('_solo') && CUE_KEY.solo) return { words: ['solo'], note: `“${text}” đọc là “Solo”` };
   return { words: [], note: `chưa có giọng đọc cho “${text}” → chỉ đếm số` };
 }
 

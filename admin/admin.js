@@ -143,7 +143,7 @@ function freshMain() { const o = $('#main'); const n = o.cloneNode(false); o.rep
 /* ---------- song editor ---------- */
 const SECTION_NAMES = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Interlude', 'Solo', 'Outro', 'Break', 'Tag', 'Coda'];
 let adminPlayer = null, mixRaf = 0, adminMm = null, mmRaf = 0, adminCount = null;
-const countFor = (song) => { if (song.tracks?.count || !song.chart?.sections?.length || !song.bpm) { adminCount?.dispose(); adminCount = null; return null; } if (!adminCount) adminCount = new CG.CountVoice(song); else adminCount.setSong(song); return adminCount; };
+const countFor = (song) => { if (!song.chart?.sections?.length || !song.bpm) { adminCount?.dispose(); adminCount = null; return null; } if (!adminCount) adminCount = new CG.CountVoice(song); else adminCount.setSong(song); return adminCount; };
 function stopAdminMm() { cancelAnimationFrame(mmRaf); if (adminMm) { adminMm.stop(); adminMm = null; } adminCount?.cut(); }
 function disposeMixer() { cancelAnimationFrame(mixRaf); stopAdminMm(); if (adminPlayer) { adminPlayer.dispose(); adminPlayer = null; } }
 
@@ -613,6 +613,7 @@ function songEditor(song) {
       const p = adminPlayer = new StemPlayer();
       p.setSongInfo(song); p.clickVol = 0.8; p.leadIn = countFor(song)?.leadIn || 0;
       await p.load(defs, (f) => f.startsWith('media/') ? fetch('/' + f).then(r => r.ok ? r.arrayBuffer() : null) : fetch('/content/' + f + '?v=' + (lib.files[f]?.hash || '')).then(r => r.ok ? r.arrayBuffer() : null));
+      if (adminCount) { for (const st of p.stems.filter(x => x.name === 'count')) st.mute = true; p.applyGains?.(); } // the app's own Count replaces an uploaded Count file
       if (p !== adminPlayer) return;
       box.innerHTML = `<div class="mixer">
         <div class="mx-top"><button class="mx-play" id="mxplay">▶</button><span class="time" id="mxtime">0:00 / ${fmtT(p.duration)}</span>

@@ -65,7 +65,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
   document.body.appendChild(root);
   const svgBox = $('.se-svg', root), page = $('.se-page', root), body = $('.se-body', root), hl = $('.se-hl', root), ph = Object.assign(document.createElement('i'), { className: 'se-ph' }), textBox = $('.se-text', root), setBox = $('.se-set', root);
   hl.appendChild(ph);
-  const countCues = song && !song.tracks?.count ? songCueTimes(song) : [];
+  const countCues = song ? songCueTimes(song) : []; // app Count from the chord chart; an uploaded Count file is used only when there is no chart
   renderMixer($('.se-mxin', root), ['click', countCues.length || song?.tracks?.count ? 'count' : null, song?.tracks?.backing ? 'backing' : null, 'sheet'].filter(Boolean), (k, v) => st.play?.setVol(k, v));
   root.focus();
 
@@ -356,9 +356,13 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       catch (err) { toast && toast(err.message + ' — phát không có backing', 4000); }
     }
     let countFile = null;
-    if (song?.tracks?.count) { try { countFile = { buffer: await trackBuffer('count'), offset: +song.offset || 0, bar1: sc.firstBar ?? (sc.pickupTicks ? 1 : 0), from: sc.countIn || 0, vol: mixLevel('count') }; } catch (err) { toast && toast(err.message, 4000); } }
+    if (song?.tracks?.count && !countCues.length) { try { countFile = { buffer: await trackBuffer('count'), offset: +song.offset || 0, bar1: sc.firstBar ?? (sc.pickupTicks ? 1 : 0), from: sc.countIn || 0, vol: mixLevel('count') }; } catch (err) { toast && toast(err.message, 4000); } }
     let count = null;
     if (countCues.length) { try { count = { cues: countCues, lib: await loadCues(getCtx(), countCues.map(q => q.key)), bar1: sc.firstBar ?? (sc.pickupTicks ? 1 : 0), vol: mixLevel('count') }; } catch {} }
+    let leadIn = 0;
+    if (from === 0) { const ms = SC.scoreEvents(sc).measureStarts; const b1s = ms[sc.firstBar ?? (sc.pickupTicks ? 1 : 0)] || 0;
+      if (backing) leadIn = Math.max(leadIn, (+song.offset || 0) - b1s); // play the click bar(s) at the head of the backing
+      if (count?.cues?.length) leadIn = Math.max(leadIn, -(b1s + Math.min(...count.cues.map(q => q.t))) + 0.05); }
     if (st.play) return;
     $('[data-a="play"]', root).textContent = '■ Dừng';
     let lastM = -1;
@@ -370,7 +374,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       const px = SC.xAtTick(st.layout, sc, p.m, p.tick); // line glides onto each note as it sounds
       if (px) ph.style.left = (px.x - meas.x) * st.zoom + 'px';
       if (p.m !== lastM) { lastM = p.m; const y = meas.y * st.zoom + page.offsetTop; if (y < body.scrollTop + 40 || y + meas.h * st.zoom > body.scrollTop + body.clientHeight - 40) body.scrollTo({ top: y - 120, behavior: 'smooth' }); }
-    }, { clickVol: mixLevel('click'), sheetVol: mixLevel('sheet'), backing: backing && { ...backing, vol: mixLevel('backing') }, count, countFile });
+    }, { clickVol: mixLevel('click'), sheetVol: mixLevel('sheet'), backing: backing && { ...backing, vol: mixLevel('backing') }, count, countFile, leadIn });
   }
   function preview(keys) {
     try { const c = unlockAudio(); const t = c.currentTime + 0.01;

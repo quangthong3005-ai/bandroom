@@ -202,15 +202,40 @@ export function renderScore(VF, el, score, opts = {}) {
   const STAFF_GAP = 100, SYS_GAP = 72, TOP = 70, LEFT = 14, RIGHT = 10;
   const headExtra = (first) => 36 + Math.abs(score.keyFifths || 0) * 10 + (first ? 28 : 0);
 
-  // line breaking
-  const lines = []; let cur = [], curW = 0;
-  score.measures.forEach((_, mi) => {
-    const mw = measureMinWidth(score, mi);
-    const extra = cur.length ? 0 : headExtra(mi === 0);
-    if (cur.length && curW + mw > W - LEFT - RIGHT) { lines.push(cur); cur = []; curW = 0; }
-    cur.push({ mi, w: mw + (cur.length ? 0 : headExtra(mi === 0)) }); curW += mw + (cur.length === 1 ? extra : 0);
+  // line breaking — every section starts a new line and is split evenly (8 bars → 2 × 4, 4 bars → 1 line, 10 → 2 × 5, 16 → 4 × 4)
+  const avail0 = W - LEFT - RIGHT;
+  const isSecStart = (m) => !!m.sec || /^\s*\[/.test(m.staves?.[0]?.[0]?.txt || '');
+  const groups = []; let g = [];
+  score.measures.forEach((m, mi) => {
+    const countInEnd = score.countIn && mi === score.countIn; // count-in bars sit on their own line
+    if (g.length && (isSecStart(m) || countInEnd)) { groups.push(g); g = []; }
+    g.push(mi);
   });
-  if (cur.length) lines.push(cur);
+  if (g.length) groups.push(g);
+  const lines = [];
+  for (const grp of groups) {
+    const ws = grp.map(mi => measureMinWidth(score, mi)); const N = grp.length;
+    const avgW = ws.reduce((a, b) => a + b, 0) / N; const head = headExtra(grp[0] === 0);
+    const cap = Math.max(1, Math.min(6, Math.floor((avail0 - head) / avgW)));
+    let sizes = null;
+    if (N <= cap) sizes = [N];
+    else {
+      for (let L = Math.ceil(N / cap); L <= N && !sizes; L++) if (N % L === 0 && N / L >= 2 && N / L <= cap) sizes = Array(L).fill(N / L);
+      if (!sizes) { const L = Math.ceil(N / Math.min(cap, 4)); sizes = Array.from({ length: L }, (_, k) => Math.floor(N / L) + (k < N % L ? 1 : 0)); }
+    }
+    let k = 0;
+    for (const n of sizes) {
+      // still too wide (dense bars)? fall back to filling greedily
+      let cur = [], curW = 0;
+      for (const mi of grp.slice(k, k + n)) {
+        const mw = measureMinWidth(score, mi); const extra = cur.length ? 0 : headExtra(mi === 0);
+        if (cur.length && curW + mw > avail0) { lines.push(cur); cur = []; curW = 0; }
+        cur.push({ mi, w: mw + (cur.length ? 0 : headExtra(mi === 0)) }); curW += mw + (cur.length === 1 ? headExtra(mi === 0) : 0);
+      }
+      if (cur.length) lines.push(cur);
+      k += n;
+    }
+  }
   const sysH = (nStaves - 1) * STAFF_GAP + 40;
   const titleH = opts.header === false ? 0 : 56;
   const height = (TOP + titleH + lines.length * (sysH + SYS_GAP) + 30);
@@ -235,7 +260,7 @@ export function renderScore(VF, el, score, opts = {}) {
     const total = line.reduce((n, x) => n + x.w, 0);
     const isLast = li === lines.length - 1;
     const avail = W - LEFT - RIGHT;
-    const stretch = isLast && total < avail * 0.7 ? Math.min(1.25, avail / total) : avail / total;
+    const stretch = line.length <= 2 && total < avail * 0.45 ? Math.min(2, avail / total) : avail / total; // lines are justified; a lone 1–2 bar tag doesn't balloon
     let x = LEFT;
     const y0 = TOP + titleH + li * (sysH + SYS_GAP) - 30;
     const lineStaves = [];
@@ -503,7 +528,8 @@ export function scoreClicks(score) {
 export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
   const { notes, measureStarts, total } = scoreEvents(score);
   const tempoMapCache = tempoMap(score);
-  const t0 = measureStarts[fromMeasure] || 0;
+  // from the top, start a little before the sheet so the backing's click bar(s) and the spoken section name before them are heard
+  const t0 = (measureStarts[fromMeasure] || 0) - (fromMeasure === 0 ? Math.max(0, +opts.leadIn || 0) : 0);
   const out = ctx.createGain(); out.gain.value = 0.25; out.connect(stereoOut());
   const start = ctx.currentTime + 0.12;
   const srcs = [];
@@ -524,7 +550,7 @@ export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
   // audio files aligned so bar 1 of the sheet = "Ô 1 bắt đầu lúc" in the file (backing, or an uploaded Count file)
   const fileTrack = (tr, route) => {
     if (!tr?.buffer) return null; const bar1 = measureStarts[tr.bar1 || 0] || 0;
-    let S = Math.max(t0, measureStarts[tr.from || 0] || 0); let fileT = (+tr.offset || 0) + (S - bar1);
+    let S = t0 < 0 ? t0 : Math.max(t0, measureStarts[tr.from || 0] || 0); let fileT = (+tr.offset || 0) + (S - bar1);
     if (fileT < 0) { S -= fileT; fileT = 0; }
     if (fileT >= tr.buffer.duration) return null;
     const g = routed(route, tr.vol ?? 0.9); const src = ctx.createBufferSource(); src.buffer = tr.buffer; src.connect(g); src.start(start + S - t0, fileT); srcs.push(src); return g;
@@ -533,7 +559,7 @@ export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
   let countOut = fileTrack(opts.countFile, 'count');
   if (!countOut && opts.count?.cues?.length) { // app-generated Count (section names + numbers), aligned on bar 1 of the sheet
     countOut = routed('count', opts.count.vol ?? 1); const b1 = measureStarts[opts.count.bar1 || 0] || 0;
-    for (const q of opts.count.cues) { const st = b1 + q.t; if (st < t0 - 0.001 || st < 0) continue; const src = playCue(ctx, countOut, opts.count.lib[q.key], start + st - t0, q.slot, q.kind || (/^\d$/.test(q.key) ? 'num' : 'word')); if (src) srcs.push(src); }
+    for (const q of opts.count.cues) { const st = b1 + q.t; if (st < t0 - 0.001) continue; const src = playCue(ctx, countOut, opts.count.lib[q.key], start + st - t0, q.slot, q.kind || (/^\d$/.test(q.key) ? 'num' : 'word')); if (src) srcs.push(src); }
   }
   const setVol = (k, v) => { const g = { click: clickOut, backing: bkOut, sheet: sheetOut, count: countOut }[k]; if (g) g.gain.setTargetAtTime(v, ctx.currentTime, 0.015); };
   let raf = 0, stopped = false;
@@ -669,7 +695,7 @@ export function chartToScore(song, { countIn = 0 } = {}) {
   for (const b of tl.bars) {
     const sec = tl.sections.find(x => x.startBar === b.n);
     let text = sec?.name ? `[${sec.name}]` : '';
-    const m = { staves: null };
+    const m = { staves: null, ...(sec ? { sec: true } : {}) };
     if (b.bpm !== prevBpm) { text += (text ? ' ' : '') + `${b.unit === 8 ? '♪' : '♩'}=${b.bpm}`; prevBpm = b.bpm; }
     if (Math.abs(qOf(b) - prevQ) > 1e-6) { m.bpm = qOf(b); prevQ = m.bpm; }
     m.staves = [slashBar(b, text)];
