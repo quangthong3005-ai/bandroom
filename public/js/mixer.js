@@ -1,0 +1,22 @@
+// Mini mixer shared by the admin score editor and the member app: Click · Backing · Sheet (volume + mute), remembered on this device.
+const KEY = 'br.mix3';
+const DEF = { click: { v: 0.9, m: false }, backing: { v: 0.9, m: false }, sheet: { v: 0.8, m: false } };
+export const MIX_LABEL = { click: 'Click', backing: 'Backing', sheet: 'Sheet' };
+export function getMix() { let x = {}; try { x = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {} return Object.fromEntries(Object.keys(DEF).map(k => [k, { ...DEF[k], ...(x[k] || {}) }])); }
+export function setMix(k, patch) { const m = getMix(); m[k] = { ...m[k], ...patch }; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch {} window.dispatchEvent(new CustomEvent('br-mix', { detail: { k, level: level(k, m) } })); return m; }
+export const level = (k, m = getMix()) => m[k].m ? 0 : m[k].v;
+// render into `el`; keys = channels to show; onChange(k, level) applies it to the audio graph
+export function renderMixer(el, keys, onChange) {
+  const draw = () => {
+    const m = getMix();
+    el.innerHTML = `<div class="mx3">${keys.map(k => `<div class="mx3-ch ${m[k].m ? 'muted' : ''}" data-k="${k}">
+      <button class="mx3-m" data-mute="${k}" aria-label="Tắt/bật ${MIX_LABEL[k]}">${m[k].m ? '🔇' : '🔊'}</button>
+      <span class="mx3-l">${MIX_LABEL[k]}</span>
+      <input type="range" min="0" max="1.5" step="0.01" value="${m[k].v}" data-vol="${k}" aria-label="Âm lượng ${MIX_LABEL[k]}">
+      <b class="mx3-v">${Math.round(m[k].v * 100)}</b></div>`).join('')}</div>`;
+  };
+  draw();
+  el.oninput = (e) => { const k = e.target.dataset.vol; if (!k) return; const v = +e.target.value; const m = setMix(k, { v, m: false }); e.target.closest('.mx3-ch').classList.remove('muted'); e.target.closest('.mx3-ch').querySelector('.mx3-v').textContent = Math.round(v * 100); e.target.closest('.mx3-ch').querySelector('.mx3-m').textContent = '🔊'; onChange(k, level(k, m)); };
+  el.onclick = (e) => { const b = e.target.closest('[data-mute]'); if (!b) return; e.stopPropagation(); const k = b.dataset.mute; const m = setMix(k, { m: !getMix()[k].m }); draw(); onChange(k, level(k, m)); };
+  return { redraw: draw };
+}

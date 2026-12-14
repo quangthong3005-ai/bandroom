@@ -1,4 +1,4 @@
-import { stereoOut, scheduleClick } from './audio.js';
+import { stereoOut, scheduleClick, getCtx, stereoGain, connectRoute, routeFor, routingOn } from './audio.js';
 import { buildTimeline } from './theory.js';
 // BandRoom notation engine: score model + editing ops + VexFlow rendering + playback + MusicXML export.
 // Shared by the admin editor (read/write) and the member app (read-only with playhead).
@@ -319,7 +319,7 @@ export function renderScore(VF, el, score, opts = {}) {
       staves.forEach((st, s) => layout.staves.push({ m: mi, s, stave: st, x, w: mw, top: st.getYForLine(0), spacing: st.getSpacingBetweenLines(), clef: score.staves[s].clef || 'treble' }));
       for (const r of refs) {
         let nx = 0, nw = 14; try { nx = r.n.getAbsoluteX(); nw = r.n.getGlyphWidth ? r.n.getGlyphWidth() : 14; } catch {}
-        layout.notes.push({ m: r.m, s: r.s, i: r.i, x: nx, w: Math.max(12, nw), rest: !!r.rest });
+        layout.notes.push({ m: r.m, s: r.s, i: r.i, x: nx, w: Math.max(12, nw), rest: !!r.rest, tick: r.rest ? 0 : withStarts(score.measures[r.m].staves[r.s])[r.i]?.start || 0 });
       }
       lineStaves.push(staves);
       x += mw;
@@ -362,6 +362,95 @@ export function pitchFromY(stInfo, y, fifths) {
   const top = CLEFS[stInfo.clef].top;
   const p = fromDia(dia(top) - steps);
   return { ...p, a: keyAlter(fifths, p.s) };
+}
+
+/* ---------------- playhead that follows the notes ---------------- */
+// x (layout units) of tick `tick` inside measure mi: glides from note to note (staff 0), so the line sits on each note as it sounds
+export function xAtTick(layout, score, mi, tick) {
+  const m = layout.measures.find(x => x.m === mi); if (!m) return null;
+  const cap = measureCap(score, mi);
+  const pts = layout.notes.filter(n => n.m === mi && n.s === 0 && !n.rest).map(n => ({ tick: n.tick, x: n.x + Math.min(n.w, 14) / 2 })).sort((a, b) => a.tick - b.tick);
+  if (!pts.length || pts[0].tick > 0) pts.unshift({ tick: 0, x: m.sx + 4 });
+  pts.push({ tick: cap, x: m.x + m.w - 4 });
+  let k = 0; while (k + 1 < pts.length - 1 && pts[k + 1].tick <= tick) k++;
+  const a = pts[k], b = pts[k + 1]; const f = b.tick > a.tick ? Math.max(0, Math.min(1, (tick - a.tick) / (b.tick - a.tick))) : 0;
+  return { x: a.x + (b.x - a.x) * f, m };
+}
+
+/* ---------------- sheet sound: rhythm slashes = soft shaker tick, notes = mellow e-piano ---------------- */
+let noiseBuf = null;
+function noise(c) { if (noiseBuf && noiseBuf.sampleRate === c.sampleRate) return noiseBuf; const n = Math.floor(c.sampleRate * 0.12); noiseBuf = c.createBuffer(1, n, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return noiseBuf; }
+export function playPerc(c, dest, at, accent = false) {
+  const src = c.createBufferSource(); src.buffer = noise(c);
+  const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 7200; hp.Q.value = 0.9;
+  const g = c.createGain(); const lvl = accent ? 0.55 : 0.4;
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(lvl, at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.065);
+  src.connect(hp); hp.connect(g); g.connect(dest); src.start(at); src.stop(at + 0.09);
+  return src;
+}
+export function playTone(c, dest, at, midi, dur) {
+  const f = 440 * Math.pow(2, (midi - 69) / 12); const len = Math.min(Math.max(0.18, dur), 2.4);
+  const o1 = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain(), lp = c.createBiquadFilter();
+  o1.type = 'sine'; o1.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2.001; g2.gain.value = 0.18;
+  lp.type = 'lowpass'; lp.frequency.value = Math.min(4000, f * 6);
+  const peak = 0.32 * Math.min(1, 1.6 - midi / 128); // a touch softer up high
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + 0.006);
+  g.gain.exponentialRampToValueAtTime(peak * 0.45, at + Math.min(0.35, len * 0.6)); g.gain.setTargetAtTime(0.0001, at + len, 0.06);
+  o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(lp); lp.connect(dest);
+  o1.start(at); o2.start(at); o1.stop(at + len + 0.4); o2.stop(at + len + 0.4);
+  return [o1, o2];
+}
+// timed sheet events (seconds of the score, ties merged): {t, dur, kind: 'perc'|'note', midi, accent}
+export function soundEvents(score) {
+  const tm = tempoMap(score); const out = [];
+  score.staves.forEach((_, s) => {
+    const open = {}; let slOpen = null;
+    score.measures.forEach((m, mi) => {
+      const { t: mt, spq } = tm.measures[mi]; const sec = (ticks) => ticks / TPQ * spq;
+      for (const r of withStarts(m.staves[s])) {
+        const at = mt + sec(r.start), d = sec(evTicks(r.e));
+        if (r.e.r) { slOpen = null; continue; }
+        if (r.e.sl) { if (slOpen) { slOpen.dur += d; if (!r.e.tie) slOpen = null; continue; } const n = { t: at, dur: d, kind: 'perc', accent: r.start === 0, m: mi }; out.push(n); slOpen = r.e.tie ? n : null; continue; }
+        slOpen = null;
+        for (const k of r.e.keys) {
+          const midi = midiOf(k);
+          if (open[midi]) { open[midi].dur += d; if (!r.e.tie) delete open[midi]; continue; }
+          const n = { t: at, dur: d, kind: 'note', midi, m: mi }; out.push(n); if (r.e.tie) open[midi] = n;
+        }
+      }
+    });
+  });
+  return out.sort((a, b) => a.t - b.t);
+}
+export const bar1Of = (score) => score.firstBar ?? (score.pickupTicks ? 1 : 0);
+
+// Plays the sheet in step with any clock: call tick(t, scale, running) every frame with the song's timeline time (0 = bar 1).
+export class SheetVoice {
+  constructor(score) {
+    const c = getCtx(); this.c = c;
+    this.out = stereoGain(c); this.vol = 0.8; this.out.gain.value = this.vol;
+    this._wire = () => { this._un?.(); this._un = connectRoute(this.out, routingOn() ? routeFor('click') : '1-2'); };
+    this._wire(); window.addEventListener('br-routing', this._wire);
+    this.setScore(score); this.schedT = null; this.live = [];
+  }
+  setScore(score) { const tm = tempoMap(score); const b1 = tm.measures[bar1Of(score)]?.t || 0; this.evs = soundEvents(score).map(e => ({ ...e, t: e.t - b1 })).filter(e => e.t > -60 && e.m >= (score.countIn || 0)); this.schedT = null; }
+  setVol(v) { this.vol = v; this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.015); }
+  tick(t, scale = 1, running = true) {
+    const c = this.c;
+    if (!running || t == null) { if (this.schedT != null) this.cut(); return; }
+    if (this.schedT == null || t < this.schedT - 0.3 || t > this.schedT + 0.6) { if (this.schedT != null) this.cut(); this.schedT = t - 0.01; }
+    const until = t + 0.25 * scale; const now = c.currentTime;
+    for (const e of this.evs) {
+      if (e.t < this.schedT) continue; if (e.t >= until) break;
+      const at = now + (e.t - t) / scale; if (at < now - 0.01) continue;
+      const srcs = e.kind === 'perc' ? [playPerc(c, this.out, Math.max(now, at), e.accent)] : playTone(c, this.out, Math.max(now, at), e.midi, e.dur / scale);
+      this.live.push(...srcs);
+    }
+    this.schedT = until;
+    if (this.live.length > 200) this.live = this.live.slice(-120);
+  }
+  cut() { for (const s of this.live) try { s.stop(); } catch {} this.live = []; this.schedT = null; }
+  dispose() { this.cut(); window.removeEventListener('br-routing', this._wire); this._un?.(); }
 }
 
 /* ---------------- playback ---------------- */
@@ -409,26 +498,22 @@ export function scoreClicks(score) {
   return out;
 }
 
-// opts: { click: bool, clickVol, backing: { buffer, bar1: measure index of bar 1, offset: file second of bar 1, from: first measure the backing may sound, vol } }
+// opts: { clickVol, sheetVol, backing: { buffer, bar1: measure index of bar 1, offset: file second of bar 1, from: first measure the backing may sound, vol } }
 export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
   const { notes, measureStarts, total } = scoreEvents(score);
+  const tempoMapCache = tempoMap(score);
   const t0 = measureStarts[fromMeasure] || 0;
   const out = ctx.createGain(); out.gain.value = 0.25; out.connect(stereoOut());
   const start = ctx.currentTime + 0.12;
   const srcs = [];
-  for (const n of notes) {
-    if (n.t < t0 - 0.001) continue;
-    const at = start + n.t - t0, f = 440 * Math.pow(2, (n.midi - 69) / 12);
-    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'triangle'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2;
-    const g2 = ctx.createGain(); g2.gain.value = 0.25; o2.connect(g2); g2.connect(g);
-    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.9, at + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.35, at + 0.18); g.gain.setValueAtTime(0.35, at + Math.max(0.2, n.dur - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, at + n.dur + 0.12);
-    o.connect(g); g.connect(out); o.start(at); o2.start(at); o.stop(at + n.dur + 0.15); o2.stop(at + n.dur + 0.15);
-    srcs.push(o, o2);
+  const sheetOut = ctx.createGain(); sheetOut.gain.value = opts.sheetVol ?? 0.8; sheetOut.connect(stereoOut());
+  for (const e of soundEvents(score)) {
+    if (e.t < t0 - 0.001) continue;
+    const at = start + e.t - t0;
+    if (e.kind === 'perc') srcs.push(playPerc(ctx, sheetOut, at, e.accent)); else srcs.push(...playTone(ctx, sheetOut, at, e.midi, e.dur));
   }
   let clickOut = null, bkOut = null;
-  if (opts.click) {
+  {
     clickOut = ctx.createGain(); clickOut.gain.value = opts.clickVol ?? 0.9; clickOut.connect(stereoOut());
     for (const c of scoreClicks(score)) if (c.t >= t0 - 0.001) scheduleClick(ctx, clickOut, start + c.t - t0, c.accent, c.level);
   }
@@ -442,19 +527,20 @@ export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
       const src = ctx.createBufferSource(); src.buffer = bk.buffer; src.connect(bkOut); src.start(start + S - t0, fileT); srcs.push(src);
     }
   }
-  const setVol = (k, v) => { if (k === 'click' && clickOut) clickOut.gain.value = v; if (k === 'backing' && bkOut) bkOut.gain.value = v; };
+  const setVol = (k, v) => { const g = { click: clickOut, backing: bkOut, sheet: sheetOut }[k]; if (g) g.gain.setTargetAtTime(v, ctx.currentTime, 0.015); };
   let raf = 0, stopped = false;
   const tick = () => {
     if (stopped) return;
     const pos = ctx.currentTime - start + t0;
+    const mi = (() => { let m = 0; while (m + 1 < measureStarts.length && measureStarts[m + 1] <= pos) m++; return m; })(); const tmm = tempoMapCache.measures[mi];
     if (pos > total + 0.2) { stop(); onPos && onPos(null); return; }
     let m = 0; while (m + 1 < measureStarts.length && measureStarts[m + 1] <= pos) m++;
     const playingNote = [...notes].reverse().find(n => n.t <= pos && n.t + n.dur > pos);
-    onPos && onPos({ pos, m, note: playingNote });
+    onPos && onPos({ pos, m, note: playingNote, tick: tmm ? (pos - tmm.t) / tmm.spq * TPQ : 0 });
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
-  function stop() { stopped = true; cancelAnimationFrame(raf); srcs.forEach(s => { try { s.stop(); } catch {} }); for (const g of [out, clickOut, bkOut]) try { g?.disconnect(); } catch {} }
+  function stop() { stopped = true; cancelAnimationFrame(raf); srcs.forEach(s => { try { s.stop(); } catch {} }); for (const g of [out, clickOut, bkOut, sheetOut]) try { g?.disconnect(); } catch {} }
   return { stop, setVol, start, t0 };
 }
 

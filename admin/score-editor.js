@@ -1,6 +1,7 @@
 // BandRoom notation editor (MuseScore-style note input) — admin only.
 import * as SC from '/app/js/score.js';
 import { getCtx, unlockAudio, stereoOut } from '/app/js/audio.js';
+import { renderMixer, level as mixLevel } from '/app/js/mixer.js';
 import { chartLayout, parseTimeSig } from '/app/js/theory.js';
 
 const $ = (s, e = document) => e.querySelector(s);
@@ -26,7 +27,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       measures: Math.max(8, (song?.chart ? chartLayout(song.chart, ts).totalBars : 0) + (pickBeats ? 1 : 0)),
     });
   }
-  const st = { score, sel: { m: 0, s: 0, i: 0 }, input: false, cur: { m: 0, s: 0, t: 0 }, dur: 'q', dots: 0, last: [], undo: [], redo: [], dirty: false, zoom: 1, layout: null, play: null, textMode: null, slash: true, pc: { click: true, backing: true, notes: true } };
+  const st = { score, sel: { m: 0, s: 0, i: 0 }, input: false, cur: { m: 0, s: 0, t: 0 }, dur: 'q', dots: 0, last: [], undo: [], redo: [], dirty: false, zoom: 1, layout: null, play: null, textMode: null, slash: true };
 
   const root = document.createElement('div'); root.className = 'se'; root.tabIndex = -1;
   root.innerHTML = `
@@ -35,7 +36,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       <input class="ttl" value="${esc(score.title)}" aria-label="Tên bản nhạc">
       <span class="sp"></span>
       <button class="btn ghost" data-a="play" title="Phát từ ô đang chọn (Space)">▶ Phát</button>
-      <span class="se-po"><button class="tg on" data-a="pclick" title="Click metronome theo nhịp/tempo của bản nhạc">Click</button>${song?.tracks?.backing ? '<button class="tg on" data-a="pback" title="Phát kèm backing track, khớp ô 1 với “Ô 1 bắt đầu lúc”">Backing</button>' : ''}<button class="tg on" data-a="pnotes" title="Phát các nốt đã ghi">Nốt</button></span>
+      <span class="se-mxw"><button class="btn ghost" data-a="mixer" title="Mixer: Click · Backing · Sheet">🎚 Mixer</button><div class="mixpop se-mx" hidden><h5>Nghe sheet</h5><div class="se-mxin"></div></div></span>
       <button class="btn ghost" data-a="settings">⚙ Cài đặt bản nhạc</button>
       <button class="btn ghost" data-a="xml" title="Mở được bằng MuseScore, Sibelius, Finale…">⬇ MusicXML</button>
       <button class="btn ghost" data-a="print">🖨 In / PDF</button>
@@ -61,7 +62,9 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     <div class="se-bar"><span id="se-pos"></span><span class="sp"></span>
       <span><span class="kbd">N</span> nhập nốt · <span class="kbd">A</span>–<span class="kbd">G</span> nốt · <span class="kbd">⇧</span>+chữ thêm vào hợp âm · <span class="kbd">2</span>–<span class="kbd">7</span> trường độ · <span class="kbd">.</span> chấm · <span class="kbd">/</span> tiết tấu · <span class="kbd">0</span> lặng · <span class="kbd">↑↓</span> nửa cung · <span class="kbd">⌘↑↓</span> quãng 8 · <span class="kbd">←→</span> di chuyển · <span class="kbd">Alt ↑↓</span> đổi khuông · <span class="kbd">Del</span> xoá · <span class="kbd">Space</span> phát</span></div>`;
   document.body.appendChild(root);
-  const svgBox = $('.se-svg', root), page = $('.se-page', root), body = $('.se-body', root), hl = $('.se-hl', root), textBox = $('.se-text', root), setBox = $('.se-set', root);
+  const svgBox = $('.se-svg', root), page = $('.se-page', root), body = $('.se-body', root), hl = $('.se-hl', root), ph = Object.assign(document.createElement('i'), { className: 'se-ph' }), textBox = $('.se-text', root), setBox = $('.se-set', root);
+  hl.appendChild(ph);
+  renderMixer($('.se-mxin', root), song?.tracks?.backing ? ['click', 'backing', 'sheet'] : ['click', 'sheet'], (k, v) => st.play?.setVol(k, v));
   root.focus();
 
   /* ---------- helpers ---------- */
@@ -88,7 +91,6 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     $$('[data-art]', root).forEach(b => b.classList.toggle('on', !!e?.art?.includes(b.dataset.art)));
     $('[data-a="tie"]', root).classList.toggle('on', !!e?.tie);
     $('[data-a="slash"]', root).classList.toggle('on', st.input ? st.slash : !!e?.sl);
-    for (const [k, a] of [['click', 'pclick'], ['backing', 'pback'], ['notes', 'pnotes']]) $(`[data-a="${a}"]`, root)?.classList.toggle('on', st.pc[k]);
     const pos = st.input ? st.cur : st.sel;
     const ev = st.input ? null : e;
     const bn = S().firstBar != null ? pos.m - S().firstBar + 1 : pos.m + (S().pickupTicks ? 0 : 1);
@@ -345,19 +347,22 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     const from = st.input ? st.cur.m : st.sel.m;
     const sc = S();
     let backing = null;
-    if (st.pc.backing && song?.tracks?.backing) {
+    if (song?.tracks?.backing) {
       try { backing = { buffer: await backingBuffer(), offset: +song.offset || 0, bar1: sc.firstBar ?? (sc.pickupTicks ? 1 : 0), from: sc.countIn || 0 }; }
       catch (err) { toast && toast(err.message + ' — phát không có backing', 4000); }
     }
     if (st.play) return;
-    const play = { ...sc, measures: st.pc.notes ? sc.measures : sc.measures.map(m => ({ ...m, staves: m.staves.map(evs => evs.map(e => e.r ? e : { ...e, sl: true })) })) };
     $('[data-a="play"]', root).textContent = '■ Dừng';
-    st.play = SC.playScore(getCtx(), play, from, (p) => {
+    let lastM = -1;
+    st.play = SC.playScore(getCtx(), sc, from, (p) => {
       if (!p) { st.play = null; hl.style.display = 'none'; $('[data-a="play"]', root).textContent = '▶ Phát'; return; }
       const meas = st.layout.measures.find(x => x.m === p.m); if (!meas) return;
       hl.style.display = 'block';
       Object.assign(hl.style, { left: meas.x * st.zoom + 6 + 'px', top: meas.y * st.zoom + 8 + 'px', width: meas.w * st.zoom + 'px', height: meas.h * st.zoom + 'px' });
-    }, { click: st.pc.click, backing });
+      const px = SC.xAtTick(st.layout, sc, p.m, p.tick); // line glides onto each note as it sounds
+      if (px) ph.style.left = (px.x - meas.x) * st.zoom + 'px';
+      if (p.m !== lastM) { lastM = p.m; const y = meas.y * st.zoom + page.offsetTop; if (y < body.scrollTop + 40 || y + meas.h * st.zoom > body.scrollTop + body.clientHeight - 40) body.scrollTo({ top: y - 120, behavior: 'smooth' }); }
+    }, { clickVol: mixLevel('click'), sheetVol: mixLevel('sheet'), backing: backing && { ...backing, vol: mixLevel('backing') } });
   }
   function preview(keys) {
     try { const c = unlockAudio(); const t = c.currentTime + 0.01;
@@ -440,7 +445,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     if (a === 'mode') { st.input = !st.input; if (st.input) { st.cur = { m: st.sel.m, s: st.sel.s, t: selStart() }; st.last = []; } render(); }
     if (a === 'dot') toggleDot();
     if (a === 'slash') { if (st.input) { st.slash = !st.slash; render(); } else slashAction(); }
-    if (a === 'pclick' || a === 'pback' || a === 'pnotes') { const k = { pclick: 'click', pback: 'backing', pnotes: 'notes' }[a]; st.pc[k] = !st.pc[k]; if (st.play) { togglePlay(); togglePlay(); } else render(); }
+    if (a === 'mixer') { const pop = $('.se-mx', root); pop.hidden = !pop.hidden; }
     if (a === 'rest') toRest();
     if (a === 'tie') toggleTie();
     if (a === 'ch' || a === 'ly' || a === 'txt') openText(a);

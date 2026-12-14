@@ -306,3 +306,19 @@ body:not(.role-editor) .editor-only { display: none !important; }
 .se-po .tg.on { background: rgba(255,255,255,.2); color: #fff; text-decoration: none; }
 .pb.slashb { display: inline-flex; flex-direction: column; align-items: center; }
 .pb.slashb svg { margin-bottom: -2px; }
+.se-mxw { position: relative; }
+.se-mx { top: 40px; right: 0; color: var(--tx); }
+.se-mx .mx3-m { border: 0; cursor: pointer; }
+.se-hl .se-ph { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; border-radius: 2px; background: #1F6FEB; box-shadow: 0 0 0 3px rgba(31,111,235,.2); }
+
+/* mini mixer: Click · Backing · Sheet */
+.mx3 { display: grid; gap: 4px; min-width: 250px; }
+.mx3-ch { display: grid; grid-template-columns: 34px 64px 1fr 30px; align-items: center; gap: 8px; }
+.mx3-m { width: 34px; height: 34px; border-radius: 10px; background: var(--s2); font-size: 16px; }
+.mx3-l { font-weight: 750; font-size: 13.5px; }
+.mx3-v { font-size: 12px; color: var(--mu); text-align: right; font-variant-numeric: tabular-nums; }
+.mx3-ch.muted .mx3-l, .mx3-ch.muted .mx3-v { opacity: .45; text-decoration: line-through; }
+.mx3-ch input { width: 100%; }
+.mixpop { position: absolute; z-index: 60; right: 8px; top: 46px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(11,37,69,.2); padding: 10px 12px; }
+.mixpop[hidden] { display: none; }
+.mixpop h5 { margin: 0 0 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--mu); }

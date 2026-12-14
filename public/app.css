@@ -559,3 +559,18 @@ body.live-member .chainbtn { display: none; }
 .edmm-ext button.tap { font-size: 13px; font-weight: 750; }
 .edmm-ext button.on { background: var(--hl); color: #fff; border-color: var(--hl); }
 .edmm-ext button.on b { color: #fff; }
+/* mini mixer: Click · Backing · Sheet */
+.mx3 { display: grid; gap: 4px; min-width: 250px; }
+.mx3-ch { display: grid; grid-template-columns: 34px 64px 1fr 30px; align-items: center; gap: 8px; }
+.mx3-m { width: 34px; height: 34px; border-radius: 10px; background: var(--s2); font-size: 16px; }
+.mx3-l { font-weight: 750; font-size: 13.5px; }
+.mx3-v { font-size: 12px; color: var(--mu); text-align: right; font-variant-numeric: tabular-nums; }
+.mx3-ch.muted .mx3-l, .mx3-ch.muted .mx3-v { opacity: .45; text-decoration: line-through; }
+.mx3-ch input { width: 100%; }
+.mixpop { position: absolute; z-index: 60; right: 8px; top: 46px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(11,37,69,.2); padding: 10px 12px; }
+.mixpop[hidden] { display: none; }
+.mixpop h5 { margin: 0 0 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--mu); }
+.mixwrap { position: relative; margin-left: auto; }
+.mixwrap .mixpop { top: 40px; right: 0; }
+.live-meta .mixwrap { margin-left: 4px; }
+.live .mixpop { color: var(--tx); }

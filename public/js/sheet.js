@@ -1,7 +1,7 @@
 // Sheet rendering: chord chart (native), notation scores (VexFlow), images, PDF (pdf.js). Returns playhead controllers.
 import { getBlob, getArrayBuffer, getFileResponse } from './sync.js';
 import { renderChart } from './chart.js';
-import { loadVexFlow, renderScore, measureCap, timeSigOf } from './score.js';
+import { loadVexFlow, renderScore, measureCap, timeSigOf, xAtTick } from './score.js';
 import { buildTimeline, barAt } from './theory.js';
 
 let pdfjsReady = null;
@@ -27,6 +27,7 @@ function scoreController(box, score, layout, tl) {
   box.appendChild(hl);
   let last = -1, lastScroll = 0;
   return {
+    score,
     setTime(t) {
       if (t == null) { hl.style.display = 'none'; last = -1; return; }
       // measure index of bar 1 (after count-in bars / pickup in sheets made from the chord chart)
@@ -44,7 +45,8 @@ function scoreController(box, score, layout, tl) {
       const sc = layout.scale * k;
       hl.style.display = 'block';
       hl.style.left = (m.x * sc) + 'px'; hl.style.top = (m.y * sc) + 'px'; hl.style.width = (m.w * sc) + 'px'; hl.style.height = (m.h * sc) + 'px';
-      ph.style.left = (((m.sx - m.x) + (m.x + m.w - m.sx) * Math.max(0, Math.min(1, frac))) * sc) + 'px';
+      const px = xAtTick(layout, score, mi, Math.max(0, Math.min(1, frac)) * measureCap(score, mi)); // follows the notes, not just the bar
+      ph.style.left = ((px ? px.x - m.x : (m.sx - m.x) + (m.x + m.w - m.sx) * frac) * sc) + 'px';
       if (mi !== last) {
         last = mi;
         const now = performance.now(); const r = hl.getBoundingClientRect();
