@@ -201,7 +201,8 @@ function songEditor(song) {
       <label class="c1">Tone<input data-f="key" value="${esc(song.key)}" placeholder="Am"></label>
       <label class="c1">BPM<input data-f="bpm" type="number" step="0.01" value="${song.bpm || ''}"></label>
       <label class="c1">Nhịp<select data-f="timeSig">${['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'].map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label class="c1" title="Số ô click/đếm bạn chừa trong file backing trước intro. Không cần tạo ô trống trong chart — app tự cộng vào 'Ô 1 bắt đầu lúc'.">Click trước intro (ô)<input data-f="preroll" type="number" min="0" max="64" step="1" value="${song.preroll || 0}"></label>
+      <label class="c1" title="Số ô đếm vào mặc định khi thành viên tập bài này (mỗi thành viên tự đổi được trên máy mình). Buổi diễn dùng phần đếm vào của setlist.">Đếm vào khi tập (ô)<input data-f="countIn" type="number" min="0" max="16" step="1" value="${song.countIn || 0}"></label>
+      <label class="c1" title="Chỉ điền nếu chính file backing đã có sẵn N ô click/đếm trước intro. App tự cộng vào 'Ô 1 bắt đầu lúc'. Không có thì để 0.">Ô click có sẵn trong file<input data-f="preroll" type="number" min="0" max="64" step="1" value="${song.preroll || 0}"></label>
       <label class="c1" title="Thời điểm (giây) của phách 1 ô 1 (đầu intro) trong file backing">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
       <label class="c2">Thời lượng (khi chưa có backing)<input data-f="durationManual" placeholder="m:ss" value="${song.durationManual ? fmtT(song.durationManual) : ''}"></label>
       <label class="c6">Ghi chú hiện trên sheet<input data-f="notes" value="${esc(song.notes)}" placeholder="VD: Capo 2 · intro piano solo"></label>
@@ -251,6 +252,7 @@ function songEditor(song) {
     let v = e.target.value;
     if (f === 'bpm' || f === 'offset') v = +v || 0;
     if (f === 'preroll') v = Math.max(0, Math.min(64, Math.round(+v || 0)));
+    if (f === 'countIn') v = Math.max(0, Math.min(16, Math.round(+v || 0)));
     if (f === 'durationManual') { const m = /^(\d+):(\d{1,2})$/.exec(v.trim()); v = m ? +m[1] * 60 + +m[2] : 0; }
     song[f] = v; song.updatedAt = new Date().toISOString();
     if (f === 'title') $('h2', main).textContent = v;

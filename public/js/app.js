@@ -67,12 +67,15 @@ const metro = new Metronome();
 let liveMm = null; // performance-mode click (follows the song's tempo map)
 const tapper = new TapTempo();
 
+// count-in when practising a song: admin default (song.countIn) unless this device changed it. Live shows use the setlist's count-ins.
+const songCountIn = (song) => { const v = localStorage.getItem('br.cin.' + song.id); return v != null ? +v : Math.max(0, +song.countIn || 0); };
+const setSongCountIn = (song, n) => { if (n === Math.max(0, +song.countIn || 0)) localStorage.removeItem('br.cin.' + song.id); else localStorage.setItem('br.cin.' + song.id, String(n)); };
 function disposePlayer() { if (player) { player.dispose(); player = null; playerSongId = null; } }
 // Build a player for a song outside any view (so the next song of a setlist is decoded & scheduled before its page opens)
 function makePlayer(song, onProgress) {
   const p = new StemPlayer(); const prefs = S.getPrefs(); const mix = S.getMix(song.id);
   p.setSongInfo(song);
-  p.countInBars = prefs.countInBars;
+  p.countInBars = songCountIn(song);
   p.clickOn = mix?.clickOn ?? false; p.clickVol = mix?.clickVol ?? prefs.clickVol;
   p.clickRate = parseRate(localStorage.getItem('br.rate.' + song.id) || 1);
   p._loading = p.load(audioDefs(song), getAudioBuf, onProgress).catch(e => console.error(e)).then(() => {
@@ -295,7 +298,7 @@ function viewSong(view, id, q) {
       ${song.bpm ? `<div class="mmet" id="mmet"><div class="dots">${Array.from({ length: ts.beats }, (_, i) => `<i class="${i ? '' : 'a'}"></i>`).join('')}</div>
         <button class="bpmv" data-mm="open" aria-label="Chỉnh tempo"><span id="mmbpm">${song.bpm}</span><small id="mmrate">BPM</small></button>
         <span class="ext"><button data-mm="-" aria-label="Giảm">−</button><button data-mm="+" aria-label="Tăng">+</button><button class="tapb" data-mm="tap">Tap</button>
-          <button class="tapb rate" data-mm="rate" data-r="0.5" title="Click mỗi 2 phách">÷2</button><button class="tapb rate" data-mm="rate" data-r="2" title="Click gấp đôi (móc đơn)">×2</button><button class="tapb rate" data-mm="rate" data-r="1/3" title="Click mỗi 3 phách — 6/8, 12/8 theo nốt đen chấm">÷3</button><button class="tapb rate" data-mm="rate" data-r="3" title="Click chia 3 (chùm ba)">×3</button></span>
+          <button class="tapb rate" data-mm="rate" data-r="0.5" title="Click mỗi 2 phách">÷2</button><button class="tapb rate" data-mm="rate" data-r="2" title="Click gấp đôi (móc đơn)">×2</button><button class="tapb rate" data-mm="rate" data-r="1/3" title="Click mỗi 3 phách — 6/8, 12/8 theo nốt đen chấm">÷3</button><button class="tapb rate" data-mm="rate" data-r="3" title="Click chia 3 (chùm ba)">×3</button><button class="tapb cib" data-mm="ci" title="Số ô đếm vào khi tập (chỉ trên máy này)">Đếm <b id="mmci"></b></button></span>
         <button class="mgo" data-mm="go" aria-label="Bật metronome">${ICON.play}</button></div>` : ''}
       <div class="preroll" id="preroll" hidden></div>
       <div class="sheet-wrap"><div class="sheet ${prefs.darkSheet ? 'dark' : ''}" id="sheet"></div></div>
@@ -356,7 +359,11 @@ function viewSong(view, id, q) {
   };
   const syncRateSel = () => { const sel = $('.clickrate', view); if (sel) sel.value = String(mm.rate); };
   ctx.setRate = setRate;
-  function mmStart() { if (L.live.state.role === 'leader') { leaderToggle(song, nav); return; } if (mm.running) mm.stop(); if (player?.playing) player.pause(); mm.endT = null; mm.start(startT); $('[data-mm="go"]', view).innerHTML = ICON.pause; $('[data-mm="go"]', view).classList.add('on'); ctx.chainLocal?.({ pos: ctx.off + startT, at: L.serverForCtx(mm.t0Ctx) }); }
+  function mmStart() { if (L.live.state.role === 'leader') { leaderToggle(song, nav); return; } if (mm.running) mm.stop(); if (player?.playing) player.pause(); mm.endT = null;
+    const n = songCountIn(song); let fromT = startT;
+    if (n && !mm.tl.noTempo) { const b = barAt(mm.tl, Math.max(startT, mm.tl.pickup ? mm.tl.pickup.t : 0)); fromT = startT - n * b.full * b.beatDur; }
+    ctx.countTo = n && startT > 0.01 ? startT : null; ctx.cueT = null;
+    mm.start(fromT); $('[data-mm="go"]', view).innerHTML = ICON.pause; $('[data-mm="go"]', view).classList.add('on'); ctx.chainLocal?.({ pos: ctx.off + fromT, at: L.serverForCtx(mm.t0Ctx) }); }
   function mmStopUi() { const b = $('[data-mm="go"]', view); if (b) { b.innerHTML = ICON.play; b.classList.remove('on'); } $$('#mmet .dots i', view).forEach(d => d.classList.remove('on')); }
   function mmStop() { if (L.live.state.role === 'leader' && L.isActive()) { L.command('stop', { songId: song.id }); return; } mm.stop(); chainClear(); const b = $('[data-mm="go"]', view); if (b) { b.innerHTML = ICON.play; b.classList.remove('on'); } $$('#mmet .dots i', view).forEach(d => d.classList.remove('on')); }
   ctx.mmStop = mmStop; ctx.mmStopUi = mmStopUi;
@@ -371,7 +378,10 @@ function viewSong(view, id, q) {
     if (a === '-' || a === '+') setMmBpm(Math.round(ctx.curBpm * mm.scale) + (a === '+' ? 1 : -1));
     if (a === 'tap') { const v = mmTap.tap(); if (v) setMmBpm(v); }
     if (a === 'rate') setRate(parseRate(b.dataset.r));
+    if (a === 'ci') { const seq = [0, 1, 2, 4]; const cur = songCountIn(song); const n = seq[(seq.indexOf(cur) + 1) % seq.length] ?? 0; setSongCountIn(song, n); if (player && playerSongId === song.id) player.countInBars = n; ctx.showCi(); toast(n ? `Đếm vào ${n} ô khi tập bài này (chỉ máy bạn)` : 'Không đếm vào khi tập bài này'); }
   });
+  ctx.showCi = () => { const e = $('#mmci', view); if (e) e.textContent = songCountIn(song) ? songCountIn(song) + ' ô' : 'tắt'; const sel = $('.countin', view); if (sel) sel.value = String(songCountIn(song)); };
+  ctx.showCi();
   showRate();
   $$('[data-z]', view).forEach(b => b.onclick = () => { zoom = Math.min(250, Math.max(60, zoom + (+b.dataset.z) * 20)); localStorage.setItem('br.zoom', zoom); applyZoom(); });
   $('[data-act="dark"]', view).onclick = (e) => { const v = !S.getPrefs().darkSheet; S.setPrefs({ darkSheet: v }); sheetEl.classList.toggle('dark', v); e.currentTarget.classList.toggle('on', v); };
@@ -485,7 +495,7 @@ function viewSong(view, id, q) {
         <input type="range" min="0" max="1.5" step="0.01" value="${p.clickVol}" class="clickvol" aria-label="Âm lượng click" ${song.bpm ? '' : 'disabled'}>
         <select class="clickrate" aria-label="Tốc độ click">${RATES.map(([v, l]) => `<option value="${v}" ${p.clickRate === v ? 'selected' : ''}>${l}${song.bpm ? ' · ' + Math.round(song.bpm * v) : ''}</option>`).join('')}</select>
         <select class="countin" aria-label="Đếm vào">
-          ${[0, 1, 2].map(n => `<option value="${n}" ${p.countInBars === n ? 'selected' : ''}>${n ? `Đếm vào ${n} ô` : 'Không đếm vào'}</option>`).join('')}
+          ${[0, 1, 2, 3, 4, 8].map(n => `<option value="${n}" ${p.countInBars === n ? 'selected' : ''}>${n ? `Đếm vào ${n} ô` : 'Không đếm vào'}${n === Math.max(0, +song.countIn || 0) ? ' (mặc định)' : ''}</option>`).join('')}
         </select>
       </div>
       <div class="quick">
@@ -527,7 +537,7 @@ function viewSong(view, id, q) {
     });
     $('.clickvol', view).addEventListener('input', (e) => { p.clickVol = +e.target.value; p.applyGains(); saveMix(); });
     $('.clickrate', view).addEventListener('change', (e) => { const r = parseRate(e.target.value); if (ctx.setRate) ctx.setRate(r, false); else { p.clickRate = r; localStorage.setItem('br.rate.' + song.id, String(r)); } });
-    $('.countin', view).addEventListener('change', (e) => { p.countInBars = +e.target.value; S.setPrefs({ countInBars: p.countInBars }); });
+    $('.countin', view).addEventListener('change', (e) => { p.countInBars = +e.target.value; setSongCountIn(song, p.countInBars); ctx.showCi?.(); });
 
     $('#mix', view).addEventListener('click', (e) => {
       const a = e.target.closest('[data-act]')?.dataset.act;
@@ -1315,7 +1325,7 @@ function viewSync(view) {
     const ciLine = (sl, i, sg) => {
       const c = getCi(sl.id, i, sg.id); const tm = tempoMarkers(sg)[0] || { bpm: sg.bpm, timeSig: sg.timeSig };
       if (editing === i) {
-        const cur = c || { bars: 0, bpm: 0, ts: '' };
+        const cur = c || { bars: Math.max(0, +sg.countIn || 0), bpm: 0, ts: '' };
         return `<div class="cied" data-ci="${i}"><span class="cied-t">Đếm vào trước <b>${esc(sg.title)}</b></span>
           <div class="cif"><small>Số ô</small><div class="cistep"><button data-cs="-1">−</button><b class="cin">${cur.bars}</b><button data-cs="1">+</button></div></div>
           <div class="cif"><small>Tempo</small><input class="cibpm" type="number" min="30" max="300" inputmode="numeric" placeholder="theo bài · ${tm.bpm || '?'}" value="${cur.bpm || ''}"></div>
