@@ -1974,9 +1974,13 @@
   ],
   "schema": 1,
   "files": {},
-  "version": "2026-12-14T04:36:53.648Z",
+  "version": "2026-12-14T05:46:57.730Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
+  },
+  "cloud": {
+    "url": "https://ypwqnxdriahvbbraujiw.supabase.co",
+    "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlwd3FueGRyaWFodmJicmF1aml3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMjM3NTUsImV4cCI6MjExMjc5OTc1NX0.xurESEDKtZc86iaVsgunJWVrXI_juesxeRucsEMOEt0"
   }
 }
