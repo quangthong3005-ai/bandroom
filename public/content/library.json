@@ -562,7 +562,13 @@
       "countIn": 0,
       "notes": "",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/purple-rain/scores/score-mxmwfl1o.json",
+          "type": "score",
+          "title": "Purple rain"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -1105,7 +1111,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-13T17:30:22.658Z"
+      "updatedAt": "2026-12-14T06:42:21.273Z"
     },
     {
       "id": "just-the-two-of-us",
@@ -1360,7 +1366,13 @@
       "countIn": 0,
       "notes": "",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/as-it-was/scores/score-mxmwop56.json",
+          "type": "score",
+          "title": "as it was"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -1778,7 +1790,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-14T04:30:01.161Z"
+      "updatedAt": "2026-12-14T06:44:22.991Z"
     },
     {
       "id": "adventure-of-lifetime",
@@ -1973,8 +1985,17 @@
     }
   ],
   "schema": 1,
-  "files": {},
-  "version": "2026-12-14T05:46:57.730Z",
+  "files": {
+    "songs/purple-rain/scores/score-mxmwfl1o.json": {
+      "size": 26898,
+      "hash": "2b8e3debadd2de17"
+    },
+    "songs/as-it-was/scores/score-mxmwop56.json": {
+      "size": 22140,
+      "hash": "f3e42db234e10871"
+    }
+  },
+  "version": "2026-12-14T06:44:23.042Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
