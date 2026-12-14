@@ -26,7 +26,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       measures: Math.max(8, (song?.chart ? chartLayout(song.chart, ts).totalBars : 0) + (pickBeats ? 1 : 0)),
     });
   }
-  const st = { score, sel: { m: 0, s: 0, i: 0 }, input: false, cur: { m: 0, s: 0, t: 0 }, dur: 'q', dots: 0, last: [], undo: [], redo: [], dirty: false, zoom: 1, layout: null, play: null, textMode: null };
+  const st = { score, sel: { m: 0, s: 0, i: 0 }, input: false, cur: { m: 0, s: 0, t: 0 }, dur: 'q', dots: 0, last: [], undo: [], redo: [], dirty: false, zoom: 1, layout: null, play: null, textMode: null, slash: true, pc: { click: true, backing: true, notes: true } };
 
   const root = document.createElement('div'); root.className = 'se'; root.tabIndex = -1;
   root.innerHTML = `
@@ -35,6 +35,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       <input class="ttl" value="${esc(score.title)}" aria-label="Tên bản nhạc">
       <span class="sp"></span>
       <button class="btn ghost" data-a="play" title="Phát từ ô đang chọn (Space)">▶ Phát</button>
+      <span class="se-po"><button class="tg on" data-a="pclick" title="Click metronome theo nhịp/tempo của bản nhạc">Click</button>${song?.tracks?.backing ? '<button class="tg on" data-a="pback" title="Phát kèm backing track, khớp ô 1 với “Ô 1 bắt đầu lúc”">Backing</button>' : ''}<button class="tg on" data-a="pnotes" title="Phát các nốt đã ghi">Nốt</button></span>
       <button class="btn ghost" data-a="settings">⚙ Cài đặt bản nhạc</button>
       <button class="btn ghost" data-a="xml" title="Mở được bằng MuseScore, Sibelius, Finale…">⬇ MusicXML</button>
       <button class="btn ghost" data-a="print">🖨 In / PDF</button>
@@ -42,6 +43,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     </div>
     <div class="se-pal">
       <div class="g"><button class="pb mode" data-a="mode" title="Chế độ nhập nốt (N)">✎ Nhập nốt<small>N</small></button></div>
+      <div class="g"><button class="pb slashb" data-a="slash" title="Ký hiệu tiết tấu (/) — chỉ thể hiện nhịp, không cần cao độ. Gõ A–G lên một dấu tiết tấu để đổi thành nốt cụ thể."><svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 17 L13 7 L17 9 L9 19 Z" fill="currentColor"/><path d="M16.2 8.4V1.5" stroke="currentColor" stroke-width="1.8"/></svg> Tiết tấu<small>/</small></button></div>
       <div class="g">${SC.DUR_ORDER.map(d => `<button class="pb" data-dur="${d}" title="${SC.DUR_NAMES[d]} (${DKEY_OF[d]})">${SC.DUR_NAMES[d].replace('Nốt ', '')}<small>${DKEY_OF[d]}</small></button>`).join('')}
         <button class="pb big" data-a="dot" title="Chấm dôi (.)">•<small>.</small></button></div>
       <div class="g"><button class="pb" data-a="rest" title="Dấu lặng (0)">Lặng<small>0</small></button>
@@ -57,7 +59,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       <div class="se-text"><span></span><input><button class="btn tiny" data-a="textok">OK</button></div>
       <div class="se-set"></div></div>
     <div class="se-bar"><span id="se-pos"></span><span class="sp"></span>
-      <span><span class="kbd">N</span> nhập nốt · <span class="kbd">A</span>–<span class="kbd">G</span> nốt · <span class="kbd">⇧</span>+chữ thêm vào hợp âm · <span class="kbd">2</span>–<span class="kbd">7</span> trường độ · <span class="kbd">.</span> chấm · <span class="kbd">0</span> lặng · <span class="kbd">↑↓</span> nửa cung · <span class="kbd">⌘↑↓</span> quãng 8 · <span class="kbd">←→</span> di chuyển · <span class="kbd">Alt ↑↓</span> đổi khuông · <span class="kbd">Del</span> xoá · <span class="kbd">Space</span> phát</span></div>`;
+      <span><span class="kbd">N</span> nhập nốt · <span class="kbd">A</span>–<span class="kbd">G</span> nốt · <span class="kbd">⇧</span>+chữ thêm vào hợp âm · <span class="kbd">2</span>–<span class="kbd">7</span> trường độ · <span class="kbd">.</span> chấm · <span class="kbd">/</span> tiết tấu · <span class="kbd">0</span> lặng · <span class="kbd">↑↓</span> nửa cung · <span class="kbd">⌘↑↓</span> quãng 8 · <span class="kbd">←→</span> di chuyển · <span class="kbd">Alt ↑↓</span> đổi khuông · <span class="kbd">Del</span> xoá · <span class="kbd">Space</span> phát</span></div>`;
   document.body.appendChild(root);
   const svgBox = $('.se-svg', root), page = $('.se-page', root), body = $('.se-body', root), hl = $('.se-hl', root), textBox = $('.se-text', root), setBox = $('.se-set', root);
   root.focus();
@@ -85,9 +87,12 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     const e = st.input ? null : selEv();
     $$('[data-art]', root).forEach(b => b.classList.toggle('on', !!e?.art?.includes(b.dataset.art)));
     $('[data-a="tie"]', root).classList.toggle('on', !!e?.tie);
+    $('[data-a="slash"]', root).classList.toggle('on', st.input ? st.slash : !!e?.sl);
+    for (const [k, a] of [['click', 'pclick'], ['backing', 'pback'], ['notes', 'pnotes']]) $(`[data-a="${a}"]`, root)?.classList.toggle('on', st.pc[k]);
     const pos = st.input ? st.cur : st.sel;
     const ev = st.input ? null : e;
-    $('#se-pos', root).innerHTML = `Ô <b>${pos.m + (S().pickupTicks ? 0 : 1)}</b> · Khuông <b>${pos.s + 1}</b>${st.input ? ' · <b style="color:#1F6FEB">Đang nhập nốt</b> (' + SC.DUR_NAMES[st.dur] + (st.dots ? ' chấm' : '') + ')' : ev ? ' · ' + (ev.r ? 'Dấu lặng' : ev.keys.map(k => k.s + (k.a > 0 ? '♯' : k.a < 0 ? '♭' : '') + k.o).join(' ')) + ' · ' + SC.DUR_NAMES[ev.d] + (ev.dots ? ' chấm' : '') + (ev.ch ? ' · hợp âm ' + esc(ev.ch) : '') : ''}${st.dirty ? ' · <i>chưa lưu</i>' : ''}`;
+    const bn = S().firstBar != null ? pos.m - S().firstBar + 1 : pos.m + (S().pickupTicks ? 0 : 1);
+    $('#se-pos', root).innerHTML = `${bn >= 1 ? `Ô <b>${bn}</b>` : bn === 0 && S().measures[pos.m]?.cap ? '<b>Ô lấy đà</b>' : '<b>Đếm vào</b>'} · Khuông <b>${pos.s + 1}</b>${st.input ? ' · <b style="color:#1F6FEB">Đang nhập ' + (st.slash ? 'tiết tấu' : 'nốt') + '</b> (' + SC.DUR_NAMES[st.dur] + (st.dots ? ' chấm' : '') + ')' : ev ? ' · ' + (ev.r ? 'Dấu lặng' : ev.sl ? 'Tiết tấu' : ev.keys.map(k => k.s + (k.a > 0 ? '♯' : k.a < 0 ? '♭' : '') + k.o).join(' ')) + ' · ' + SC.DUR_NAMES[ev.d] + (ev.dots ? ' chấm' : '') + (ev.ch ? ' · hợp âm ' + esc(ev.ch) : '') : ''}${st.dirty ? ' · <i>chưa lưu</i>' : ''}`;
     $('.ttl', root).value = S().title;
   }
   const curDur = () => st.input ? st.dur : (selEv()?.d || st.dur);
@@ -118,14 +123,15 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     if (!st.input) {
       const e = selEv(); if (!e) return;
       snapshot();
-      const ref = e.r ? (SC.prevPitch(sc, st.sel.m, st.sel.s, selStart()) || SC.CLEFS[clefOf(st.sel.s)].def) : e.keys[0];
+      const ref = e.r || e.sl ? (SC.prevPitch(sc, st.sel.m, st.sel.s, selStart()) || SC.CLEFS[clefOf(st.sel.s)].def) : e.keys[0];
       const k = SC.nearestPitch(step, ref, fifths());
-      if (e.r) { delete e.r; e.keys = [k]; } else e.keys = [k];
+      delete e.r; delete e.sl; e.keys = [k];
       render(); preview([k]); return;
     }
     const { m, s, t } = st.cur;
     const ref = SC.prevPitch(sc, m, s, t) || SC.CLEFS[clefOf(s)].def;
     const k = SC.nearestPitch(step, ref, fifths());
+    st.slash = false;
     writeAtCursor({ keys: [k] });
     preview([k]);
   }
@@ -157,6 +163,14 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     st.dur = d; st.dots = dots;
     render();
   }
+  const SLASH = { sl: true, keys: [{ s: 'B', o: 4 }] };
+  function slashAction() {
+    if (st.input) { st.slash = true; writeAtCursor(SC.clone(SLASH)); return; }
+    const e = selEv(); if (!e) return; snapshot();
+    if (e.sl) { delete e.sl; e.keys = [SC.prevPitch(S(), st.sel.m, st.sel.s, selStart()) || SC.CLEFS[clefOf(st.sel.s)].def]; }
+    else { delete e.r; Object.assign(e, SC.clone(SLASH)); }
+    render();
+  }
   function toRest() {
     if (st.input) { writeAtCursor({ r: true }); return; }
     const e = selEv(); if (!e) return;
@@ -178,13 +192,13 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
   }
   function transposeSel(fn) {
     const targets = st.input ? st.last : [st.sel];
-    const evs = targets.map(r => evAt(r.m, r.s, r.i)).filter(e => e && !e.r);
+    const evs = targets.map(r => evAt(r.m, r.s, r.i)).filter(e => e && !e.r && !e.sl);
     if (!evs.length) return;
     snapshot(); evs.forEach(e => { e.keys = e.keys.map(fn); }); render(); preview(evs[0].keys);
   }
   function setAcc(a) {
     const e = st.input ? evAt(st.last[0]?.m, st.last[0]?.s, st.last[0]?.i) : selEv();
-    if (!e || e.r) return; snapshot(); e.keys = e.keys.map(k => ({ ...k, a })); render(); preview(e.keys);
+    if (!e || e.r || e.sl) return; snapshot(); e.keys = e.keys.map(k => ({ ...k, a })); render(); preview(e.keys);
   }
   function toggleTie() {
     const r = st.input ? st.last[st.last.length - 1] : st.sel; const e = r && evAt(r.m, r.s, r.i);
@@ -316,17 +330,34 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
   }
 
   /* ---------- playback ---------- */
-  function togglePlay() {
+  let bkBuf = null, bkKey = '';
+  async function backingBuffer() {
+    const b = song?.tracks?.backing; if (!b) return null;
+    const url = `/media/${song.id}/${b.file}?v=${b.v || ''}`;
+    if (bkBuf && bkKey === url) return bkBuf;
+    toast && toast('Đang nạp backing track…');
+    const r = await fetch(url); if (!r.ok) throw new Error('Không mở được file backing (' + r.status + ')');
+    bkBuf = await getCtx().decodeAudioData(await r.arrayBuffer()); bkKey = url; return bkBuf;
+  }
+  async function togglePlay() {
     if (st.play) { st.play.stop(); st.play = null; hl.style.display = 'none'; $('[data-a="play"]', root).textContent = '▶ Phát'; return; }
     unlockAudio();
     const from = st.input ? st.cur.m : st.sel.m;
+    const sc = S();
+    let backing = null;
+    if (st.pc.backing && song?.tracks?.backing) {
+      try { backing = { buffer: await backingBuffer(), offset: +song.offset || 0, bar1: sc.firstBar ?? (sc.pickupTicks ? 1 : 0), from: sc.countIn || 0 }; }
+      catch (err) { toast && toast(err.message + ' — phát không có backing', 4000); }
+    }
+    if (st.play) return;
+    const play = { ...sc, measures: st.pc.notes ? sc.measures : sc.measures.map(m => ({ ...m, staves: m.staves.map(evs => evs.map(e => e.r ? e : { ...e, sl: true })) })) };
     $('[data-a="play"]', root).textContent = '■ Dừng';
-    st.play = SC.playScore(getCtx(), S(), from, (p) => {
+    st.play = SC.playScore(getCtx(), play, from, (p) => {
       if (!p) { st.play = null; hl.style.display = 'none'; $('[data-a="play"]', root).textContent = '▶ Phát'; return; }
       const meas = st.layout.measures.find(x => x.m === p.m); if (!meas) return;
       hl.style.display = 'block';
       Object.assign(hl.style, { left: meas.x * st.zoom + 6 + 'px', top: meas.y * st.zoom + 8 + 'px', width: meas.w * st.zoom + 'px', height: meas.h * st.zoom + 'px' });
-    });
+    }, { click: st.pc.click, backing });
   }
   function preview(keys) {
     try { const c = unlockAudio(); const t = c.currentTime + 0.01;
@@ -357,8 +388,8 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     }
     if (st.input) {
       st.cur = { m: stv.m, s: stv.s, t };
-      const k = SC.pitchFromY(stv, y, fifths());
-      writeAtCursor({ keys: [k] }); preview([k]);
+      if (st.slash) writeAtCursor(SC.clone(SLASH));
+      else { const k = SC.pitchFromY(stv, y, fifths()); writeAtCursor({ keys: [k] }); preview([k]); }
     } else { selectAt(stv.m, stv.s, t); render(); }
     root.focus();
   });
@@ -385,6 +416,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     else if (k === 'Escape') { if (setBox.classList.contains('show')) setBox.classList.remove('show'); else { st.input = false; if (st.last[0]) st.sel = { ...st.last[0] }; render(); } }
     else if (/^[a-gA-G]$/.test(k)) insertPitch(k.toUpperCase(), e.shiftKey);
     else if (DKEYS[k]) setDuration(DKEYS[k], st.input ? st.dots : 0);
+    else if (k === '/') slashAction();
     else if (k === '.') toggleDot();
     else if (k === '0') toRest();
     else if (k === 'ArrowUp') transposeSel(x => SC.shiftSemitone(x, 1, fifths()));
@@ -407,6 +439,8 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     if (b.dataset.art) toggleArt(b.dataset.art);
     if (a === 'mode') { st.input = !st.input; if (st.input) { st.cur = { m: st.sel.m, s: st.sel.s, t: selStart() }; st.last = []; } render(); }
     if (a === 'dot') toggleDot();
+    if (a === 'slash') { if (st.input) { st.slash = !st.slash; render(); } else slashAction(); }
+    if (a === 'pclick' || a === 'pback' || a === 'pnotes') { const k = { pclick: 'click', pback: 'backing', pnotes: 'notes' }[a]; st.pc[k] = !st.pc[k]; if (st.play) { togglePlay(); togglePlay(); } else render(); }
     if (a === 'rest') toRest();
     if (a === 'tie') toggleTie();
     if (a === 'ch' || a === 'ly' || a === 'txt') openText(a);

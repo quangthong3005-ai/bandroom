@@ -1,4 +1,4 @@
-import { stereoOut } from './audio.js';
+import { stereoOut, scheduleClick } from './audio.js';
 import { buildTimeline } from './theory.js';
 // BandRoom notation engine: score model + editing ops + VexFlow rendering + playback + MusicXML export.
 // Shared by the admin editor (read/write) and the member app (read-only with playhead).
@@ -223,7 +223,7 @@ export function renderScore(VF, el, score, opts = {}) {
   if (opts.header !== false) {
     ctx.save(); ctx.setFont('Arial', 22, 'bold'); ctx.fillText(score.title || '', W / 2 - (score.title || '').length * 5.8, 34); ctx.restore();
     ctx.save(); ctx.setFont('Arial', 12, ''); if (score.composer) ctx.fillText(score.composer, W - RIGHT - score.composer.length * 8.2 - 8, 56);
-    ctx.fillText(`♩ = ${score.tempo || ''}`, LEFT + 4, 56); ctx.restore();
+    ctx.fillText(timeSigOf(score).unit === 8 ? `♪. = ${Math.round((score.tempo || 0) * 2 / 3 * 10) / 10}  (♪ = ${Math.round((score.tempo || 0) * 2)})` : `♩ = ${score.tempo || ''}`, LEFT + 4, 56); ctx.restore();
   }
 
   const layout = { measures: [], notes: [], staves: [], height, scale, lines: lines.length };
@@ -261,6 +261,7 @@ export function renderScore(VF, el, score, opts = {}) {
       // notes
       const ts = timeSigOf(score, mi);
       const voices = [], allNotes = [], beamsAll = [], refs = [];
+      const slA = keyAlter(score.keyFifths || 0, 'B'); const slashKey = `b${slA > 0 ? '#' : slA < 0 ? 'b' : ''}/4`; // rhythm slash: pitch-less, spelled to the key so no accidental shows
       score.measures[mi].staves.forEach((evs, s) => {
         const clef = score.staves[s].clef || 'treble';
         const allRest = evs.every(e => e.r);
@@ -270,7 +271,7 @@ export function renderScore(VF, el, score, opts = {}) {
           notes.push(n); refs.push({ n, m: mi, s, i: 0, rest: true });
           n._br = { m: mi, s, i: 0 };
         } else evs.forEach((e, i) => {
-          const keys = e.r ? [CLEFS[clef].rest] : e.sl ? ['b/4'] : e.keys.slice().sort((a, b) => dia(a) - dia(b)).map(k => `${k.s.toLowerCase()}${k.a > 0 ? '#'.repeat(k.a) : k.a < 0 ? 'b'.repeat(-k.a) : ''}/${k.o}`);
+          const keys = e.r ? [CLEFS[clef].rest] : e.sl ? [slashKey] : e.keys.slice().sort((a, b) => dia(a) - dia(b)).map(k => `${k.s.toLowerCase()}${k.a > 0 ? '#'.repeat(k.a) : k.a < 0 ? 'b'.repeat(-k.a) : ''}/${k.o}`);
           const n = new VF.StaveNote({ clef, keys, duration: e.d + (e.r ? 'r' : e.sl ? 's' : ''), auto_stem: !e.sl, stem_direction: e.sl ? 1 : undefined });
           if (e.dots) VF.Dot.buildAndAttach([n], { all: true });
           if (e.dots === 2) VF.Dot.buildAndAttach([n], { all: true });
@@ -364,37 +365,56 @@ export function pitchFromY(stInfo, y, fifths) {
 }
 
 /* ---------------- playback ---------------- */
+// per-measure tempo (m.bpm overrides from that measure on) → start second & seconds-per-quarter of every measure
+export function tempoMap(score) {
+  let bpm = +score.tempo || 100, t = 0; const out = [];
+  score.measures.forEach((m, mi) => { if (+m.bpm) bpm = +m.bpm; const spq = 60 / bpm; out.push({ t, spq, bpm }); t += measureCap(score, mi) / TPQ * spq; });
+  return { measures: out, total: t };
+}
 export function scoreEvents(score) {
   // flatten into timed notes (seconds), merging ties; returns {notes:[{t,dur,midi,m,s,i}], measureStarts:[sec]}
-  const spq = 60 / (score.tempo || 100);
-  const sec = (ticks) => ticks / TPQ * spq;
-  const notes = []; const measureStarts = [];
-  let mt = 0;
-  score.measures.forEach((m, mi) => { measureStarts.push(sec(mt)); mt += measureCap(score, mi); });
+  const tm = tempoMap(score);
+  const notes = []; const measureStarts = tm.measures.map(x => x.t);
   score.staves.forEach((_, s) => {
-    let t = 0; const open = {};
+    const open = {};
     score.measures.forEach((m, mi) => {
+      const { t: mt, spq } = tm.measures[mi]; const sec = (ticks) => ticks / TPQ * spq;
       for (const r of withStarts(m.staves[s])) {
-        const at = t + r.start;
+        const at = mt + sec(r.start);
         if (!r.e.r && !r.e.sl) for (const k of r.e.keys) {
           const midi = midiOf(k);
           if (open[midi]) { open[midi].dur += sec(evTicks(r.e)); if (!r.e.tie) delete open[midi]; continue; }
-          const n = { t: sec(at), dur: sec(evTicks(r.e)), midi, m: mi, s, i: r.i };
+          const n = { t: at, dur: sec(evTicks(r.e)), midi, m: mi, s, i: r.i };
           notes.push(n); if (r.e.tie) open[midi] = n;
         }
       }
-      t += measureCap(score, mi);
     });
   });
   notes.sort((a, b) => a.t - b.t);
-  return { notes, measureStarts, total: sec(mt) };
+  return { notes, measureStarts, total: tm.total, tempo: tm };
 }
 
-export function playScore(ctx, score, fromMeasure = 0, onPos) {
+// click times for the score's meter/tempo map: one per beat unit (accent on 1, x/8 compound groups get a medium click)
+export function scoreClicks(score) {
+  const tm = tempoMap(score); const out = [];
+  score.measures.forEach((m, mi) => {
+    const ts = timeSigOf(score, mi); const bt = 1920 / ts.unit; const cap = measureCap(score, mi);
+    const compound = ts.unit === 8 && ts.beats % 3 === 0 && ts.beats > 3;
+    const full = barTicks(score, mi); const skip = cap < full - 1 && mi === 0 ? full - cap : 0; // pickup bar: count its last beats
+    for (let k = 0; k * bt < cap - 1e-6; k++) {
+      const pos = skip + k * bt; const beat = Math.round(pos / bt);
+      out.push({ t: tm.measures[mi].t + k * bt / TPQ * tm.measures[mi].spq, accent: beat === 0, level: beat === 0 ? 1 : compound && beat % 3 === 0 ? 0.85 : 0.6, m: mi });
+    }
+  });
+  return out;
+}
+
+// opts: { click: bool, clickVol, backing: { buffer, bar1: measure index of bar 1, offset: file second of bar 1, from: first measure the backing may sound, vol } }
+export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
   const { notes, measureStarts, total } = scoreEvents(score);
   const t0 = measureStarts[fromMeasure] || 0;
   const out = ctx.createGain(); out.gain.value = 0.25; out.connect(stereoOut());
-  const start = ctx.currentTime + 0.08;
+  const start = ctx.currentTime + 0.12;
   const srcs = [];
   for (const n of notes) {
     if (n.t < t0 - 0.001) continue;
@@ -407,6 +427,22 @@ export function playScore(ctx, score, fromMeasure = 0, onPos) {
     o.connect(g); g.connect(out); o.start(at); o2.start(at); o.stop(at + n.dur + 0.15); o2.stop(at + n.dur + 0.15);
     srcs.push(o, o2);
   }
+  let clickOut = null, bkOut = null;
+  if (opts.click) {
+    clickOut = ctx.createGain(); clickOut.gain.value = opts.clickVol ?? 0.9; clickOut.connect(stereoOut());
+    for (const c of scoreClicks(score)) if (c.t >= t0 - 0.001) scheduleClick(ctx, clickOut, start + c.t - t0, c.accent, c.level);
+  }
+  if (opts.backing?.buffer) {
+    const bk = opts.backing; const bar1 = measureStarts[bk.bar1 || 0] || 0;
+    let S = Math.max(t0, measureStarts[bk.from || 0] || 0);
+    let fileT = (+bk.offset || 0) + (S - bar1);
+    if (fileT < 0) { S -= fileT; fileT = 0; }
+    if (fileT < bk.buffer.duration) {
+      bkOut = ctx.createGain(); bkOut.gain.value = bk.vol ?? 0.9; bkOut.connect(stereoOut());
+      const src = ctx.createBufferSource(); src.buffer = bk.buffer; src.connect(bkOut); src.start(start + S - t0, fileT); srcs.push(src);
+    }
+  }
+  const setVol = (k, v) => { if (k === 'click' && clickOut) clickOut.gain.value = v; if (k === 'backing' && bkOut) bkOut.gain.value = v; };
   let raf = 0, stopped = false;
   const tick = () => {
     if (stopped) return;
@@ -418,8 +454,8 @@ export function playScore(ctx, score, fromMeasure = 0, onPos) {
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
-  function stop() { stopped = true; cancelAnimationFrame(raf); srcs.forEach(s => { try { s.stop(); } catch {} }); try { out.disconnect(); } catch {} }
-  return { stop };
+  function stop() { stopped = true; cancelAnimationFrame(raf); srcs.forEach(s => { try { s.stop(); } catch {} }); for (const g of [out, clickOut, bkOut]) try { g?.disconnect(); } catch {} }
+  return { stop, setVol, start, t0 };
 }
 
 /* ---------------- MusicXML export ---------------- */
@@ -438,11 +474,13 @@ export function toMusicXML(score) {
   const parts = score.staves.map((st, s) => `<score-part id="P${s + 1}"><part-name>${xesc(st.name || 'Staff ' + (s + 1))}</part-name></score-part>`).join('');
   const body = score.staves.map((st, s) => {
     const clef = { treble: ['G', 2], bass: ['F', 4], alto: ['C', 3] }[st.clef || 'treble'];
+    const tieOpen = new Set();
     const ms = score.measures.map((m, mi) => {
       let x = `<measure number="${score.pickupTicks ? mi : mi + 1}"${mi === 0 && score.pickupTicks ? ' implicit="yes"' : ''}>`;
       if (mi === 0) x += `<attributes><divisions>${TPQ}</divisions><key><fifths>${score.keyFifths || 0}</fifths></key><time><beats>${ts.beats}</beats><beat-type>${ts.unit}</beat-type></time><clef><sign>${clef[0]}</sign><line>${clef[1]}</line></clef></attributes>` +
         (s === 0 ? `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${score.tempo || 100}</per-minute></metronome></direction-type><sound tempo="${score.tempo || 100}"/></direction>` : '');
-      const prevTie = {};
+      if (s === 0 && mi > 0 && +m.bpm) x += `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${+m.bpm}</per-minute></metronome></direction-type><sound tempo="${+m.bpm}"/></direction>`;
+      if (mi > 0 && m.ts && m.ts !== (score.measures[mi - 1].ts || score.timeSig)) { const t2 = timeSigOf(score, mi); x += `<attributes><time><beats>${t2.beats}</beats><beat-type>${t2.unit}</beat-type></time></attributes>`; }
       for (const e of m.staves[s]) {
         if (e.ch) x += harmonyXml(e.ch);
         if (e.txt) x += `<direction placement="above"><direction-type><words>${xesc(e.txt)}</words></direction-type></direction>`;
@@ -451,9 +489,13 @@ export function toMusicXML(score) {
           x += '<note>' + (j ? '<chord/>' : '');
           x += k ? `<pitch><step>${k.s}</step>${k.a ? `<alter>${k.a}</alter>` : ''}<octave>${k.o}</octave></pitch>` : '<rest/>';
           x += `<duration>${evTicks(e)}</duration>`;
+          const kid = k ? (e.sl ? 'sl' : midiOf(k)) : null; const stopT = k && tieOpen.has(kid);
+          if (stopT) x += '<tie type="stop"/>';
           if (e.tie && k) x += '<tie type="start"/>';
           x += `<type>${TYPE[e.d]}</type>` + '<dot/>'.repeat(e.dots || 0);
+          if (e.sl) x += '<stem>up</stem><notehead>slash</notehead>';
           const nots = [];
+          if (stopT) nots.push('<tied type="stop"/>');
           if (e.tie && k) nots.push('<tied type="start"/>');
           const arts = (e.art || []).map(a => ({ 'a.': '<staccato/>', 'a>': '<accent/>', 'a-': '<tenuto/>' }[a])).filter(Boolean);
           if (arts.length) nots.push(`<articulations>${arts.join('')}</articulations>`);
@@ -461,7 +503,9 @@ export function toMusicXML(score) {
           if (nots.length && !j) x += `<notations>${nots.join('')}</notations>`;
           if (e.ly && !j && k) x += `<lyric><text>${xesc(e.ly)}</text></lyric>`;
           x += '</note>';
+          if (k) { if (e.tie) tieOpen.add(kid); else tieOpen.delete(kid); }
         });
+        if (e.r) tieOpen.clear();
       }
       return x + '</measure>';
     }).join('');
@@ -485,36 +529,56 @@ export function chartToScore(song, { countIn = 0 } = {}) {
   const ts0 = `${tl.first.ts.beats}/${tl.first.ts.unit}`;
   const sc = { v: 1, title: song.title || '', composer: song.artist || '', tempo: tl.first.bpm, timeSig: ts0, keyFifths: keyFifthsOf(song.key),
     pickupTicks: 0, staves: [{ name: '', clef: 'treble' }], measures: [], fromChart: true, countIn: Math.max(0, +countIn || 0) };
-  const slashBar = (beats, unit, marks, text) => { // marks: [{at: beats from bar start, ch}]
-    const uT = 1920 / unit; const cuts = new Set([0]); for (let b = 1; b < beats; b++) cuts.add(b);
-    for (const m of marks) if (m.at > 1e-6 && m.at < beats - 1e-6) cuts.add(Math.round(m.at * 4) / 4);
+  const EPS = 1e-4;
+  const onGrid = (x) => Math.abs(x - Math.round(x)) < 1e-3; // on a beat (in beat units)
+  // a chord that starts or ends off the beat is a rhythm figure → its slashes are tied; a chord held for whole beats from a beat shows plain repeated slashes
+  const chords = tl.chords.map(c => { const b = c.t >= 0 ? (tl.bars.find(x => c.t >= x.t - EPS && c.t < x.t + x.dur - EPS) || tl.bars[0]) : tl.pickup;
+    const at = (c.t - b.t) / b.beatDur; const pickShift = b.pickup ? (b.full - b.beats) : 0;
+    return { ...c, sync: !onGrid(at + pickShift) || !onGrid(at + pickShift + c.beats) }; });
+  const chordAt = (t) => chords.find(c => t >= c.t - EPS && t < c.t + c.dur - EPS);
+  let lastEv = null;
+  // one bar of slashes: cut at every beat and every chord change; ties carry a chord across a cut when it is a rhythm figure
+  const slashBar = (bar, text, withChords = true) => {
+    const beats = bar.beats ?? bar.full, unit = bar.unit, uT = 1920 / unit, bd = bar.beatDur;
+    const shift = bar.pickup ? bar.full - beats : 0; // pickup bar: beats counted from the end of a full bar
+    const cuts = new Set([0]);
+    const step = unit === 8 && bar.full % 3 === 0 ? 3 : 1; // compound meter: slashes per dotted quarter
+    for (let k = step; k < beats + shift; k += step) if (k - shift > EPS) cuts.add(k - shift);
+    if (withChords) for (const c of chords) { const x = (c.t - bar.t) / bd; if (x > EPS && x < beats - EPS) cuts.add(Math.round(x * 4) / 4); }
     const pts = [...cuts].sort((a, b) => a - b); pts.push(beats);
     const evs = [];
     for (let k = 0; k < pts.length - 1; k++) {
-      const a = pts[k], len = (pts[k + 1] - a) * uT; const ch = marks.find(m => Math.abs(m.at - a) < 1e-3)?.ch;
-      decompose(len).forEach((d, j) => evs.push({ ...d, sl: true, keys: [{ s: 'B', o: 4 }], ...(j === 0 && ch ? { ch } : {}) }));
+      const a = pts[k], len = Math.round((pts[k + 1] - a) * uT);
+      const T = bar.t + a * bd; const c = withChords ? chordAt(T) : null;
+      const attack = c && Math.abs(c.t - T) < EPS * 10;
+      if (c && !attack && c.sync && lastEv) lastEv.tie = true; // continue the held syncopated chord
+      decompose(len).forEach((d, j) => {
+        if (j > 0 && c) evs[evs.length - 1].tie = true;
+        const e = { ...d, sl: true, keys: [{ s: 'B', o: 4 }], ...(j === 0 && attack ? { ch: c.c } : {}) };
+        evs.push(e); lastEv = e;
+      });
     }
     if (text && evs[0]) evs[0].txt = text;
     return evs;
   };
   const tsStr = (b) => `${b.full}/${b.unit}`;
-  // count-in bars (meter/tempo of the start)
   const fb = tl.bars[0];
-  for (let i = 0; i < sc.countIn; i++) sc.measures.push({ ts: tsStr(fb) === ts0 ? undefined : tsStr(fb), staves: [slashBar(fb.full, fb.unit, [], i === 0 ? `Count-in ${sc.countIn} ô` : '')] });
-  // pickup bar
+  for (let i = 0; i < sc.countIn; i++) { sc.measures.push({ ts: tsStr(fb) === ts0 ? undefined : tsStr(fb), staves: [slashBar({ ...fb, t: -1e9, pickup: false }, i === 0 ? `Count-in ${sc.countIn} ô` : '', false)] }); lastEv = null; }
   if (tl.pickup) {
-    const pb = tl.pickup; const uT = 1920 / fb.unit; const beats = pb.beats ?? Math.round(-pb.t / fb.beatDur * 4) / 4;
-    const marks = tl.chords.filter(c => c.t < 0).map(c => ({ at: (c.t - pb.t) / fb.beatDur, ch: c.c }));
-    sc.measures.push({ cap: beats * uT, staves: [slashBar(beats, fb.unit, marks, 'Lấy đà')] });
+    const pb = tl.pickup; const beats = pb.beats ?? Math.round(-pb.t / fb.beatDur * 4) / 4;
+    sc.measures.push({ cap: beats * (1920 / fb.unit), staves: [slashBar({ ...pb, beats, unit: fb.unit, full: fb.full, beatDur: fb.beatDur }, 'Lấy đà')] });
   }
   sc.firstBar = sc.measures.length;
   let prevBpm = tl.first.bpm;
+  const qOf = (b) => b.unit === 8 ? b.bpm / 2 : b.unit === 2 ? b.bpm * 2 : b.bpm; // score tempo is quarter notes per minute
+  sc.tempo = qOf(fb); let prevQ = sc.tempo;
   for (const b of tl.bars) {
     const sec = tl.sections.find(x => x.startBar === b.n);
-    const marks = tl.chords.filter(c => c.t >= b.t - 1e-6 && c.t < b.t + b.dur - 1e-6).map(c => ({ at: (c.t - b.t) / b.beatDur, ch: c.c }));
     let text = sec?.name ? `[${sec.name}]` : '';
+    const m = { staves: null };
     if (b.bpm !== prevBpm) { text += (text ? ' ' : '') + `${b.unit === 8 ? '♪' : '♩'}=${b.bpm}`; prevBpm = b.bpm; }
-    const m = { staves: [slashBar(b.beats, b.unit, marks, text)] };
+    if (Math.abs(qOf(b) - prevQ) > 1e-6) { m.bpm = qOf(b); prevQ = m.bpm; }
+    m.staves = [slashBar(b, text)];
     if (tsStr(b) !== ts0) m.ts = tsStr(b);
     if (b.beats !== b.full) m.cap = b.beats * (1920 / b.unit);
     sc.measures.push(m);
