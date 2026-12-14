@@ -168,7 +168,7 @@ function songEditor(song) {
     <div class="row-actions"><button class="btn danger owner-only" id="delsong">Xoá bài</button><span class="saved"></span></div></div>
 
     <div class="card"><h3>Cấu trúc & hợp âm (theo ô nhịp)<span class="sp"></span>
-      <button class="btn tiny" id="chtext">Nhập nhanh bằng chữ</button><button class="btn tiny blue owner-only" id="chpdf">Xuất PDF hợp âm</button><button class="btn tiny blue owner-only" id="chscore">🎼 Xuất sang sheet</button></h3>
+      <button class="btn tiny" id="chtext">Nhập nhanh bằng chữ</button><button class="btn tiny blue owner-only" id="chpdf">Xuất PDF hợp âm</button><button class="btn tiny blue owner-only" id="chscore">Xuất sang sheet</button></h3>
       <div class="ch-wrap"><div id="cheditor"></div><div class="ch-right">
         <div class="ametro" id="ametro">
           <button class="mx-play" id="amgo" title="Chạy metronome theo marker nhịp/tempo của bài">▶</button>
@@ -195,7 +195,7 @@ function songEditor(song) {
     <div class="card owner-only"><h3>Backing track & Count</h3>
     <div class="help" style="margin:-4px 0 10px">Mỗi bài 2 file, xuất từ cùng một điểm bắt đầu. File gốc giữ nguyên (không nén, không đổi sample rate), chỉ lưu trên Mac này ở thư mục <b>media/</b>, không đưa lên GitHub. Thành viên chỉ nhận sheet + thanh chạy.</div>
     <div class="stems" id="tracks"></div>
-    <div class="cgbox" id="cgbox"><div class="cg-head"><b>🗣 Tạo Count từ chord chart</b><span class="help">Giọng nữ đọc tên đoạn + đếm 1 2 3 4, khớp "Ô 1 bắt đầu lúc" của backing</span></div>
+    <div class="cgbox" id="cgbox"><div class="cg-head"><b>Tạo Count từ chord chart</b><span class="help">Giọng nữ đọc tên đoạn + đếm 1 2 3 4, khớp "Ô 1 bắt đầu lúc" của backing</span></div>
       <div class="row-actions"><label class="cg-opt">Đếm trước mỗi đoạn <select id="cg-bars"><option value="1">1 ô</option><option value="2">2 ô</option></select></label>
       <label class="cg-opt"><input type="checkbox" id="cg-half" checked> “1 . 2 .” trước Intro</label>
       <button class="btn small blue" id="cg-make">Tạo Count</button></div><div id="cg-out"></div></div>
@@ -204,7 +204,7 @@ function songEditor(song) {
     <h3>Nghe thử & căn "Ô 1 bắt đầu lúc"</h3><div id="mixer"></div>
     <div id="aoutpanel"></div></div>
 
-    <div class="card owner-only"><h3>Sheet & bản nhạc<span class="sp"></span><button class="btn tiny blue" id="newscore">🎼 Soạn bản nhạc mới</button></h3>
+    <div class="card owner-only"><h3>Sheet & bản nhạc<span class="sp"></span><button class="btn tiny blue" id="newscore">Soạn bản nhạc mới</button></h3>
     <div class="drop" id="sheetdrop">Kéo thả sheet PDF / PNG / JPG vào đây hoặc bấm để chọn<input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" hidden></div>
     <div class="sheets" id="sheets"></div>
     <div class="help">Thứ tự hiện trong app: chord chart (nếu có) → các sheet theo thứ tự ở đây. Bản nhạc soạn trong BandRoom có thanh chạy theo backing track.</div></div>`;
@@ -474,7 +474,7 @@ function songEditor(song) {
   dropzone($('#sheetdrop'), addSheets);
 
   /* ----- Backing + Count (original files, kept on this Mac) ----- */
-  const TRK = [['backing', 'Backing track', '#0B3D91', 'Bản mix ra FOH'], ['count', 'Count (đếm + click)', '#E5484D', 'Bạn tự soạn — ra in-ear']];
+  const TRK = [['backing', 'Backing track', '#8B5CF6', 'Bản mix ra FOH'], ['count', 'Count (đếm + click)', '#E5484D', 'Bạn tự soạn — ra in-ear']];
   let mediaHere = {};
   const trkLine = (t) => [t.fmt?.split(' · ')[0], t.bits ? t.bits + '-bit' : '', t.sr ? (t.sr / 1000) + ' kHz' : '', t.ch ? (t.ch === 1 ? 'mono' : t.ch === 2 ? 'stereo' : t.ch + ' kênh') : '', t.dur ? fmtT(t.dur) : '', t.size ? fmtMB(t.size) : ''].filter(Boolean).join(' · ');
   const renderTracks = () => {
@@ -569,7 +569,7 @@ function songEditor(song) {
       cgRes = await CG.renderSongCount(song, { countBars: +$('#cg-bars', main).value, halfBar: $('#cg-half', main).checked, length: song.tracks?.backing?.dur || 0 });
       out.innerHTML = `<table class="cg-tab"><tr><th>Ô</th><th>Đoạn</th><th>Đọc</th><th>Kiểu</th><th></th></tr>${cgRes.rows.map(r => `<tr class="${r.note ? 'w' : ''}"><td>${r.bar}</td><td>${esc(r.name)}</td><td>${esc(r.words.join(' ') || '—')}</td><td>${r.countin ? 'count-in “1 . 2 .”' : 'đếm 1 ô'}</td><td>${esc(r.note)}</td></tr>`).join('')}</table>
         <div class="help">File ${fmtT(cgRes.duration)} · WAV 24-bit 48 kHz mono${song.tracks?.backing ? ' · dài bằng backing' : ''}. Ô 1 của chart rơi đúng ${song.offset || 0}s trong file.</div>
-        <div class="row-actions"><button class="btn small" data-cg="play">▶ Nghe thử</button><button class="btn small primary" data-cg="use">Dùng làm track Count</button><button class="btn small" data-cg="wav">⬇ WAV</button><button class="btn small" data-cg="mp3">⬇ MP3</button></div>`;
+        <div class="row-actions"><button class="btn small" data-cg="play">▶ Nghe thử</button><button class="btn small primary" data-cg="use">Dùng làm track Count</button><button class="btn small" data-cg="wav">WAV</button><button class="btn small" data-cg="mp3">MP3</button></div>`;
     } catch (err) { out.innerHTML = `<div class="chk bad">${esc(err.message)}</div>`; cgRes = null; }
     e.target.disabled = false; e.target.textContent = 'Tạo lại';
   };
@@ -581,7 +581,7 @@ function songEditor(song) {
       const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); cgAudio = src; b.textContent = '■ Dừng'; src.onended = () => { if (cgAudio === src) { cgAudio = null; b.textContent = '▶ Nghe thử'; } };
     }
     if (a === 'wav') dl(CG.wav24(cgRes.samples, cgRes.sampleRate), cgName('wav'));
-    if (a === 'mp3') { b.disabled = true; b.textContent = 'Đang nén…'; try { dl(await mp3Of(cgRes), cgName('mp3')); } catch (err) { toast('Không tạo được MP3: ' + err.message); } b.disabled = false; b.textContent = '⬇ MP3'; }
+    if (a === 'mp3') { b.disabled = true; b.textContent = 'Đang nén…'; try { dl(await mp3Of(cgRes), cgName('mp3')); } catch (err) { toast('Không tạo được MP3: ' + err.message); } b.disabled = false; b.textContent = 'MP3'; }
     if (a === 'use') {
       if (song.tracks?.count && !confirm('Thay track Count hiện tại bằng Count vừa tạo?')) return;
       const file = new File([CG.wav24(cgRes.samples, cgRes.sampleRate)], cgName('wav'), { type: 'audio/wav' });
@@ -811,7 +811,7 @@ async function cloudUI() {
   const box = $('#cloudui'); if (!box) return;
   const ok = cloud.url && cloud.anon && codes.adminCode;
   box.innerHTML = ok ? `
-    <button class="btn small blue inboxbtn" id="inboxbtn">📥 Bài từ thành viên${pending().length ? ` <span class="badge">${pending().length}</span>` : ''}</button>
+    <button class="btn small blue inboxbtn" id="inboxbtn">Bài từ thành viên${pending().length ? ` <span class="badge">${pending().length}</span>` : ''}</button>
     <div class="help">Mã mời cho thành viên: <span class="kbd">${esc(codes.inviteCode || '')}</span> <button class="btn tiny" data-cl="copyinv">Copy</button></div>
     <div class="help">Thành viên: app → Cài đặt → <b>Soạn bài cùng band</b> → nhập tên + mã mời. (Cần Publish một lần sau khi bật kho.)</div>
     <div class="row-actions"><button class="btn tiny" data-cl="newinv">Đổi mã mời…</button><button class="btn tiny" data-cl="setup">Cấu hình lại</button></div>`

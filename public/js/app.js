@@ -8,6 +8,8 @@ import * as C from './cloud.js';
 import { SheetVoice } from './score.js';
 import { speakBreak } from './countgen.js';
 import { renderMixer, level as mixLevel } from './mixer.js';
+const applyTheme = () => { let t = localStorage.getItem('br.theme') || 'dark'; if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.documentElement.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'light' ? '#F6F5FB' : '#0B0D17'; };
+matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if (localStorage.getItem('br.theme') === 'auto') applyTheme(); });
 import { renderSheets, releaseSheetUrls } from './sheet.js';
 
 /* ---------- audio source of a song ----------
@@ -61,6 +63,8 @@ const ICON = {
   zin: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6M11 8v6"/></svg>',
   zout: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></svg>',
   moon: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  mixer: '<svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><rect x="3.5" y="13" width="5" height="3" rx="1" fill="currentColor"/><rect x="9.5" y="7" width="5" height="3" rx="1" fill="currentColor"/><rect x="15.5" y="15" width="5" height="3" rx="1" fill="currentColor"/></svg>',
+  pencil: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
 };
 
 /* ---------------- global state ---------------- */
@@ -257,7 +261,7 @@ function viewSongs(view, q) {
       const w = C.workingSongs(); const el = $('#working', view); if (!el) return;
       el.innerHTML = w.length ? `<h3 class="sec-h">Chờ duyệt <small>${w.length} bài · cả band cùng sửa được</small></h3><div class="rows">${w.map(x => { const inLib = !!S.songById(x.id);
         return `<a class="row" href="#/edit/${encodeURIComponent(x.id)}">
-        <span class="num ico" style="--c:${inLib ? '#0B7A6E' : '#C2410C'}">✎</span><div class="row-main"><b>${esc(x.song.title || 'Chưa đặt tên')}</b><small>${inLib ? 'Sửa bài đã có' : 'Bài mới'}${x.song.createdBy && !inLib ? ' của ' + esc(x.song.createdBy) : ''}${x.editors?.length ? ' · sửa: ' + esc(x.editors.join(', ')) : ''} · ${fmtWhen(x.updatedAt)}</small></div>
+        <span class="num ico" style="--c:${inLib ? '#0E9F6E' : '#C2410C'}">${ICON.pencil}</span><div class="row-main"><b>${esc(x.song.title || 'Chưa đặt tên')}</b><small>${inLib ? 'Sửa bài đã có' : 'Bài mới'}${x.song.createdBy && !inLib ? ' của ' + esc(x.song.createdBy) : ''}${x.editors?.length ? ' · sửa: ' + esc(x.editors.join(', ')) : ''} · ${fmtWhen(x.updatedAt)}</small></div>
         <div class="row-tags">${x.song.bpm ? `<span class="tag">${x.song.bpm}</span>` : ''}<span class="tag ${x.state === 'queued' ? 'warn' : ''}">${x.state === 'queued' ? 'Chưa gửi' : 'Chờ duyệt'}</span></div></a>`; }).join('')}</div>` : '';
     };
     drawW(); C.pushQueued().then(drawW).catch(() => {}); C.refreshShared().then(drawW).catch(() => {});
@@ -477,7 +481,7 @@ function viewSong(view, id, q) {
       ${key ? `<span class="chip key"><i>Tone</i>${esc(key)}</span>` : ''}
       ${song.bpm ? `<span class="chip"><i>BPM</i>${song.bpm}</span>` : ''}
       <span class="chip"><i>Nhịp</i>${ts.beats}/${ts.unit}</span>
-      ${C.canEdit() && !liveOn ? `<a class="chip editchip" href="#/edit/${encodeURIComponent(song.id)}"><i>✎</i>Sửa hợp âm</a>` : ''}
+      ${C.canEdit() && !liveOn ? `<a class="chip editchip" href="#/edit/${encodeURIComponent(song.id)}">${ICON.pencil}Sửa hợp âm</a>` : ''}
       ${song.bpm && !liveOn ? `<span class="chip cichip" title="Số ô đếm vào khi tập (chỉ trên máy này)"><i>Đếm vào</i><button data-cic="-1" aria-label="Bớt">−</button><input id="cichipv" type="number" inputmode="numeric" min="0" max="16" step="1"><button data-cic="1" aria-label="Thêm">+</button><i>ô</i></span>` : ''}
       ${(() => { const tm = tempoMarkers(song); return tm.length > 1 ? `<span class="chip tmk"><i>Đổi</i>${tm.slice(1).map(x => `ô ${x.bar}: ${x.bpm} · ${x.timeSig}`).join(' → ')}</span>` : ''; })()}
       ${nav ? `<button class="chip chainbtn ${S.getPrefs().chain ? 'on' : ''}" data-act="chain"><i>Chạy liền</i>${S.getPrefs().chain ? 'Bật' : 'Tắt'}</button>` : ''}
@@ -490,10 +494,10 @@ function viewSong(view, id, q) {
       <div class="sheet-tools">
         <button class="icon-btn sm" data-z="-1" aria-label="Thu nhỏ">${ICON.zout}</button>
         <button class="icon-btn sm" data-z="1" aria-label="Phóng to">${ICON.zin}</button>
-        <button class="icon-btn sm ${prefs.darkSheet ? 'on' : ''}" data-act="dark" aria-label="Sheet nền tối">${ICON.moon}</button>
+        <button class="icon-btn sm ${prefs.darkSheet ? 'on' : ''}" data-act="dark" aria-label="Sheet đen tuyền">${ICON.moon}</button>
         ${song.chart?.sections?.length && song.sheets?.length ? `<div class="viewseg"><button data-vm="chords">Hợp âm</button><button data-vm="sheet">Sheet</button></div>` : ''}
         ${song.notes ? `<span class="sheet-note">${esc(song.notes)}</span>` : ''}
-        <span class="mixwrap"><button class="icon-btn sm" data-act="mix3" aria-label="Mixer: Click · Backing · Sheet">🎚</button><div class="mixpop" id="mix3" hidden><h5>Mixer</h5><div></div></div></span>
+        <span class="mixwrap"><button class="icon-btn sm" data-act="mix3" aria-label="Mixer: Click · Backing · Sheet">${ICON.mixer}</button><div class="mixpop" id="mix3" hidden><h5>Mixer</h5><div></div></div></span>
       </div>
       ${song.bpm ? `<div class="mmet" id="mmet"><div class="dots">${Array.from({ length: ts.beats }, (_, i) => `<i class="${i ? '' : 'a'}"></i>`).join('')}</div>
         <button class="bpmv" data-mm="open" aria-label="Chỉnh tempo"><span id="mmbpm">${song.bpm}</span><small id="mmrate">BPM</small></button>
@@ -934,7 +938,7 @@ function viewLive(view, slId, i) {
       <header class="live-top">
         <a class="icon-btn" href="#/setlist/${encodeURIComponent(sl.id)}" aria-label="Thoát">${ICON.close}</a>
         <div class="live-title"><span class="live-n">${i + 1}/${items.length}</span><b>${esc(song.title)}</b></div>
-        <div class="live-meta">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${song.bpm ? `<button class="tag bpm ${liveMm?.running ? 'on' : ''}" data-act="lclick">${song.bpm}<span class="beat-dot" id="ldot"></span></button>` : ''}<span class="mixwrap"><button class="icon-btn sm" data-act="mix3" aria-label="Mixer">🎚</button><div class="mixpop" id="mix3" hidden><h5>Mixer</h5><div></div></div></span></div>
+        <div class="live-meta">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${song.bpm ? `<button class="tag bpm ${liveMm?.running ? 'on' : ''}" data-act="lclick">${song.bpm}<span class="beat-dot" id="ldot"></span></button>` : ''}<span class="mixwrap"><button class="icon-btn sm" data-act="mix3" aria-label="Mixer">${ICON.mixer}</button><div class="mixpop" id="mix3" hidden><h5>Mixer</h5><div></div></div></span></div>
       </header>
       ${it.note ? `<div class="live-note">${esc(it.note)}</div>` : ''}
       <div class="live-sheet"><div class="sheet ${prefs.darkSheet ? 'dark' : ''}" id="lsheet"></div>
@@ -1064,7 +1068,8 @@ function viewSettings(view) {
         <label class="set-row"><div><b>Phần tôi chơi</b><small>Leader thấy bạn chơi gì khi vào buổi diễn</small></div>
           <select id="role">${ROLES.map(([v, l]) => `<option value="${v}" ${prefs.role === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         ${anyStems ? `        <label class="set-row"><div><b>Tải backing track về máy</b><small>Tắt nếu máy ít dung lượng — chỉ tải sheet</small></div><input type="checkbox" class="sw" id="dlstems" ${prefs.downloadStems ? 'checked' : ''}></label>` : ''}
-        <label class="set-row"><div><b>Sheet nền tối</b><small>Đỡ chói khi diễn trên sân khấu tối</small></div><input type="checkbox" class="sw" id="dark" ${prefs.darkSheet ? 'checked' : ''}></label>
+        <label class="set-row"><div><b>Giao diện</b><small>Tối đỡ chói trên sân khấu</small></div><select class="txt" id="theme">${[['dark', 'Tối'], ['light', 'Sáng'], ['auto', 'Theo máy']].map(([v, l]) => `<option value="${v}" ${(localStorage.getItem('br.theme') || 'dark') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="set-row"><div><b>Sheet đen tuyền</b><small>Nền đen hoàn toàn cho hợp âm và sheet khi diễn</small></div><input type="checkbox" class="sw" id="dark" ${prefs.darkSheet ? 'checked' : ''}></label>
         <label class="set-row"><div><b>Nháy theo nhịp</b><small>Chấm tròn nhấp nháy theo phách</small></div><input type="checkbox" class="sw" id="flash" ${prefs.flash ? 'checked' : ''}></label>
         ${anyStems ? `        <label class="set-row"><div><b>Tiết kiệm RAM</b><small>Dùng cho máy yếu/cũ nếu app bị tải lại khi phát stems</small></div><input type="checkbox" class="sw" id="lowmem" ${prefs.lowMem ? 'checked' : ''}></label>` : ''}
       </div>
@@ -1091,6 +1096,7 @@ function viewSettings(view) {
   $('#role', view).onchange = (e) => S.setPrefs({ role: e.target.value });
   const dls = $('#dlstems', view); if (dls) dls.onchange = (e) => { S.setPrefs({ downloadStems: e.target.checked }); if (navigator.onLine) runSync(); };
   $('#dark', view).onchange = (e) => S.setPrefs({ darkSheet: e.target.checked });
+  $('#theme', view).onchange = (e) => { localStorage.setItem('br.theme', e.target.value); applyTheme(); };
   $('#flash', view).onchange = (e) => S.setPrefs({ flash: e.target.checked });
   const lm = $('#lowmem', view); if (lm) lm.onchange = (e) => { S.setPrefs({ lowMem: e.target.checked }); toast('Áp dụng sau khi mở lại app'); };
   $('[data-act="clear"]', view).onclick = async () => { if (confirm('Xoá toàn bộ sheet & backing track đã tải?')) { await S.clearOffline(); toast('Đã xoá'); route(); } };
@@ -1485,7 +1491,7 @@ function viewSync(view) {
   const role = st.role;
   const instName = esc((ROLES.find(r => r[0] === prefs.role) || ROLES[0])[1]);
   const canLead = L.isLocalHost() || localStorage.getItem('br.live.leaderDevice') === '1';
-  const memberRows = () => st.members.map(m => `<div class="row"><span class="num ico" style="--c:${m.role === 'leader' ? '#0B3D91' : '#12A594'}">${esc((m.name || '?')[0])}</span>
+  const memberRows = () => st.members.map(m => `<div class="row"><span class="num ico" style="--c:${m.role === 'leader' ? '#8B5CF6' : '#22C55E'}">${esc((m.name || '?')[0])}</span>
       <div class="row-main"><b>${esc(m.name)}${m.role === 'leader' ? ' · Leader' : ''}</b><small>${esc(m.inst || '')}${m.status?.rtt != null && m.role !== 'leader' ? ' · ping ' + m.status.rtt + 'ms' : ''}${m.status?.err != null ? ' · lệch ' + (m.status.err > 0 ? '+' : '') + m.status.err + 'ms' : ''}${m.status?.lat ? ' · bù ' + m.status.lat + 'ms' : ''}${m.status?.sound === false ? ' · chỉ xem' : ''}</small></div>
       <div class="row-tags">${m.role === 'member' ? (m.status?.ready ? '<span class="tag ok">Sẵn sàng</span>' : '<span class="tag">Đang nạp…</span>') : ''}</div></div>`).join('') || '<div class="empty small">Chưa có ai kết nối</div>';
   const connecting = !!st.want && !st.connected;
