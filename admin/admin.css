@@ -252,3 +252,19 @@ dialog pre { background: var(--bg); padding: 12px; border-radius: 8px; max-heigh
 #tracks { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 
 #status .upd { background: #FFD23F; color: #0B2545; border: 0; margin-bottom: 4px; font-weight: 750; }
+/* roles */
+body.role-editor .owner-only { display: none !important; }
+body:not(.role-editor) .editor-only { display: none !important; }
+.rolebadge { background: #FFD23F; color: #0B2545; font-weight: 750; font-size: 12px; padding: 6px 10px; border-radius: 8px; }
+.sharelink { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 6px; }
+.sharelink small { grid-column: 1 / -1; color: var(--mu); font-size: 11px; font-weight: 700; }
+.sharelink input { font-size: 12px; padding: 6px 8px; }
+.help.warn { color: var(--warn); }
+/* roles */
+body.role-editor .owner-only { display: none !important; }
+body:not(.role-editor) .editor-only { display: none !important; }
+.rolebadge { background: #FFD23F; color: #0B2545; font-weight: 750; font-size: 12px; padding: 6px 10px; border-radius: 8px; }
+.sharelink { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 6px; }
+.sharelink small { grid-column: 1 / -1; color: var(--mu); font-size: 11px; font-weight: 700; }
+.sharelink input { font-size: 12px; padding: 6px 8px; }
+.help.warn { color: var(--warn); }

@@ -63,7 +63,8 @@ export function attachLive(server, { leaderPin = process.env.LEADER_PIN || '' } 
     const accept = crypto.createHash('sha1').update(key + GUID).digest('base64');
     sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
     sock.setNoDelay(true);
-    const c = { id: crypto.randomUUID().slice(0, 8), sock, ip: req.socket.remoteAddress || '', buf: Buffer.alloc(0), hello: false };
+    const fwd = !!(req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip']); // came through a tunnel → never local
+    const c = { id: crypto.randomUUID().slice(0, 8), sock, ip: fwd ? 'remote' : (req.socket.remoteAddress || ''), buf: Buffer.alloc(0), hello: false };
     clients.set(c.id, c);
     const close = () => { if (clients.delete(c.id)) presence(); try { sock.destroy(); } catch {} };
     sock.on('error', close); sock.on('close', close); sock.on('end', close);

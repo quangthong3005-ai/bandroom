@@ -294,6 +294,7 @@ function viewSong(view, id, q) {
         <button class="icon-btn sm" data-z="-1" aria-label="Thu nhỏ">${ICON.zout}</button>
         <button class="icon-btn sm" data-z="1" aria-label="Phóng to">${ICON.zin}</button>
         <button class="icon-btn sm ${prefs.darkSheet ? 'on' : ''}" data-act="dark" aria-label="Sheet nền tối">${ICON.moon}</button>
+        ${song.chart?.sections?.length && song.sheets?.length ? `<div class="viewseg"><button data-vm="chords">Hợp âm</button><button data-vm="sheet">Sheet</button></div>` : ''}
         ${song.notes ? `<span class="sheet-note">${esc(song.notes)}</span>` : ''}
       </div>
       ${song.bpm ? `<div class="mmet" id="mmet"><div class="dots">${Array.from({ length: ts.beats }, (_, i) => `<i class="${i ? '' : 'a'}"></i>`).join('')}</div>
@@ -327,7 +328,8 @@ function viewSong(view, id, q) {
   const semis = nav?.item?.key && song.key ? semitonesBetween(song.key, nav.item.key) : 0;
   const ctx = { ctrls: [], mm: new GridMetronome(song), song, off: +song.offset || 0 };
   let startT = buildTimeline(song).pickup ? buildTimeline(song).pickup.t : 0;
-  renderSheets(sheetEl, song, { chart: { semis, targetKey: key, onBarClick: (bar, fromT) => {
+  const viewMode = () => localStorage.getItem('br.viewmode') || 'chords';
+  const drawSheets = () => renderSheets(sheetEl, song, { mode: viewMode(), chart: { semis, targetKey: key, onBarClick: (bar, fromT) => {
     if (L.isActive() && L.live.state.role === 'leader') { // leader: cue the whole band to this bar
       if ((player?.playing && playerSongId === song.id) || ctx.mm.running) { toast('Dừng trước, rồi chọn ô để cả band vào từ ô đó'); return; }
       L.command('cue', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos: ctx.off + fromT });
@@ -337,6 +339,10 @@ function viewSong(view, id, q) {
     startT = fromT;
     if (ctx.mm.running) mmStart(); else toast('Metronome sẽ chạy từ ô ' + (bar || 'lấy đà'));
   } } }).then(c => { ctx.ctrls = c; });
+  drawSheets();
+  const syncVm = () => $$('[data-vm]', view).forEach(b => b.classList.toggle('on', b.dataset.vm === viewMode()));
+  syncVm();
+  view.addEventListener('click', (e) => { const b = e.target.closest('[data-vm]'); if (!b || b.dataset.vm === viewMode()) return; localStorage.setItem('br.viewmode', b.dataset.vm); syncVm(); ctx.ctrls = []; drawSheets(); });
   // mini metronome on the sheet page — follows the song's tempo & meter map
   const mm = ctx.mm; const baseBpm = song.bpm || mm.tl.first.bpm || 120;
   const rateKey = 'br.rate.' + song.id;

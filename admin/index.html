@@ -15,14 +15,18 @@
   <div class="brand"><img src="/app/icons/icon-192.png" alt=""><div><b>BandRoom Admin</b><input id="band" class="bandname" placeholder="Tên band"></div></div>
   <div class="status" id="status"></div>
   <a class="btn ghost" href="/app/" target="_blank">Xem app ↗</a>
-  <button class="btn primary" id="publish">Publish cho band</button>
+  <button class="btn primary owner-only" id="publish">Publish cho band</button>
+  <span class="editor-only rolebadge">Người soạn bài · chỉ tạo bài, sửa thông tin & hợp âm</span>
 </header>
 <div class="layout">
   <aside class="side">
-    <div class="tabs"><button data-side="songs" class="active">Bài hát</button><button data-side="setlists">Setlist</button></div>
+    <div class="tabs"><button data-side="songs" class="active">Bài hát</button><button data-side="setlists" class="owner-only">Setlist</button></div>
     <div class="side-actions"><input id="filter" placeholder="Tìm…"><button class="btn small" id="add">+ Thêm</button></div>
     <div class="list" id="list"></div>
-    <div class="livebox"><b>Live — buổi diễn</b>
+    <div class="livebox owner-only" id="sharebox"><b>Mời người soạn bài</b>
+      <div class="help">Người có link được tạo bài, sửa thông tin và hợp âm. Không xoá, không publish, không xuất PDF, không sửa sheet, không tải file.</div>
+      <div id="shareui"></div></div>
+    <div class="livebox owner-only"><b>Live — buổi diễn</b>
       <div class="help">Mã buổi diễn: <span class="kbd" id="livecode">…</span> <button class="btn tiny" id="livenew">Đổi mã</button></div>
       <div class="help">Thành viên vào bằng app (online) với mã này — tự có sau khi Publish.</div>
       <b style="margin-top:6px">Dự phòng không có internet</b>

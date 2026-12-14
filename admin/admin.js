@@ -3,6 +3,7 @@ import { renderOutputPanel } from '/app/js/outputs.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
 import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
+import * as SC from '/app/js/score.js';
 const $ = (s, e = document) => e.querySelector(s);
 const $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,10 +38,12 @@ function save(now = false) {
   clearTimeout(saveT);
   const go = () => {
     saving = saving.then(async () => {
+      if (sel?.kind === 'song') { const cur = lib.songs.find(x => x.id === sel.id); if (cur) cur.updatedAt = new Date().toISOString(); }
       const r = await fetch('/api/library', { method: 'PUT', body: JSON.stringify(lib) });
+      if (!r.ok) throw new Error(r.status === 403 ? 'không có quyền' : 'HTTP ' + r.status);
       const fresh = await r.json();
       // keep editor state, take server-computed fields
-      for (const s of fresh.songs) { const mine = lib.songs.find(x => x.id === s.id); if (mine) { mine.duration = s.duration; mine.stems = s.stems; mine.sheets = s.sheets; } }
+      for (const s of fresh.songs) { const mine = lib.songs.find(x => x.id === s.id); if (mine) { mine.duration = s.duration; mine.stems = s.stems; mine.sheets = s.sheets; } else lib.songs.push(s); }
       lib.files = fresh.files; lib.version = fresh.version;
       const el = $('.saved'); if (el) { el.textContent = 'Đã lưu ✓'; setTimeout(() => el && (el.textContent = ''), 1500); }
       renderList(); status();
@@ -202,15 +205,15 @@ function songEditor(song) {
       <label class="c1">BPM<input data-f="bpm" type="number" step="0.01" value="${song.bpm || ''}"></label>
       <label class="c1">Nhịp<select data-f="timeSig">${['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'].map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="c1" title="Số ô đếm vào mặc định khi thành viên tập bài này (mỗi thành viên tự đổi được trên máy mình). Buổi diễn dùng phần đếm vào của setlist.">Đếm vào khi tập (ô)<input data-f="countIn" type="number" min="0" max="16" step="1" value="${song.countIn || 0}"></label>
-      <label class="c1" title="Chỉ điền nếu chính file backing đã có sẵn N ô click/đếm trước intro. App tự cộng vào 'Ô 1 bắt đầu lúc'. Không có thì để 0.">Ô click có sẵn trong file<input data-f="preroll" type="number" min="0" max="64" step="1" value="${song.preroll || 0}"></label>
-      <label class="c1" title="Thời điểm (giây) của phách 1 ô 1 (đầu intro) trong file backing">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
+      <label class="c1 owner-only" title="Chỉ điền nếu chính file backing đã có sẵn N ô click/đếm trước intro. App tự cộng vào 'Ô 1 bắt đầu lúc'. Không có thì để 0.">Ô click có sẵn trong file<input data-f="preroll" type="number" min="0" max="64" step="1" value="${song.preroll || 0}"></label>
+      <label class="c1 owner-only" title="Thời điểm (giây) của phách 1 ô 1 (đầu intro) trong file backing">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
       <label class="c2">Thời lượng (khi chưa có backing)<input data-f="durationManual" placeholder="m:ss" value="${song.durationManual ? fmtT(song.durationManual) : ''}"></label>
       <label class="c6">Ghi chú hiện trên sheet<input data-f="notes" value="${esc(song.notes)}" placeholder="VD: Capo 2 · intro piano solo"></label>
     </div>
-    <div class="row-actions"><button class="btn danger" id="delsong">Xoá bài</button><span class="saved"></span></div></div>
+    <div class="row-actions"><button class="btn danger owner-only" id="delsong">Xoá bài</button><span class="saved"></span></div></div>
 
     <div class="card"><h3>Cấu trúc & hợp âm (theo ô nhịp)<span class="sp"></span>
-      <button class="btn tiny" id="chtext">Nhập nhanh bằng chữ</button><button class="btn tiny blue" id="chpdf">Xuất PDF hợp âm</button></h3>
+      <button class="btn tiny" id="chtext">Nhập nhanh bằng chữ</button><button class="btn tiny blue owner-only" id="chpdf">Xuất PDF hợp âm</button><button class="btn tiny blue owner-only" id="chscore">🎼 Xuất sang sheet</button></h3>
       <div class="ch-wrap"><div id="cheditor"></div><div class="ch-right">
         <div class="ametro" id="ametro">
           <button class="mx-play" id="amgo" title="Chạy metronome theo marker nhịp/tempo của bài">▶</button>
@@ -234,7 +237,7 @@ function songEditor(song) {
         <div class="ch-prev" id="chprev"></div></div></div>
     </div>
 
-    <div class="card"><h3>Backing track & Count</h3>
+    <div class="card owner-only"><h3>Backing track & Count</h3>
     <div class="help" style="margin:-4px 0 10px">Mỗi bài 2 file, xuất từ cùng một điểm bắt đầu. File gốc giữ nguyên (không nén, không đổi sample rate), chỉ lưu trên Mac này ở thư mục <b>media/</b>, không đưa lên GitHub. Thành viên chỉ nhận sheet + thanh chạy.</div>
     <div class="stems" id="tracks"></div>
     <div id="trkcheck"></div>
@@ -242,7 +245,7 @@ function songEditor(song) {
     <h3>Nghe thử & căn "Ô 1 bắt đầu lúc"</h3><div id="mixer"></div>
     <div id="aoutpanel"></div></div>
 
-    <div class="card"><h3>Sheet & bản nhạc<span class="sp"></span><button class="btn tiny blue" id="newscore">🎼 Soạn bản nhạc mới</button></h3>
+    <div class="card owner-only"><h3>Sheet & bản nhạc<span class="sp"></span><button class="btn tiny blue" id="newscore">🎼 Soạn bản nhạc mới</button></h3>
     <div class="drop" id="sheetdrop">Kéo thả sheet PDF / PNG / JPG vào đây hoặc bấm để chọn<input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" hidden></div>
     <div class="sheets" id="sheets"></div>
     <div class="help">Thứ tự hiện trong app: chord chart (nếu có) → các sheet theo thứ tự ở đây. Bản nhạc soạn trong BandRoom có thanh chạy theo backing track.</div></div>`;
@@ -474,9 +477,9 @@ function songEditor(song) {
       <div class="bar"><button class="btn tiny" data-mv="-1" data-i="${i}">◀</button>${sh.type === 'score' ? `<button class="btn tiny blue" data-edit="${i}">Sửa</button>` : `<a class="btn tiny" href="/content/${sh.file}" target="_blank">Mở</a>`}<button class="btn tiny" data-mv="1" data-i="${i}">▶</button><button class="btn tiny danger" data-del="${i}">✕</button></div></div>`).join('');
   };
   renderSheetsList();
-  async function editScore(idx) {
+  async function editScore(idx, preset) {
     const entry = idx == null ? null : song.sheets[idx];
-    let score = null;
+    let score = preset || null;
     if (entry) score = await (await fetch('/content/' + entry.file + '?t=' + Date.now())).json();
     const fname = entry ? entry.file.split('/').pop().replace(/\.json$/, '') : 'score-' + Date.now().toString(36);
     openScoreEditor({ song, score, toast, onSave: async (sc) => {
@@ -488,6 +491,12 @@ function songEditor(song) {
     } });
   }
   $('#newscore', main).onclick = () => editScore(null);
+  // chord chart → lead sheet (slashes + chord symbols in the chart's rhythm), opened in the score editor to refine
+  $('#chscore', main).onclick = async () => {
+    const n = prompt('Số ô đếm vào ở đầu sheet (0 = không có):', String(song.countIn || 0)); if (n == null) return;
+    let sc; try { sc = SC.chartToScore(song, { countIn: Math.max(0, Math.min(16, Math.round(+n || 0))) }); } catch (e) { toast(e.message, 5000); return; }
+    await editScore(null, sc);
+  };
   $('#sheets').onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.edit) return editScore(+b.dataset.edit);
@@ -753,13 +762,53 @@ $('#publish').onclick = async () => {
 };
 
 /* ---------- boot ---------- */
+const ROLE = (await (await fetch('/api/whoami')).json()).role;
+document.body.classList.add('role-' + ROLE);
+if (ROLE === 'none') { document.body.innerHTML = '<p style="padding:40px">Cần link mời của Admin.</p>'; throw new Error('no access'); }
 lib = await (await fetch('/api/library')).json();
 lib.songs ||= []; lib.setlists ||= []; lib.files ||= {};
 $('#band').value = lib.band || '';
 $('#liveurl').value = lib.live?.url || '';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
-if (!lib.live?.code) { lib.live = { ...(lib.live || {}), code: newCode() }; save(); }
-$('#livecode').textContent = lib.live.code;
+if (!lib.live?.code && ROLE === 'owner') { lib.live = { ...(lib.live || {}), code: newCode() }; save(); }
+$('#livecode').textContent = lib.live?.code || '';
+if (ROLE === 'editor') { $('#band').readOnly = true; }
+// pick up songs other people created/edited (editors ⇄ owner), without touching the song open on screen
+setInterval(async () => {
+  if (document.hidden) return;
+  try {
+    const srv = await (await fetch('/api/library', { cache: 'no-store' })).json(); let changed = false;
+    const t = (x) => Date.parse(x?.updatedAt || 0) || 0;
+    for (const s of srv.songs || []) {
+      const i = lib.songs.findIndex(x => x.id === s.id);
+      if (i < 0) { lib.songs.push(s); changed = true; }
+      else if (t(s) > t(lib.songs[i]) && !(sel?.kind === 'song' && sel.id === s.id)) { lib.songs[i] = s; changed = true; }
+    }
+    if (changed) renderList();
+  } catch {}
+}, 8000);
+// owner: invite link for people who write songs & chords
+async function shareUI(action) {
+  const box = $('#shareui'); if (!box) return;
+  const j = await (await fetch('/api/share', action ? { method: 'POST', body: JSON.stringify({ action }) } : {})).json();
+  const links = j.on ? [...(j.tunnel ? [j.tunnel + '/?key=' + j.key] : []), ...j.lan.map(u => u + '?key=' + j.key)] : [];
+  box.innerHTML = j.on ? `${links.map((u, i) => `<div class="sharelink"><small>${i === 0 && j.tunnel ? 'Qua internet (mọi nơi)' : 'Cùng Wi-Fi với Mac'}</small><input readonly value="${esc(u)}"><button class="btn tiny" data-copy="${esc(u)}">Copy</button></div>`).join('') || '<div class="help">Mac chưa có mạng Wi-Fi/LAN.</div>'}
+      ${j.tunnelErr ? `<div class="help warn">${esc(j.tunnelErr)}</div>` : ''}
+      <div class="row-actions" style="margin-top:6px">${j.tunnel ? '<button class="btn tiny" data-sh="tunnel-stop">Tắt link internet</button>' : `<button class="btn tiny" data-sh="tunnel">Tạo link qua internet</button>`}<button class="btn tiny" data-sh="renew" title="Link cũ hết hiệu lực">Đổi link</button><button class="btn tiny danger" data-sh="off">Tắt chia sẻ</button></div>
+      <div class="help">Link internet chỉ chạy khi Mac đang mở Admin.</div>`
+    : `<button class="btn tiny blue" data-sh="on">Bật chia sẻ — tạo link mời</button>`;
+}
+if (ROLE === 'owner') {
+  shareUI();
+  $('#shareui').addEventListener('click', async (e) => {
+    const c = e.target.closest('[data-copy]'); if (c) { await navigator.clipboard.writeText(c.dataset.copy).catch(() => {}); toast('Đã copy link'); return; }
+    const b = e.target.closest('[data-sh]'); if (!b) return;
+    if (b.dataset.sh === 'off' && !confirm('Tắt chia sẻ? Người đang có link sẽ không vào được nữa.')) return;
+    if (b.dataset.sh === 'renew' && !confirm('Đổi link? Link cũ sẽ hết hiệu lực.')) return;
+    b.disabled = true; if (b.dataset.sh === 'tunnel') b.textContent = 'Đang mở link…';
+    await shareUI(b.dataset.sh);
+  });
+}
 $('#livenew').onclick = () => { if (!confirm('Đổi mã buổi diễn? App của thành viên cần đồng bộ lại mới vào được.')) return; lib.live.code = newCode(); $('#livecode').textContent = lib.live.code; save(); toast('Đã đổi mã — nhớ Publish'); };
 renderList(); status();
 function fromHash() {

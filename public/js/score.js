@@ -1,4 +1,5 @@
 import { stereoOut } from './audio.js';
+import { buildTimeline } from './theory.js';
 // BandRoom notation engine: score model + editing ops + VexFlow rendering + playback + MusicXML export.
 // Shared by the admin editor (read/write) and the member app (read-only with playhead).
 
@@ -15,9 +16,9 @@ export const CLEFS = { treble: { top: { s: 'F', o: 5 }, rest: 'b/4', def: { s: '
 
 export const evTicks = (e) => DUR[e.d] * (e.dots === 2 ? 1.75 : e.dots === 1 ? 1.5 : 1);
 export const clone = (o) => JSON.parse(JSON.stringify(o));
-export function timeSigOf(score) { const m = /(\d+)\/(\d+)/.exec(score.timeSig || '4/4'); return { beats: +m[1], unit: +m[2] }; }
-export function barTicks(score) { const t = timeSigOf(score); return t.beats * (1920 / t.unit); }
-export function measureCap(score, mi) { return mi === 0 && score.pickupTicks ? score.pickupTicks : barTicks(score); }
+export function timeSigOf(score, mi) { const m = /(\d+)\/(\d+)/.exec((mi != null && score.measures?.[mi]?.ts) || score.timeSig || '4/4'); return { beats: +m[1], unit: +m[2] }; }
+export function barTicks(score, mi) { const t = timeSigOf(score, mi); return t.beats * (1920 / t.unit); }
+export function measureCap(score, mi) { const m = score.measures?.[mi]; if (m?.cap) return m.cap; return mi === 0 && score.pickupTicks ? score.pickupTicks : barTicks(score, mi); }
 export function keyAlter(fifths, step) {
   if (fifths > 0 && SHARP_ORDER.slice(0, fifths).includes(step)) return 1;
   if (fifths < 0 && FLAT_ORDER.slice(0, -fifths).includes(step)) return -1;
@@ -179,6 +180,7 @@ function measureMinWidth(score, mi) {
       sw += EV_W[e.d] + (e.dots ? 8 : 0) + (e.keys?.some(k => k.a) ? 10 : 0);
       if (e.ch) sw = Math.max(sw, 0) + Math.max(0, e.ch.length * 7 - EV_W[e.d]);
       if (e.ly) sw += Math.max(0, e.ly.length * 6.5 - EV_W[e.d]);
+      if (e.txt) sw = Math.max(sw, e.txt.length * 6.2);
     }
     w = Math.max(w, sw);
   }
@@ -241,7 +243,8 @@ export function renderScore(VF, el, score, opts = {}) {
       const staves = score.staves.map((st, s) => {
         const stave = new VF.Stave(x, y0 + s * STAFF_GAP, mw);
         if (k === 0) { stave.addClef(st.clef || 'treble'); if (score.keyFifths) stave.addKeySignature(keySpec); }
-        if (mi === 0) stave.addTimeSignature(score.timeSig || '4/4');
+        const msig = score.measures[mi].ts || score.timeSig || '4/4', psig = mi ? (score.measures[mi - 1].ts || score.timeSig || '4/4') : null;
+        if (mi === 0 || msig !== psig) stave.addTimeSignature(msig);
         if (mi === score.measures.length - 1) stave.setEndBarType(VF.Barline.type.END);
         stave.setContext(ctx);
         return stave;
@@ -250,13 +253,13 @@ export function renderScore(VF, el, score, opts = {}) {
       staves.forEach(s => s.setNoteStartX(startX));
       staves.forEach(s => s.draw());
       if (k === 0) {
-        ctx.save(); ctx.setFont('Arial', 10, ''); ctx.fillText(String(mi + (score.pickupTicks ? 0 : 1)), x, y0 + 8); ctx.restore();
+        const bn = score.firstBar != null ? mi - score.firstBar + 1 : mi + (score.pickupTicks ? 0 : 1); if (bn >= 1) { ctx.save(); ctx.setFont('Arial', 10, ''); ctx.fillText(String(bn), x, y0 + 8); ctx.restore(); }
         if (score.staves[0]?.name || score.staves.length > 1) {
           // staff names only on the very first line
         }
       }
       // notes
-      const ts = timeSigOf(score);
+      const ts = timeSigOf(score, mi);
       const voices = [], allNotes = [], beamsAll = [], refs = [];
       score.measures[mi].staves.forEach((evs, s) => {
         const clef = score.staves[s].clef || 'treble';
@@ -267,8 +270,8 @@ export function renderScore(VF, el, score, opts = {}) {
           notes.push(n); refs.push({ n, m: mi, s, i: 0, rest: true });
           n._br = { m: mi, s, i: 0 };
         } else evs.forEach((e, i) => {
-          const keys = e.r ? [CLEFS[clef].rest] : e.keys.slice().sort((a, b) => dia(a) - dia(b)).map(k => `${k.s.toLowerCase()}${k.a > 0 ? '#'.repeat(k.a) : k.a < 0 ? 'b'.repeat(-k.a) : ''}/${k.o}`);
-          const n = new VF.StaveNote({ clef, keys, duration: e.d + (e.r ? 'r' : '') , auto_stem: true });
+          const keys = e.r ? [CLEFS[clef].rest] : e.sl ? ['b/4'] : e.keys.slice().sort((a, b) => dia(a) - dia(b)).map(k => `${k.s.toLowerCase()}${k.a > 0 ? '#'.repeat(k.a) : k.a < 0 ? 'b'.repeat(-k.a) : ''}/${k.o}`);
+          const n = new VF.StaveNote({ clef, keys, duration: e.d + (e.r ? 'r' : e.sl ? 's' : ''), auto_stem: !e.sl, stem_direction: e.sl ? 1 : undefined });
           if (e.dots) VF.Dot.buildAndAttach([n], { all: true });
           if (e.dots === 2) VF.Dot.buildAndAttach([n], { all: true });
           if (e.ch) n.addModifier(new VF.Annotation(e.ch).setFont('Arial', 15, 'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
@@ -373,7 +376,7 @@ export function scoreEvents(score) {
     score.measures.forEach((m, mi) => {
       for (const r of withStarts(m.staves[s])) {
         const at = t + r.start;
-        if (!r.e.r) for (const k of r.e.keys) {
+        if (!r.e.r && !r.e.sl) for (const k of r.e.keys) {
           const midi = midiOf(k);
           if (open[midi]) { open[midi].dur += sec(evTicks(r.e)); if (!r.e.tie) delete open[midi]; continue; }
           const n = { t: sec(at), dur: sec(evTicks(r.e)), midi, m: mi, s, i: r.i };
@@ -467,4 +470,54 @@ export function toMusicXML(score) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
 <score-partwise version="4.0"><work><work-title>${xesc(score.title || '')}</work-title></work><identification><creator type="composer">${xesc(score.composer || '')}</creator></identification><part-list>${parts}</part-list>${body}</score-partwise>`;
+}
+
+
+/* ---------------- Lead sheet from the chord chart ----------------
+   One slash per beat (split where a chord changes inside the beat, down to 0.25 beat), chord symbols above,
+   section names + tempo/meter changes as text, optional count-in bars before the song (or before the pickup). */
+const KEY_FIFTHS = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7,
+  Am: 0, Em: 1, Bm: 2, 'F#m': 3, 'C#m': 4, 'G#m': 5, 'D#m': 6, 'A#m': 7, Dm: -1, Gm: -2, Cm: -3, Fm: -4, Bbm: -5, Ebm: -6, Abm: -7 };
+export function keyFifthsOf(key) { const k = String(key || '').trim().split(/[\s/]/)[0].replace('♭', 'b').replace('♯', '#'); return KEY_FIFTHS[k] ?? KEY_FIFTHS[k.replace(/min$|minor$/i, 'm')] ?? 0; }
+export function chartToScore(song, { countIn = 0 } = {}) {
+  const tl = buildTimeline(song);
+  if (tl.noTempo || !tl.bars.length) throw new Error('Bài chưa có chord chart theo ô nhịp + BPM');
+  const ts0 = `${tl.first.ts.beats}/${tl.first.ts.unit}`;
+  const sc = { v: 1, title: song.title || '', composer: song.artist || '', tempo: tl.first.bpm, timeSig: ts0, keyFifths: keyFifthsOf(song.key),
+    pickupTicks: 0, staves: [{ name: '', clef: 'treble' }], measures: [], fromChart: true, countIn: Math.max(0, +countIn || 0) };
+  const slashBar = (beats, unit, marks, text) => { // marks: [{at: beats from bar start, ch}]
+    const uT = 1920 / unit; const cuts = new Set([0]); for (let b = 1; b < beats; b++) cuts.add(b);
+    for (const m of marks) if (m.at > 1e-6 && m.at < beats - 1e-6) cuts.add(Math.round(m.at * 4) / 4);
+    const pts = [...cuts].sort((a, b) => a - b); pts.push(beats);
+    const evs = [];
+    for (let k = 0; k < pts.length - 1; k++) {
+      const a = pts[k], len = (pts[k + 1] - a) * uT; const ch = marks.find(m => Math.abs(m.at - a) < 1e-3)?.ch;
+      decompose(len).forEach((d, j) => evs.push({ ...d, sl: true, keys: [{ s: 'B', o: 4 }], ...(j === 0 && ch ? { ch } : {}) }));
+    }
+    if (text && evs[0]) evs[0].txt = text;
+    return evs;
+  };
+  const tsStr = (b) => `${b.full}/${b.unit}`;
+  // count-in bars (meter/tempo of the start)
+  const fb = tl.bars[0];
+  for (let i = 0; i < sc.countIn; i++) sc.measures.push({ ts: tsStr(fb) === ts0 ? undefined : tsStr(fb), staves: [slashBar(fb.full, fb.unit, [], i === 0 ? `Count-in ${sc.countIn} ô` : '')] });
+  // pickup bar
+  if (tl.pickup) {
+    const pb = tl.pickup; const uT = 1920 / fb.unit; const beats = pb.beats ?? Math.round(-pb.t / fb.beatDur * 4) / 4;
+    const marks = tl.chords.filter(c => c.t < 0).map(c => ({ at: (c.t - pb.t) / fb.beatDur, ch: c.c }));
+    sc.measures.push({ cap: beats * uT, staves: [slashBar(beats, fb.unit, marks, 'Lấy đà')] });
+  }
+  sc.firstBar = sc.measures.length;
+  let prevBpm = tl.first.bpm;
+  for (const b of tl.bars) {
+    const sec = tl.sections.find(x => x.startBar === b.n);
+    const marks = tl.chords.filter(c => c.t >= b.t - 1e-6 && c.t < b.t + b.dur - 1e-6).map(c => ({ at: (c.t - b.t) / b.beatDur, ch: c.c }));
+    let text = sec?.name ? `[${sec.name}]` : '';
+    if (b.bpm !== prevBpm) { text += (text ? ' ' : '') + `${b.unit === 8 ? '♪' : '♩'}=${b.bpm}`; prevBpm = b.bpm; }
+    const m = { staves: [slashBar(b.beats, b.unit, marks, text)] };
+    if (tsStr(b) !== ts0) m.ts = tsStr(b);
+    if (b.beats !== b.full) m.cap = b.beats * (1920 / b.unit);
+    sc.measures.push(m);
+  }
+  return sc;
 }

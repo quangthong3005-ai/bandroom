@@ -6,6 +6,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { execFile, spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { ROOT, PUB, CONTENT, MEDIA, readLibrary, writeLibrary, rebuild, slugify } from '../tools/library.mjs';
 import { attachLive } from './live-server.mjs';
@@ -18,7 +19,24 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.aif': 'audio/aiff', '.aiff': 'audio/aiff' };
 
 async function which(cmd) { try { await run(process.platform === 'win32' ? 'where' : 'which', [cmd]); return true; } catch { return false; } }
-const tools = { afconvert: await which('afconvert'), ffmpeg: await which('ffmpeg'), ffprobe: await which('ffprobe'), afinfo: await which('afinfo'), git: await which('git') };
+const tools = { afconvert: await which('afconvert'), ffmpeg: await which('ffmpeg'), ffprobe: await which('ffprobe'), afinfo: await which('afinfo'), git: await which('git'), cloudflared: await which('cloudflared') };
+// internet link for editors: `cloudflared tunnel --url` (free quick tunnel, no account). Requests through it are never treated as local.
+const tunnel = { proc: null, url: '', err: '' };
+function startTunnel() {
+  return new Promise((resolve) => {
+    if (tunnel.proc) return resolve();
+    if (!tools.cloudflared) { tunnel.err = 'Chưa cài cloudflared — trong Terminal chạy: brew install cloudflared'; return resolve(); }
+    tunnel.err = ''; tunnel.url = '';
+    const pr = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://localhost:${PORT}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+    tunnel.proc = pr; let done = false;
+    const onData = (d) => { const m = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(String(d)); if (m && !tunnel.url) { tunnel.url = m[0]; if (!done) { done = true; resolve(); } } };
+    pr.stdout.on('data', onData); pr.stderr.on('data', onData);
+    pr.on('exit', () => { tunnel.proc = null; tunnel.url = ''; if (!done) { done = true; tunnel.err = 'Không mở được link internet'; resolve(); } });
+    setTimeout(() => { if (!done) { done = true; if (!tunnel.url) tunnel.err = 'Đang mở link internet… thử lại sau vài giây'; resolve(); } }, 20000);
+  });
+}
+function stopTunnel() { try { tunnel.proc?.kill(); } catch {} tunnel.proc = null; tunnel.url = ''; }
+process.on('exit', stopTunnel); process.on('SIGINT', () => { stopTunnel(); process.exit(0); });
 
 /* ---------- helpers ---------- */
 const send = (res, code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
@@ -123,9 +141,63 @@ setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 15 * 60e3);
 
 async function libSave(lib) { const r = await rebuild(lib); await writeLibrary(r.lib); return r.lib; }
 
+/* ---------- roles ----------
+   owner  = this Mac (direct localhost, not through a tunnel): everything.
+   editor = anyone with the share key: create songs, edit info + chord chart. No delete, upload, sheet/score, export, setlists, publish.
+   none   = everyone else on the network: only the member app (/app, /content, Live). */
+const SHARE_FILE = path.join(ROOT, '.bandroom-share.json');
+let share = { key: '', on: false };
+try { share = { ...share, ...JSON.parse(fs.readFileSync(SHARE_FILE, 'utf8')) }; } catch {}
+const saveShare = () => fsp.writeFile(SHARE_FILE, JSON.stringify(share, null, 2)).catch(() => {});
+const newKey = () => crypto.randomBytes(9).toString('base64url');
+const cookieKey = (req) => (/(?:^|;\s*)brkey=([\w-]+)/.exec(req.headers.cookie || '') || [])[1];
+function roleOf(req, url) {
+  const fwd = req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip'];
+  const local = !fwd && /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '');
+  if (local) return 'owner';
+  const k = url.searchParams.get('key') || req.headers['x-br-key'] || cookieKey(req);
+  return share.on && share.key && k === share.key ? 'editor' : 'none';
+}
+const EDITOR_FIELDS = ['title', 'artist', 'key', 'bpm', 'timeSig', 'notes', 'chart', 'countIn', 'durationManual', 'updatedAt'];
+const editorTouched = new Set(); const deletedIds = new Set();
+// merge an incoming library into the server's copy (several people may edit at once)
+function mergeLibrary(server, incoming, role) {
+  const byId = new Map(server.songs.map(s => [s.id, s]));
+  const t = (s) => Date.parse(s?.updatedAt || 0) || 0;
+  if (role === 'editor') {
+    for (const inc of incoming.songs || []) {
+      const cur = byId.get(inc.id);
+      if (!cur) { if (deletedIds.has(inc.id)) continue; const ns = { id: inc.id, sheets: [], stems: [], markers: [] }; for (const f of EDITOR_FIELDS) if (inc[f] !== undefined) ns[f] = inc[f]; server.songs.push(ns); editorTouched.add(inc.id); continue; }
+      if (t(inc) > t(cur)) { for (const f of EDITOR_FIELDS) if (inc[f] !== undefined) cur[f] = inc[f]; editorTouched.add(inc.id); }
+    }
+    return server;
+  }
+  // owner: takes everything, except songs an editor changed more recently, and songs the owner hasn't seen yet
+  const incIds = new Set((incoming.songs || []).map(s => s.id));
+  const songs = (incoming.songs || []).map(inc => { const cur = byId.get(inc.id); return cur && editorTouched.has(inc.id) && t(cur) > t(inc) ? cur : inc; });
+  for (const cur of server.songs) if (!incIds.has(cur.id) && !deletedIds.has(cur.id) && editorTouched.has(cur.id)) songs.push(cur);
+  return { ...incoming, songs };
+}
+
 /* ---------- API ---------- */
 async function api(req, res, url) {
   const p = url.pathname;
+  const role = roleOf(req, url);
+  if (p === '/api/whoami') return send(res, 200, { role });
+  const EDITOR_OK = ['/api/library', '/api/new-id', '/api/status'];
+  if (role === 'none' || (role === 'editor' && !EDITOR_OK.includes(p))) return send(res, 403, { error: 'Không có quyền' });
+  if (p === '/api/share') { // owner: invite link for editors (+ optional internet link through a Cloudflare quick tunnel)
+    if (req.method === 'POST') {
+      const { action } = JSON.parse((await readBody(req)).toString() || '{}');
+      if (action === 'on') { if (!share.key) share.key = newKey(); share.on = true; }
+      if (action === 'off') { share.on = false; stopTunnel(); }
+      if (action === 'renew') { share.key = newKey(); share.on = true; }
+      if (action === 'tunnel') await startTunnel();
+      if (action === 'tunnel-stop') stopTunnel();
+      await saveShare();
+    }
+    return send(res, 200, { on: share.on, key: share.on ? share.key : '', lan: lanUrls().map(u => u.replace(/\/app\/$/, '/')), tunnel: tunnel.url, tunnelErr: tunnel.err, cloudflared: tools.cloudflared });
+  }
   if (p === '/api/status') {
     let git = null;
     if (tools.git) {
@@ -147,7 +219,8 @@ async function api(req, res, url) {
     return send(res, 200, { dir: MEDIA, files: out });
   }
   if (p === '/api/library' && req.method === 'PUT') {
-    const lib = JSON.parse((await readBody(req)).toString('utf8'));
+    const incoming = JSON.parse((await readBody(req)).toString('utf8'));
+    const lib = mergeLibrary(await readLibrary(), incoming, role);
     return send(res, 200, await libSave(lib));
   }
   if (p === '/api/new-id') {
@@ -221,6 +294,7 @@ async function api(req, res, url) {
   }
   if (p === '/api/delete-song' && req.method === 'POST') {
     const { id } = JSON.parse((await readBody(req)).toString());
+    deletedIds.add(slugify(id)); editorTouched.delete(slugify(id));
     const abs = inside(path.join(CONTENT, 'songs'), slugify(id));
     if (abs) await fsp.rm(abs, { recursive: true, force: true });
     const med = inside(MEDIA, slugify(id)); if (med) await fsp.rm(med, { recursive: true, force: true });
@@ -267,7 +341,10 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/app') { res.writeHead(302, { Location: '/app/' }); return res.end(); }
     if (url.pathname.startsWith('/app/')) return await serveStatic(res, PUB, url.pathname.slice(5), req);
     if (url.pathname.startsWith('/content/')) return await serveStatic(res, CONTENT, url.pathname.slice(9), req);
-    if (url.pathname.startsWith('/media/')) return await serveStatic(res, MEDIA, url.pathname.slice(7), req);
+    const role = roleOf(req, url);
+    if (url.pathname.startsWith('/media/')) return role === 'owner' ? await serveStatic(res, MEDIA, url.pathname.slice(7), req) : send(res, 403, 'forbidden', 'text/plain');
+    if (role === 'none') { res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<meta name="viewport" content="width=device-width"><body style="font-family:-apple-system,sans-serif;padding:40px;color:#0B2545"><h2>BandRoom Admin</h2><p>Trang này cần link mời của Admin.</p><p><a href="/app/">Mở app BandRoom →</a></p>'); }
+    if (role === 'editor' && url.searchParams.get('key')) { res.writeHead(302, { 'Set-Cookie': `brkey=${share.key}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`, Location: '/' }); return res.end(); }
     return await serveStatic(res, ADMIN, url.pathname === '/' ? 'index.html' : url.pathname.slice(1), req);
   } catch (e) {
     console.error(e); send(res, 500, { error: e.message });

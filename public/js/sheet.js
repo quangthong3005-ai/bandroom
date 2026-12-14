@@ -29,9 +29,15 @@ function scoreController(box, score, layout, tl) {
   return {
     setTime(t) {
       if (t == null) { hl.style.display = 'none'; last = -1; return; }
-      const bar = barAt(tl, t);
-      const mi = score.pickupTicks ? bar.n : bar.n - 1;
-      const frac = (t - bar.t) / bar.dur;
+      // measure index of bar 1 (after count-in bars / pickup in sheets made from the chord chart)
+      const fb = score.firstBar ?? (score.pickupTicks ? 1 : 0);
+      const start = tl.pickup ? tl.pickup.t : 0;
+      let mi, frac;
+      if (t < start - 1e-6) { // before the song: walk back through the sheet's count-in bars
+        const b0 = tl.bars[0]; const bd = b0 ? b0.full * b0.beatDur : 2; const back = (start - t) / bd; const k = Math.ceil(back - 1e-9);
+        mi = (score.countIn || 0) - k; frac = 1 - (back - (k - 1));
+        if (mi < 0) { hl.style.display = 'none'; last = -1; return; }
+      } else { const bar = barAt(tl, t); mi = bar.pickup ? fb - 1 : fb + bar.n - 1; frac = (t - bar.t) / bar.dur; }
       const m = layout.measures.find(x => x.m === mi);
       if (!m) { hl.style.display = 'none'; return; }
       const k = box.clientWidth / (layout.width || box.clientWidth);
@@ -54,11 +60,13 @@ export async function renderSheets(el, song, opts = {}) {
   const ctrls = [];
   const token = (el._tok = Symbol());
   const tl = buildTimeline(song);
-  if (song.chart && (song.chart.sections?.length)) {
+  const hasChart = !!song.chart?.sections?.length; const hasSheets = !!(song.sheets || []).length;
+  const mode = opts.mode === 'sheet' && hasSheets ? 'sheet' : opts.mode === 'chords' && hasChart ? 'chords' : 'all';
+  if (hasChart && mode !== 'sheet') {
     const d = document.createElement('div'); el.appendChild(d);
     ctrls.push(renderChart(d, song, { ...(opts.chart || {}), scroller: window }));
   }
-  const sheets = song.sheets || [];
+  const sheets = mode === 'chords' ? [] : (song.sheets || []);
   if (!sheets.length && !ctrls.length) {
     el.innerHTML = `<div class="empty"><div class="empty-ico">♪</div>Bài này chưa có sheet.</div>`;
     return ctrls;

@@ -149,6 +149,17 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 
 **Nghỉ tự do trong setlist** (đoạn nghỉ để 0 ô, ví dụ "Nghỉ 15 phút"): hết bài trước thì chuỗi dừng lại, cả band được đưa sẵn sang trang bài sau và chờ Leader bấm ▶. Đoạn nghỉ có số ô thì vẫn đếm và tự vào như cũ.
 
+**Xuất chord chart sang sheet**: trong Admin, mục *Cấu trúc & hợp âm* → **🎼 Xuất sang sheet**, chọn số ô đếm vào ở đầu sheet. App tạo bản nhạc dạng lead sheet: mỗi phách một nốt gạch (/), chia nhỏ tới 0,25 phách khi hợp âm đổi giữa phách, tên hợp âm phía trên, tên đoạn, đổi nhịp và đổi tempo ghi trên khuông. Bản này mở ngay trong trình soạn nhạc (giống MuseScore) để sửa tiếp, rồi **Lưu vào bài**.
+
+**Thành viên chọn xem Hợp âm hoặc Sheet**: trên trang bài có nút **Hợp âm | Sheet** (khi bài có cả hai). Thanh chạy chạy theo ô trên cả hai kiểu, khi tập lẫn khi Live, kể cả các ô đếm vào ở đầu sheet.
+
+**Mời người soạn bài**: Admin → khung **Mời người soạn bài** → **Bật chia sẻ**. App tạo link có mã riêng:
+- *Cùng Wi-Fi với Mac*: dùng được ngay.
+- *Qua internet*: bấm **Tạo link qua internet** (cần cài một lần: `brew install cloudflared`). Link chỉ chạy khi Mac đang mở Admin.
+Người có link chỉ được **tạo bài, sửa thông tin và hợp âm** (kèm metronome để kiểm tra). Họ không xoá, không publish, không xuất PDF/sheet, không sửa sheet, không tải file lên, không thấy setlist, backing hay Live. Server cũng tự chặn các thao tác đó, không chỉ ẩn nút. **Đổi link** thì link cũ hết hiệu lực; **Tắt chia sẻ** thì không ai vào được nữa. Nhiều người sửa cùng lúc thì bài nào sửa sau cùng được giữ; Admin thấy bài mới của họ trong vòng vài giây. Bạn vẫn là người bấm **Publish**.
+
+Từ bản này, trang Admin chỉ mở được trên chính Mac hoặc bằng link mời. Trước đây ai cùng Wi-Fi cũng mở được.
+
 ## 5. Giới hạn cần biết
 
 - **Dung lượng**: GitHub Pages giới hạn site khoảng 1 GB. Với AAC 128k mono, mỗi bài 6 stem dài 4 phút nặng khoảng 25 MB, tức chứa được **khoảng 35–40 bài**. Muốn nhiều hơn thì để `content/` trên Cloudflare R2 (miễn phí 10 GB) và sửa `public/config.js` → `contentBase`.

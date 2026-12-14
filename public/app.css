@@ -503,3 +503,6 @@ body.live-member .chainbtn { display: none; }
 .cichip button { width: 28px; height: 28px; border-radius: 8px; background: var(--s2); color: var(--ac); font-size: 18px; font-weight: 800; line-height: 1; display: grid; place-items: center; }
 .cichip input { width: 40px; height: 28px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font: 800 16px/1 inherit; color: var(--ac); background: #fff; padding: 0; -moz-appearance: textfield; }
 .cichip input::-webkit-outer-spin-button, .cichip input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.viewseg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--s2); border: 1px solid var(--line); margin-left: 6px; }
+.viewseg button { height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 750; color: var(--mu); background: none; }
+.viewseg button.on { background: var(--ac); color: #fff; }
