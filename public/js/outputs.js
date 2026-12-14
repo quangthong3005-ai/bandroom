@@ -3,9 +3,10 @@ import { getCtx, unlockAudio, outPrefs, setOutPrefs, routingOn, routeFor, device
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function routeOptions(n, cur, withFollow) {
+export function routeOptions(n, cur, follow) {
   const o = [];
-  if (withFollow) o.push(['count', 'Theo Count']);
+  if (follow === true) o.push(['count', 'Theo Count']);
+  else if (follow) for (const [v, l] of follow) o.push([v, l]);
   for (let i = 1; i < n; i += 2) o.push([`${i}-${i + 1}`, `Out ${i}-${i + 1} (stereo)`]);
   for (let i = 1; i <= n; i++) o.push([String(i), `Out ${i} (mono)`]);
   o.push(['off', 'Tắt']);
@@ -44,7 +45,7 @@ export function renderOutputPanel(el, opts = {}) {
           ${named ? '' : '<button class="btn-mini" data-o="names">Hiện tên card</button>'}</div>
         <div class="outp-info">${n} cổng ra · âm thanh đang chạy <b>${c.sampleRate} Hz</b>${c.setSinkId ? '' : ' · <span class="warn">Trình duyệt này không chọn được card (dùng Chrome)</span>'}</div>
         ${srWarn ? `<div class="outp-warn">File ${srs.join(' / ')} Hz nhưng âm thanh đang chạy ${c.sampleRate} Hz → bị đổi tần số mẫu. Đặt card về ${srs[0]} Hz trong <b>Audio MIDI Setup</b> rồi <button class="btn-mini" data-o="reload">Tải lại trang</button></div>` : ''}
-        ${[['backing', 'Backing', 440, false], ['count', 'Count (đếm + click)', 880, false], ['click', 'Click của app', 1320, true]].map(([k, l, f, follow]) => `
+        ${[['backing', 'Backing', 440, false], ['count', 'Count (đếm + click)', 880, false], ['click', 'Click của app', 1320, true], ['sheet', 'Tiếng sheet', 660, [['click', 'Theo Click'], ['count', 'Theo Count'], ['backing', 'Theo Backing']]]].map(([k, l, f, follow]) => `
           <div class="outp-row"><span>${l}</span><select data-route="${k}">${routeOptions(n, r[k], follow)}</select><button class="btn-mini" data-test="${k}" data-f="${f}" title="Phát tiếng bíp thử ra cổng này">Thử</button></div>`).join('')}
         <div class="outp-info">Click của app chỉ dùng khi bài chưa có Count, và cho đoạn nghỉ giữa các bài.</div>
       </div>` : ''}

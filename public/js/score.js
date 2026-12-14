@@ -429,7 +429,7 @@ export class SheetVoice {
   constructor(score) {
     const c = getCtx(); this.c = c;
     this.out = stereoGain(c); this.vol = 0.8; this.out.gain.value = this.vol;
-    this._wire = () => { this._un?.(); this._un = connectRoute(this.out, routingOn() ? routeFor('click') : '1-2'); };
+    this._wire = () => { this._un?.(); this._un = connectRoute(this.out, routingOn() ? routeFor('sheet') : '1-2'); };
     this._wire(); window.addEventListener('br-routing', this._wire);
     this.setScore(score); this.schedT = null; this.live = [];
   }
@@ -506,7 +506,10 @@ export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
   const out = ctx.createGain(); out.gain.value = 0.25; out.connect(stereoOut());
   const start = ctx.currentTime + 0.12;
   const srcs = [];
-  const sheetOut = ctx.createGain(); sheetOut.gain.value = opts.sheetVol ?? 0.8; sheetOut.connect(stereoOut());
+  const unr = []; const routed = (k, v) => { const g = stereoGain(ctx); g.gain.value = v; const w = { k, g, un: connectRoute(g, routingOn() ? routeFor(k) : '1-2') }; unr.push(w); return g; };
+  const rewire = () => { for (const w of unr) { w.un(); w.un = connectRoute(w.g, routingOn() ? routeFor(w.k) : '1-2'); } };
+  window.addEventListener('br-routing', rewire);
+  const sheetOut = routed('sheet', opts.sheetVol ?? 0.8);
   for (const e of soundEvents(score)) {
     if (e.t < t0 - 0.001) continue;
     const at = start + e.t - t0;
@@ -514,7 +517,7 @@ export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
   }
   let clickOut = null, bkOut = null;
   {
-    clickOut = ctx.createGain(); clickOut.gain.value = opts.clickVol ?? 0.9; clickOut.connect(stereoOut());
+    clickOut = routed('click', opts.clickVol ?? 0.9);
     for (const c of scoreClicks(score)) if (c.t >= t0 - 0.001) scheduleClick(ctx, clickOut, start + c.t - t0, c.accent, c.level);
   }
   if (opts.backing?.buffer) {
@@ -523,7 +526,7 @@ export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
     let fileT = (+bk.offset || 0) + (S - bar1);
     if (fileT < 0) { S -= fileT; fileT = 0; }
     if (fileT < bk.buffer.duration) {
-      bkOut = ctx.createGain(); bkOut.gain.value = bk.vol ?? 0.9; bkOut.connect(stereoOut());
+      bkOut = routed('backing', bk.vol ?? 0.9);
       const src = ctx.createBufferSource(); src.buffer = bk.buffer; src.connect(bkOut); src.start(start + S - t0, fileT); srcs.push(src);
     }
   }
@@ -540,7 +543,7 @@ export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
-  function stop() { stopped = true; cancelAnimationFrame(raf); srcs.forEach(s => { try { s.stop(); } catch {} }); for (const g of [out, clickOut, bkOut, sheetOut]) try { g?.disconnect(); } catch {} }
+  function stop() { stopped = true; cancelAnimationFrame(raf); srcs.forEach(s => { try { s.stop(); } catch {} }); try { out.disconnect(); } catch {} window.removeEventListener('br-routing', rewire); unr.forEach(w => w.un()); }
   return { stop, setVol, start, t0 };
 }
 

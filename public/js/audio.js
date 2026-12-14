@@ -5,9 +5,9 @@ let ctx = null;
 let unlocked = false;
 
 /* ---------------- output device & routing (leader Mac → audio interface) ----------------
-   br.out = { on: bool, sinkId: '', routes: { backing: '1-2', count: '3-4', click: 'count' } }
+   br.out = { on: bool, sinkId: '', routes: { backing: '1-2', count: '3-4', click: 'count', sheet: 'click' } }
    route spec: '1-2' = stereo pair to outputs 1/2 · '3' = mono to output 3 · 'off'            */
-export const DEFAULT_ROUTES = { backing: '1-2', count: '3-4', click: 'count' };
+export const DEFAULT_ROUTES = { backing: '1-2', count: '3-4', click: 'count', sheet: 'click' };
 export function outPrefs() { try { return JSON.parse(localStorage.getItem('br.out')) || {}; } catch { return {}; } }
 export function routingOn() { return !!outPrefs().on; }
 export function setOutPrefs(patch) {
@@ -19,8 +19,9 @@ export function setOutPrefs(patch) {
 }
 export function routeFor(name) {
   const r = { ...DEFAULT_ROUTES, ...(outPrefs().routes || {}) };
-  let v = r[name] ?? r.backing; if (v === 'count') v = r.count; if (v === 'backing') v = r.backing;
-  return v || '1-2';
+  let v = r[name] ?? r.backing;
+  for (let i = 0; i < 4 && ['backing', 'count', 'click', 'sheet'].includes(v); i++) v = r[v]; // "follow another channel" chains (sheet → click → count)
+  return /^(\d+(-\d+)?|off)$/.test(v || '') ? v : '1-2';
 }
 
 export function getCtx() {

@@ -574,3 +574,7 @@ body.live-member .chainbtn { display: none; }
 .mixwrap .mixpop { top: 40px; right: 0; }
 .live-meta .mixwrap { margin-left: 4px; }
 .live .mixpop { color: var(--tx); }
+.mx3-out { grid-column: 2 / -1; display: flex; align-items: center; gap: 6px; margin: -2px 0 6px; font-size: 12px; color: var(--mu); font-weight: 700; }
+.mx3-out select { flex: 1; min-width: 0; height: 28px; font-size: 12.5px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.mx3-rt { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.mx3-hint { font-size: 11.5px; color: var(--mu); margin-top: 6px; max-width: 260px; }

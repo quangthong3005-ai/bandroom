@@ -1,3 +1,5 @@
+import { routingOn, outPrefs, setOutPrefs, outChannels, deviceChannels, unlockAudio, DEFAULT_ROUTES } from './audio.js';
+import { routeOptions } from './outputs.js';
 // Mini mixer shared by the admin score editor and the member app: Click · Backing · Sheet (volume + mute), remembered on this device.
 const KEY = 'br.mix3';
 const DEF = { click: { v: 0.9, m: false }, backing: { v: 0.9, m: false }, sheet: { v: 0.8, m: false } };
@@ -6,16 +8,26 @@ export function getMix() { let x = {}; try { x = JSON.parse(localStorage.getItem
 export function setMix(k, patch) { const m = getMix(); m[k] = { ...m[k], ...patch }; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch {} window.dispatchEvent(new CustomEvent('br-mix', { detail: { k, level: level(k, m) } })); return m; }
 export const level = (k, m = getMix()) => m[k].m ? 0 : m[k].v;
 // render into `el`; keys = channels to show; onChange(k, level) applies it to the audio graph
+const FOLLOW = { click: [['count', 'Theo Count'], ['backing', 'Theo Backing']], backing: false, sheet: [['click', 'Theo Click'], ['count', 'Theo Count'], ['backing', 'Theo Backing']] };
 export function renderMixer(el, keys, onChange) {
   const draw = () => {
     const m = getMix();
+    const on = routingOn(); const multi = on || deviceChannels() > 2;
+    const n = on ? outChannels() : deviceChannels(); const r = { ...DEFAULT_ROUTES, ...(outPrefs().routes || {}) };
     el.innerHTML = `<div class="mx3">${keys.map(k => `<div class="mx3-ch ${m[k].m ? 'muted' : ''}" data-k="${k}">
       <button class="mx3-m" data-mute="${k}" aria-label="Tắt/bật ${MIX_LABEL[k]}">${m[k].m ? '🔇' : '🔊'}</button>
       <span class="mx3-l">${MIX_LABEL[k]}</span>
       <input type="range" min="0" max="1.5" step="0.01" value="${m[k].v}" data-vol="${k}" aria-label="Âm lượng ${MIX_LABEL[k]}">
-      <b class="mx3-v">${Math.round(m[k].v * 100)}</b></div>`).join('')}</div>`;
+      <b class="mx3-v">${Math.round(m[k].v * 100)}</b>
+      ${on ? `<label class="mx3-out"><span>Ra</span><select data-route="${k}">${routeOptions(n, r[k], FOLLOW[k])}</select></label>` : ''}</div>`).join('')}
+      ${multi ? `<label class="mx3-rt"><input type="checkbox" data-rt ${on ? 'checked' : ''}> Định tuyến cổng ra (${n} cổng)</label>` : '<div class="mx3-hint">Máy này có 2 cổng ra — cắm card nhiều kênh để chia từng kênh ra cổng riêng.</div>'}</div>`;
   };
   draw();
+  el.onchange = (e) => {
+    if (e.target.dataset.route) { setOutPrefs({ routes: { [e.target.dataset.route]: e.target.value } }); return; }
+    if (e.target.hasAttribute('data-rt')) { unlockAudio(); setOutPrefs({ on: e.target.checked }); draw(); }
+  };
+  window.addEventListener('br-routing', () => { if (el.isConnected && !el.contains(document.activeElement)) draw(); });
   el.oninput = (e) => { const k = e.target.dataset.vol; if (!k) return; const v = +e.target.value; const m = setMix(k, { v, m: false }); e.target.closest('.mx3-ch').classList.remove('muted'); e.target.closest('.mx3-ch').querySelector('.mx3-v').textContent = Math.round(v * 100); e.target.closest('.mx3-ch').querySelector('.mx3-m').textContent = '🔊'; onChange(k, level(k, m)); };
   el.onclick = (e) => { const b = e.target.closest('[data-mute]'); if (!b) return; e.stopPropagation(); const k = b.dataset.mute; const m = setMix(k, { m: !getMix()[k].m }); draw(); onChange(k, level(k, m)); };
   return { redraw: draw };
