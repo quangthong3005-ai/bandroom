@@ -499,3 +499,5 @@ body.live-member .chainbtn { display: none; }
 #lvsongs .lvrow { background: var(--s1); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 4px; }
 .mmet .tapb.cib { white-space: nowrap; }
 .mmet .tapb.cib b { font-weight: 800; }
+.cichip { cursor: pointer; border: 1.5px dashed var(--hl) !important; }
+.cichip span { color: var(--hl); }

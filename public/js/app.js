@@ -281,6 +281,7 @@ function viewSong(view, id, q) {
       ${key ? `<span class="chip key"><i>Tone</i>${esc(key)}</span>` : ''}
       ${song.bpm ? `<span class="chip"><i>BPM</i>${song.bpm}</span>` : ''}
       <span class="chip"><i>Nhịp</i>${ts.beats}/${ts.unit}</span>
+      ${song.bpm && !liveOn ? `<button class="chip cichip" data-act="cichip" title="Số ô đếm vào khi tập — bấm để đổi (chỉ trên máy này)"><i>Đếm vào</i><span id="cichipv"></span></button>` : ''}
       ${(() => { const tm = tempoMarkers(song); return tm.length > 1 ? `<span class="chip tmk"><i>Đổi</i>${tm.slice(1).map(x => `ô ${x.bar}: ${x.bpm} · ${x.timeSig}`).join(' → ')}</span>` : ''; })()}
       ${nav ? `<button class="chip chainbtn ${S.getPrefs().chain ? 'on' : ''}" data-act="chain"><i>Chạy liền</i>${S.getPrefs().chain ? 'Bật' : 'Tắt'}</button>` : ''}
       ${song.duration ? `<span class="chip"><i>Dài</i>${fmtT(song.duration)}</span>` : ''}
@@ -380,8 +381,9 @@ function viewSong(view, id, q) {
     if (a === 'rate') setRate(parseRate(b.dataset.r));
     if (a === 'ci') { const seq = [0, 1, 2, 4]; const cur = songCountIn(song); const n = seq[(seq.indexOf(cur) + 1) % seq.length] ?? 0; setSongCountIn(song, n); if (player && playerSongId === song.id) player.countInBars = n; ctx.showCi(); toast(n ? `Đếm vào ${n} ô khi tập bài này (chỉ máy bạn)` : 'Không đếm vào khi tập bài này'); }
   });
-  ctx.showCi = () => { const e = $('#mmci', view); if (e) e.textContent = songCountIn(song) ? songCountIn(song) + ' ô' : 'tắt'; const sel = $('.countin', view); if (sel) sel.value = String(songCountIn(song)); };
+  ctx.showCi = () => { const v = songCountIn(song) ? songCountIn(song) + ' ô' : 'tắt'; const e = $('#mmci', view); if (e) e.textContent = v; const c = $('#cichipv', view); if (c) c.textContent = v; const sel = $('.countin', view); if (sel) sel.value = String(songCountIn(song)); };
   ctx.showCi();
+  $('[data-act="cichip"]', view)?.addEventListener('click', () => { unlockAudio(); $('#mmet [data-mm="ci"]', view)?.click(); });
   showRate();
   $$('[data-z]', view).forEach(b => b.onclick = () => { zoom = Math.min(250, Math.max(60, zoom + (+b.dataset.z) * 20)); localStorage.setItem('br.zoom', zoom); applyZoom(); });
   $('[data-act="dark"]', view).onclick = (e) => { const v = !S.getPrefs().darkSheet; S.setPrefs({ darkSheet: v }); sheetEl.classList.toggle('dark', v); e.currentTarget.classList.toggle('on', v); };
