@@ -84,15 +84,14 @@ export async function loadCues(c, keys) { const out = {}; await Promise.all([...
 // play one cue so that its heard onset lands on ctx time `at`, cut to `slot` seconds
 function playCue(c, dest, cue, at, slot, kind) {
   if (!cue) { if (kind === 'num') { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 1500; g.gain.setValueAtTime(0.7, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.06); o.connect(g); g.connect(dest); o.start(at); o.stop(at + 0.07); return o; } return null; }
+  // one voice, never re-pitched: a long word ("Pre Chorus") starts earlier so it still ends before the next count; numbers are trimmed to their beat
   const src = c.createBufferSource(); src.buffer = cue.buf; const g = c.createGain();
-  let len = cue.buf.duration, rate = 1; const room = slot + cue.pc;
-  if (len > room && kind === 'word' && len < 2.2 * room) rate = Math.min(1.6, len / room); // squeeze a long word a little (pitch rises slightly)
-  const play = Math.min(len / rate, room);
-  const t0 = at - cue.pc / rate;
-  src.playbackRate.value = rate;
+  const len = cue.buf.duration; let t0 = at - cue.pc, play = len;
+  if (kind === 'word') { const end = at + slot - 0.03; if (t0 + len > end) t0 = Math.max(at - cue.pc - slot, end - len); }
+  else play = Math.min(len, slot + cue.pc);
   g.gain.setValueAtTime(1, Math.max(0, t0)); g.gain.setValueAtTime(1, Math.max(0, t0 + play - 0.008)); g.gain.linearRampToValueAtTime(0, Math.max(0, t0 + play));
   src.connect(g); g.connect(dest);
-  if (t0 >= 0) src.start(t0, 0, play * rate + 0.01); else src.start(0, -t0 * rate, Math.max(0.01, (play + t0) * rate));
+  if (t0 >= 0) src.start(t0, 0, play + 0.01); else src.start(0, -t0, Math.max(0.01, play + t0));
   return src;
 }
 
