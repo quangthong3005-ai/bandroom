@@ -358,11 +358,11 @@ function viewEdit(view, id, q) {
   const loopRange = () => { const b = barAt(tl(), Math.max(startT(), 0)); const sc = secOf(b); return sc ? [sc.t, sc.t + sc.dur] : [startT(), tl().end]; };
   function play(fromT = startT(), withCount = true) {
     const s = get(); if (!s.bpm) { toast('Nhập BPM trước (hoặc bấm Tap theo bài)'); $('#ed-bpm', view).focus(); return; }
-    if (!s.chart.sections.length) { toast('Gõ hợp âm trước để metronome chạy theo bài'); return; }
+    const free = !s.chart.sections.length; // no chords yet → plain click in the song's meter (4/4 → 1 2 3 4…)
     unlockAudio(); mm.stop(); mm.setSong(s); mm.setScale(M.speed);
     let t0 = fromT; const n = withCount ? s.countIn : 0;
     if (n) { const b = barAt(tl(), Math.max(fromT, tl().pickup ? tl().pickup.t : 0)); t0 = fromT - n * b.full * b.beatDur; }
-    mm.endT = M.loop ? loopRange()[1] : tl().end;
+    mm.endT = free ? null : M.loop ? loopRange()[1] : tl().end;
     mm.start(t0); mm.scale = M.speed; M.counting = n ? fromT : null;
     const g = $('[data-m="go"]', view); g.innerHTML = ICON.pause; g.classList.add('on');
     cancelAnimationFrame(M.raf); M.raf = requestAnimationFrame(frame);
@@ -376,10 +376,10 @@ function viewEdit(view, id, q) {
     const b = barAt(tl(), t); const sc = secOf(b);
     $('#edm-bar', view).textContent = barLabel(b); $('#edm-sec', view).textContent = sc ? sc.name + (sc.bpm !== tl().first.bpm || sc.tempoChange ? ` · ${sc.bpm}` : '') : '';
     M.prev?.setTime(t);
-    if (t >= mm.endT - 1e-3) { if (M.loop) play(loopRange()[0], false); else stop(); }
+    if (mm.endT != null && t >= mm.endT - 1e-3) { if (M.loop) play(loopRange()[0], false); else stop(); }
   }
   // tempo/chart edits while running: restart at the current bar so it stays musical
-  const restartHere = () => { if (!mm.running) { mm.setSong(get()); return; } const t = mm.now(); const b = barAt(tl(), Math.max(t, tl().pickup ? tl().pickup.t : 0)); mm.setSong(get()); const nb = tl().bars.find(x => x.n === b.n) || tl().pickup; play(nb ? nb.t : startT(), false); };
+  const restartHere = () => { if (!mm.running) { mm.setSong(get()); return; } const t = mm.now(); const b = barAt(tl(), Math.max(t, tl().pickup ? tl().pickup.t : 0)); mm.setSong(get()); const nb = tl().bars.find(x => x.n === b.n); if (!nb && b.n >= 1 && !tl().bars.length) { const f = tl().first; play((b.n - 1) * f.ts.beats * 60 / f.bpm, false); return; } play(nb ? nb.t : (tl().pickup?.t ?? startT()), false); };
   const setBpm = (v) => { v = Math.max(20, Math.min(320, Math.round(v * 2) / 2)); $('#ed-bpm', view).value = v; dirty = true; drawPrev(); restartHere(); ui(); };
   const tapT = new TapTempo(8);
 
@@ -413,7 +413,7 @@ function viewEdit(view, id, q) {
     if (a === 'half') setBpm(s.bpm >= 120 ? s.bpm / 2 : s.bpm * 2);
     if (a === 'tap') { unlockAudio(); const v = tapT.tap(); b.textContent = v ? 'Tap ' + v : 'Tap…'; clearTimeout(M.tapT); M.tapT = setTimeout(() => { b.textContent = 'Tap'; }, 2200); if (v) setBpm(v); }
     if (a === 'from0') { M.fromT = null; ui(); if (mm.running) play(); }
-    if (a === 'loop') { M.loop = !M.loop; ui(); if (mm.running) mm.endT = M.loop ? loopRange()[1] : tl().end; }
+    if (a === 'loop') { if (!tl().bars.length) { toast('Lặp đoạn cần có hợp âm theo đoạn'); return; } M.loop = !M.loop; ui(); if (mm.running) mm.endT = M.loop ? loopRange()[1] : tl().end; }
     if (a === 'ci-' || a === 'ci+') { $('#ed-ci', view).value = Math.max(0, Math.min(16, s.countIn + (a === 'ci+' ? 1 : -1))); dirty = true; ui(); }
     if (a === 'acc') { mm.accentOn = !mm.accentOn; ui(); }
   });
