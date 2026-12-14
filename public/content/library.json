@@ -9,6 +9,7 @@
       "bpm": 100,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -556,6 +557,7 @@
       "bpm": 62,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1111,6 +1113,7 @@
       "bpm": 94,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1127,6 +1130,7 @@
       "bpm": 76,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1143,6 +1147,7 @@
       "bpm": 74,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1159,6 +1164,7 @@
       "bpm": 83,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1175,6 +1181,7 @@
       "bpm": 104,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1191,6 +1198,7 @@
       "bpm": 98,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1207,6 +1215,7 @@
       "bpm": 95,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1223,6 +1232,7 @@
       "bpm": 102,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1239,6 +1249,7 @@
       "bpm": 155,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1255,6 +1266,7 @@
       "bpm": 120,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1271,6 +1283,7 @@
       "bpm": 149,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1282,18 +1295,44 @@
     {
       "id": "english-man-in-newyork",
       "title": "English man in NewYork",
-      "artist": "",
+      "artist": "Sting",
       "key": "Bm",
       "bpm": 102,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "timeSig": "2/4",
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-13T18:19:10.427Z"
+      "updatedAt": "2026-12-14T04:24:25.588Z"
     },
     {
       "id": "as-it-was",
@@ -1303,9 +1342,424 @@
       "bpm": 82,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "C#/E#",
+                "beats": 4
+              },
+              {
+                "c": "F#m9",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Guitar solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "C#/E#",
+                "beats": 4
+              },
+              {
+                "c": "F#m9",
+                "beats": 8
+              },
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "C#/E#",
+                "beats": 4
+              },
+              {
+                "c": "F#m9",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Brigde",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Amaj7",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Outtro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "C#/E#",
+                "beats": 4
+              },
+              {
+                "c": "F#m9",
+                "beats": 4
+              },
+              {
+                "c": "Bm9",
+                "beats": 4
+              },
+              {
+                "c": "C#/E#",
+                "beats": 4
+              },
+              {
+                "c": "F#m9",
+                "beats": 8
+              },
+              {
+                "c": "F#m9",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
       "durationManual": 0,
       "duration": 0,
@@ -1315,17 +1769,18 @@
       "id": "adventure-of-lifetime",
       "title": "Adventure of Lifetime",
       "artist": "Cold play",
-      "key": "",
+      "key": "C",
       "bpm": 113,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-13T18:21:54.606Z"
+      "updatedAt": "2026-12-14T03:54:13.535Z"
     },
     {
       "id": "wonderwall",
@@ -1335,6 +1790,7 @@
       "bpm": 90,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1351,6 +1807,7 @@
       "bpm": 98,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1367,6 +1824,7 @@
       "bpm": 118,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1383,6 +1841,7 @@
       "bpm": 148,
       "timeSig": "6/8",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1399,6 +1858,7 @@
       "bpm": 76,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1415,6 +1875,7 @@
       "bpm": 75,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1431,6 +1892,7 @@
       "bpm": 110,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1447,6 +1909,7 @@
       "bpm": 120,
       "timeSig": "4/4",
       "offset": 0,
+      "preroll": 0,
       "notes": "",
       "markers": [],
       "sheets": [],
@@ -1466,23 +1929,30 @@
       "notes": "",
       "items": [
         {
-          "songId": "this-love",
+          "songId": "purple-rain",
           "key": "",
           "note": ""
         },
         {
           "type": "break",
-          "label": "Nghỉ 15 phút",
-          "bars": 0,
+          "label": "",
+          "bars": 4,
+          "bpm": 100,
           "click": true
+        },
+        {
+          "songId": "can-t-stop",
+          "key": "",
+          "note": ""
         }
       ]
     }
   ],
   "schema": 1,
   "files": {},
-  "version": "2026-12-13T19:08:41.535Z",
+  "version": "2026-12-14T04:27:18.495Z",
   "live": {
-    "code": "2wef96"
+    "code": "2wef96",
+    "url": "http://192.168.1.33:5174"
   }
 }
