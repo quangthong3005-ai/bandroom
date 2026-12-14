@@ -1308,7 +1308,7 @@ function viewSync(view) {
       if (!canTracks() || !sg) return '';
       const tr = sg.tracks || {}; const ok = (k) => tr[k] && (!media || media[sg.id + '/' + k] > 0);
       const b = tr.backing;
-      return `<span class="trk">${ok('backing') ? '<i class="ok">Backing</i>' : '<i class="bad">Thiếu backing</i>'}${ok('count') ? '<i class="ok">Count</i>' : ''}${b?.sr ? `<i>${b.sr / 1000} kHz${b.bits ? ' · ' + b.bits + '-bit' : ''}</i>` : ''}</span>`;
+      return `<span class="trk">${ok('backing') ? '<i class="ok">Backing</i>' : tr.backing ? '<i class="bad">Thiếu file backing trên máy</i>' : '<i>Chỉ click</i>'}${ok('count') ? '<i class="ok">Count</i>' : ''}${b?.sr ? `<i>${b.sr / 1000} kHz${b.bits ? ' · ' + b.bits + '-bit' : ''}</i>` : ''}</span>`;
     };
     const TS = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'];
     let editing = null; // song index whose count-in editor is open
