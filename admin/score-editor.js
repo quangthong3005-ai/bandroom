@@ -2,6 +2,7 @@
 import * as SC from '/app/js/score.js';
 import { getCtx, unlockAudio, stereoOut } from '/app/js/audio.js';
 import { renderMixer, level as mixLevel } from '/app/js/mixer.js';
+import { songCueTimes, loadCues } from '/app/js/countgen.js';
 import { chartLayout, parseTimeSig } from '/app/js/theory.js';
 
 const $ = (s, e = document) => e.querySelector(s);
@@ -64,7 +65,8 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
   document.body.appendChild(root);
   const svgBox = $('.se-svg', root), page = $('.se-page', root), body = $('.se-body', root), hl = $('.se-hl', root), ph = Object.assign(document.createElement('i'), { className: 'se-ph' }), textBox = $('.se-text', root), setBox = $('.se-set', root);
   hl.appendChild(ph);
-  renderMixer($('.se-mxin', root), song?.tracks?.backing ? ['click', 'backing', 'sheet'] : ['click', 'sheet'], (k, v) => st.play?.setVol(k, v));
+  const countCues = song && !song.tracks?.count ? songCueTimes(song) : [];
+  renderMixer($('.se-mxin', root), ['click', countCues.length ? 'count' : null, song?.tracks?.backing ? 'backing' : null, 'sheet'].filter(Boolean), (k, v) => st.play?.setVol(k, v));
   root.focus();
 
   /* ---------- helpers ---------- */
@@ -351,6 +353,8 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       try { backing = { buffer: await backingBuffer(), offset: +song.offset || 0, bar1: sc.firstBar ?? (sc.pickupTicks ? 1 : 0), from: sc.countIn || 0 }; }
       catch (err) { toast && toast(err.message + ' — phát không có backing', 4000); }
     }
+    let count = null;
+    if (countCues.length) { try { count = { cues: countCues, lib: await loadCues(getCtx(), countCues.map(q => q.key)), bar1: sc.firstBar ?? (sc.pickupTicks ? 1 : 0), vol: mixLevel('count') }; } catch {} }
     if (st.play) return;
     $('[data-a="play"]', root).textContent = '■ Dừng';
     let lastM = -1;
@@ -362,7 +366,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       const px = SC.xAtTick(st.layout, sc, p.m, p.tick); // line glides onto each note as it sounds
       if (px) ph.style.left = (px.x - meas.x) * st.zoom + 'px';
       if (p.m !== lastM) { lastM = p.m; const y = meas.y * st.zoom + page.offsetTop; if (y < body.scrollTop + 40 || y + meas.h * st.zoom > body.scrollTop + body.clientHeight - 40) body.scrollTo({ top: y - 120, behavior: 'smooth' }); }
-    }, { clickVol: mixLevel('click'), sheetVol: mixLevel('sheet'), backing: backing && { ...backing, vol: mixLevel('backing') } });
+    }, { clickVol: mixLevel('click'), sheetVol: mixLevel('sheet'), backing: backing && { ...backing, vol: mixLevel('backing') }, count });
   }
   function preview(keys) {
     try { const c = unlockAudio(); const t = c.currentTime + 0.01;

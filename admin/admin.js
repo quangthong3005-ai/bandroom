@@ -142,8 +142,9 @@ const audioDuration = (file) => new Promise((ok) => { const a = new Audio(); con
 function freshMain() { const o = $('#main'); const n = o.cloneNode(false); o.replaceWith(n); return n; }
 /* ---------- song editor ---------- */
 const SECTION_NAMES = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Interlude', 'Solo', 'Outro', 'Break', 'Tag', 'Coda'];
-let adminPlayer = null, mixRaf = 0, adminMm = null, mmRaf = 0;
-function stopAdminMm() { cancelAnimationFrame(mmRaf); if (adminMm) { adminMm.stop(); adminMm = null; } }
+let adminPlayer = null, mixRaf = 0, adminMm = null, mmRaf = 0, adminCount = null;
+const countFor = (song) => { if (song.tracks?.count || !song.chart?.sections?.length || !song.bpm) { adminCount?.dispose(); adminCount = null; return null; } if (!adminCount) adminCount = new CG.CountVoice(song); else adminCount.setSong(song); return adminCount; };
+function stopAdminMm() { cancelAnimationFrame(mmRaf); if (adminMm) { adminMm.stop(); adminMm = null; } adminCount?.cut(); }
 function disposeMixer() { cancelAnimationFrame(mixRaf); stopAdminMm(); if (adminPlayer) { adminPlayer.dispose(); adminPlayer = null; } }
 
 function songEditor(song) {
@@ -195,10 +196,10 @@ function songEditor(song) {
     <div class="card owner-only"><h3>Backing track & Count</h3>
     <div class="help" style="margin:-4px 0 10px">Mỗi bài 2 file, xuất từ cùng một điểm bắt đầu. File gốc giữ nguyên (không nén, không đổi sample rate), chỉ lưu trên Mac này ở thư mục <b>media/</b>, không đưa lên GitHub. Thành viên chỉ nhận sheet + thanh chạy.</div>
     <div class="stems" id="tracks"></div>
-    <div class="cgbox" id="cgbox"><div class="cg-head"><b>Tạo Count từ chord chart</b><span class="help">Giọng nữ đọc tên đoạn + đếm 1 2 3 4, khớp "Ô 1 bắt đầu lúc" của backing</span></div>
+    <div class="cgbox" id="cgbox"><div class="cg-head"><b>Count do app tạo từ chord chart</b><span class="help">App đã tự đọc Count (tên đoạn + 1 2 3 4) khi phát, không cần gắn file. Chỉ tạo file khi muốn dùng ngoài app.</span></div>
       <div class="row-actions"><label class="cg-opt">Đếm trước mỗi đoạn <select id="cg-bars"><option value="1">1 ô</option><option value="2">2 ô</option></select></label>
       <label class="cg-opt"><input type="checkbox" id="cg-half" checked> “1 . 2 .” trước Intro</label>
-      <button class="btn small blue" id="cg-make">Tạo Count</button></div><div id="cg-out"></div></div>
+      <button class="btn small blue" id="cg-make">Xem trước / xuất file</button></div><div id="cg-out"></div></div>
     <div id="trkcheck"></div>
     <div id="legacystems"></div>
     <h3>Nghe thử & căn "Ô 1 bắt đầu lúc"</h3><div id="mixer"></div>
@@ -279,13 +280,14 @@ function songEditor(song) {
     let t = fromT ?? +$('#amfrom', main).value;
     const ci = keep ? 0 : +$('#amci', main).value;
     if (ci) { const b = barAt(tl, Math.max(t, tl.pickup ? tl.pickup.t : 0)); t -= ci * b.full * b.beatDur; }
-    adminMm.start(t);
+    const ciTo = ci ? t + ci * barAt(tl, Math.max(t, tl.pickup ? tl.pickup.t : 0)).full * barAt(tl, Math.max(t, tl.pickup ? tl.pickup.t : 0)).beatDur : null;
+    adminMm.start(t); const cv = countFor(song);
     $('#amgo', main).textContent = '■';
     const end = tl.end;
     const frame = () => {
       mmRaf = requestAnimationFrame(frame);
       if (!adminMm) return;
-      const now = adminMm.now();
+      const now = adminMm.now(); cv?.tick(now, 1, true, ciTo);
       preview?.setTime(now >= (tl.pickup ? tl.pickup.t : 0) - 1e-6 ? now : null);
       const b = barAt(tl, now);
       $('#ambpm', main).textContent = b.bpm;
@@ -474,7 +476,7 @@ function songEditor(song) {
   dropzone($('#sheetdrop'), addSheets);
 
   /* ----- Backing + Count (original files, kept on this Mac) ----- */
-  const TRK = [['backing', 'Backing track', '#2563EB', 'Bản mix ra FOH'], ['count', 'Count (đếm + click)', '#E5484D', 'Bạn tự soạn — ra in-ear']];
+  const TRK = [['backing', 'Backing track', '#2563EB', 'Bản mix ra FOH'], ['count', 'Count (tuỳ chọn)', '#E5484D', 'Không bắt buộc — app tự đọc Count từ chord chart']];
   let mediaHere = {};
   const trkLine = (t) => [t.fmt?.split(' · ')[0], t.bits ? t.bits + '-bit' : '', t.sr ? (t.sr / 1000) + ' kHz' : '', t.ch ? (t.ch === 1 ? 'mono' : t.ch === 2 ? 'stereo' : t.ch + ' kênh') : '', t.dur ? fmtT(t.dur) : '', t.size ? fmtMB(t.size) : ''].filter(Boolean).join(' · ');
   const renderTracks = () => {
@@ -537,7 +539,7 @@ function songEditor(song) {
     }
     if (b?.sr) { const sr = getCtx().sampleRate; if (sr !== b.sr) add('warn', `Âm thanh trên máy đang chạy ${sr} Hz, file ${b.sr} Hz → sẽ bị đổi tần số mẫu khi phát. Đặt card về ${b.sr} Hz trong Audio MIDI Setup rồi tải lại trang.`); }
     { const pr = prerollDur(song); if (pr) add('ok', `Click trước intro ${song.preroll} ô = ${fmtS(pr)} → "Ô 1 bắt đầu lúc" ${song.offset}s${song.offset - pr > 0.0005 ? ` (gồm ${fmtS(song.offset - pr)} im lặng đầu file)` : ''}. Khi diễn: phát từ đầu file, thành viên thấy đếm ngược ${song.preroll} ô.`); }
-    if (b && !c) add('info', 'Chưa có Count — khi diễn, app sẽ tự phát click ra cổng in-ear (nếu bật định tuyến).');
+    if (b && !c) add('ok', song.chart?.sections?.length ? 'Count do app lo: tự đọc tên đoạn + đếm và phát click ra cổng in-ear, theo chord chart.' : 'Thêm chord chart (chia đoạn) để app tự đọc Count; hiện chỉ có click.');
     box.innerHTML = out.length ? `<div class="chks">${out.join('')}</div>` : '';
   }
   function fmtS(x) { return x < 10 ? x.toFixed(2) + ' s' : fmtT(x); }
@@ -637,6 +639,7 @@ function songEditor(song) {
         $('#mxtime', box).textContent = `${fmtT(pos)} / ${fmtT(p.duration)}`;
         if (!seeking) $('#mxseek', box).value = pos;
         const tlx = buildTimeline(song); const t = pos - (+song.offset || 0);
+        { const cv = p.playing ? countFor(song) : adminCount; cv?.tick(p.isCountingIn() ? p.startPos + (p.ctx.currentTime - p.startCtx) - (+song.offset || 0) : t, p.rate || 1, p.playing); }
         if (!tlx.noTempo) { const b = barAt(tlx, t); $('#mxbar', box).textContent = b.pickup ? 'Lấy đà' : `Ô ${b.n} · phách ${Math.floor((t - b.t) / b.beatDur) + 1} · ${b.bpm} BPM ${b.full}/${b.unit}`; }
         preview?.setTime(p.playing || pos > 0 ? t : null);
       };

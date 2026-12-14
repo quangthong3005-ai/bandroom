@@ -1,5 +1,6 @@
 import { stereoOut, scheduleClick, getCtx, stereoGain, connectRoute, routeFor, routingOn } from './audio.js';
 import { buildTimeline } from './theory.js';
+import { playCue } from './countgen.js';
 // BandRoom notation engine: score model + editing ops + VexFlow rendering + playback + MusicXML export.
 // Shared by the admin editor (read/write) and the member app (read-only with playhead).
 
@@ -530,7 +531,12 @@ export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
       const src = ctx.createBufferSource(); src.buffer = bk.buffer; src.connect(bkOut); src.start(start + S - t0, fileT); srcs.push(src);
     }
   }
-  const setVol = (k, v) => { const g = { click: clickOut, backing: bkOut, sheet: sheetOut }[k]; if (g) g.gain.setTargetAtTime(v, ctx.currentTime, 0.015); };
+  let countOut = null;
+  if (opts.count?.cues?.length) { // app-generated Count (section names + numbers), aligned on bar 1 of the sheet
+    countOut = routed('count', opts.count.vol ?? 1); const b1 = measureStarts[opts.count.bar1 || 0] || 0;
+    for (const q of opts.count.cues) { const st = b1 + q.t; if (st < t0 - 0.001 || st < 0) continue; const src = playCue(ctx, countOut, opts.count.lib[q.key], start + st - t0, q.slot, q.kind || (/^\d$/.test(q.key) ? 'num' : 'word')); if (src) srcs.push(src); }
+  }
+  const setVol = (k, v) => { const g = { click: clickOut, backing: bkOut, sheet: sheetOut, count: countOut }[k]; if (g) g.gain.setTargetAtTime(v, ctx.currentTime, 0.015); };
   let raf = 0, stopped = false;
   const tick = () => {
     if (stopped) return;

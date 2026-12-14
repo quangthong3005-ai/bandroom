@@ -2,13 +2,13 @@ import { routingOn, outPrefs, setOutPrefs, outChannels, deviceChannels, unlockAu
 import { routeOptions } from './outputs.js';
 // Mini mixer shared by the admin score editor and the member app: Click · Backing · Sheet (volume + mute), remembered on this device.
 const KEY = 'br.mix3';
-const DEF = { click: { v: 0.9, m: false }, backing: { v: 0.9, m: false }, sheet: { v: 0.8, m: false } };
-export const MIX_LABEL = { click: 'Click', backing: 'Backing', sheet: 'Sheet' };
+const DEF = { click: { v: 0.9, m: false }, count: { v: 1, m: false }, backing: { v: 0.9, m: false }, sheet: { v: 0.8, m: false } };
+export const MIX_LABEL = { click: 'Click', count: 'Count', backing: 'Backing', sheet: 'Sheet' };
 export function getMix() { let x = {}; try { x = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {} return Object.fromEntries(Object.keys(DEF).map(k => [k, { ...DEF[k], ...(x[k] || {}) }])); }
 export function setMix(k, patch) { const m = getMix(); m[k] = { ...m[k], ...patch }; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch {} window.dispatchEvent(new CustomEvent('br-mix', { detail: { k, level: level(k, m) } })); return m; }
 export const level = (k, m = getMix()) => m[k].m ? 0 : m[k].v;
 // render into `el`; keys = channels to show; onChange(k, level) applies it to the audio graph
-const FOLLOW = { click: [['count', 'Theo Count'], ['backing', 'Theo Backing']], backing: false, sheet: [['click', 'Theo Click'], ['count', 'Theo Count'], ['backing', 'Theo Backing']] };
+const FOLLOW = { click: [['count', 'Theo Count'], ['backing', 'Theo Backing']], count: false, backing: false, sheet: [['click', 'Theo Click'], ['count', 'Theo Count'], ['backing', 'Theo Backing']] };
 export function renderMixer(el, keys, onChange) {
   const draw = () => {
     const m = getMix();
