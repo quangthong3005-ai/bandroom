@@ -119,6 +119,7 @@ $('#liveip').onclick = async () => { const j = await (await fetch('/api/status')
 
 function open(kind, id) {
   sel = { kind, id }; renderList();
+  document.body.classList.add('m-open'); window.scrollTo(0, 0); // phones: show the editor full-screen, list comes back with ←
   if (kind === 'song') songEditor(lib.songs.find(s => s.id === id));
   else setlistEditor(lib.setlists.find(s => s.id === id));
   history.replaceState(null, '', `#${kind}/${id}`);
@@ -761,6 +762,9 @@ $('#publish').onclick = async () => {
   status();
 };
 
+// phones: back from an open song to the list
+document.querySelector('.main')?.insertAdjacentHTML('beforebegin', '<button class="mback" id="mback">← Danh sách bài</button>');
+$('#mback').onclick = () => { document.body.classList.remove('m-open'); window.scrollTo(0, 0); };
 /* ---------- boot ---------- */
 const ROLE = (await (await fetch('/api/whoami')).json()).role;
 document.body.classList.add('role-' + ROLE);

@@ -268,3 +268,28 @@ body:not(.role-editor) .editor-only { display: none !important; }
 .sharelink small { grid-column: 1 / -1; color: var(--mu); font-size: 11px; font-weight: 700; }
 .sharelink input { font-size: 12px; padding: 6px 8px; }
 .help.warn { color: var(--warn); }
+/* ---------- phones ---------- */
+.mback { display: none; }
+@media (max-width: 760px) {
+  .top { gap: 8px; padding: 8px 12px; flex-wrap: wrap; }
+  .top .status, .top .btn.ghost { display: none; }
+  .top .brand img { width: 30px; height: 30px; }
+  .rolebadge { font-size: 11px; padding: 4px 8px; }
+  .top .btn.primary { height: 34px; padding: 0 10px; font-size: 13px; margin-left: auto; }
+  .layout { display: block; min-height: 0; }
+  .side { position: static; height: auto; border-right: 0; padding: 12px; }
+  body.m-open .side { display: none; }
+  body:not(.m-open) .main { display: none; }
+  .mback { display: block; width: calc(100% - 24px); margin: 10px 12px 0; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 700; color: var(--ac); text-align: left; padding: 0 12px; }
+  body:not(.m-open) .mback { display: none; }
+  .main { padding: 12px 12px 80px; max-width: none; }
+  .main h2 { font-size: 22px; }
+  .card { padding: 12px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .c1, .c2 { grid-column: span 1; } .c3, .c6 { grid-column: span 2; }
+  .ch-wrap { grid-template-columns: minmax(0, 1fr); }
+  .card h3 { flex-wrap: wrap; gap: 6px; }
+  input, select, textarea { font-size: 16px; } /* no zoom-on-focus on iPhone */
+  .ametro { grid-template-columns: 44px auto minmax(0, 1fr); }
+  .am-tap select { max-width: 46%; }
+}
