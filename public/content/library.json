@@ -1318,8 +1318,8 @@
       "key": "Bm",
       "bpm": 102,
       "timeSig": "4/4",
-      "offset": 0,
-      "preroll": 0,
+      "offset": 4.706,
+      "preroll": 2,
       "countIn": 0,
       "notes": "",
       "markers": [],
@@ -1331,8 +1331,688 @@
           {
             "name": "Intro",
             "bars": 0,
-            "timeSig": "2/4",
+            "timeSig": "4/4",
             "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Brigde",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "G",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#7",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Keyboard solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Drum solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 3",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Outtro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
+              {
+                "c": "Em9",
+                "beats": 2
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "Bm7",
+                "beats": 4
+              },
               {
                 "c": "Em9",
                 "beats": 2
@@ -1350,9 +2030,22 @@
         ]
       },
       "stems": [],
+      "tracks": {
+        "count": {
+          "file": "count.wav",
+          "name": "English man in NewYork - Count.wav",
+          "fmt": "WAV",
+          "sr": 48000,
+          "ch": 1,
+          "bits": 24,
+          "dur": 255.118,
+          "size": 36736988,
+          "v": "mxnhqly5"
+        }
+      },
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-14T04:24:25.588Z"
+      "updatedAt": "2026-12-14T16:32:59.136Z"
     },
     {
       "id": "as-it-was",
@@ -1788,9 +2481,22 @@
         ]
       },
       "stems": [],
+      "tracks": {
+        "count": {
+          "file": "count.wav",
+          "name": "as it was - Count.wav",
+          "fmt": "WAV",
+          "sr": 48000,
+          "ch": 1,
+          "bits": 24,
+          "dur": 261.488,
+          "size": 37654313,
+          "v": "mxnhcacn"
+        }
+      },
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-14T06:44:22.991Z"
+      "updatedAt": "2026-12-14T16:21:16.028Z"
     },
     {
       "id": "adventure-of-lifetime",
@@ -1995,7 +2701,7 @@
       "hash": "f3e42db234e10871"
     }
   },
-  "version": "2026-12-14T06:44:23.042Z",
+  "version": "2026-12-14T16:32:59.177Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
