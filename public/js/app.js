@@ -81,10 +81,23 @@ function makePlayer(song, onProgress) {
   });
   return p;
 }
+// Screen stays on during a show. Wake Lock API needs https; over the band's Wi-Fi (http://192.168…) phones fall back to NoSleep
+// (a tiny silent looping video), which must be switched on inside a tap — so it arms itself and starts on the next touch.
+let wantAwake = false, noSleep = null, noSleepLoading = null;
+const hasWakeLock = () => 'wakeLock' in navigator && window.isSecureContext;
+function loadNoSleep() {
+  return noSleepLoading ||= new Promise((res) => { if (window.NoSleep) return res(); const sc = document.createElement('script'); sc.src = 'vendor/nosleep.min.js'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); })
+    .then(() => { if (window.NoSleep && !noSleep) noSleep = new window.NoSleep(); });
+}
+document.addEventListener('pointerdown', () => { if (wantAwake && noSleep && !noSleep.isEnabled) { try { noSleep.enable(); } catch {} } }, true);
 async function keepAwake(on) {
+  wantAwake = on;
   try {
-    if (on && !wakeLock && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
-    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    if (hasWakeLock()) {
+      if (on && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+      if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } else if (on) loadNoSleep();
+    else if (noSleep?.isEnabled) noSleep.disable();
   } catch {}
 }
 
@@ -1115,7 +1128,7 @@ function afterStart(song, m) {
   if (m.sl != null && tracksMode(song)) setTimeout(() => { const sl = S.setlistById(m.sl); const nx = sl && songItems(sl)[(m.i ?? -1) + 1]; preloadSong(nx && S.songById(nx.songId)); }, 2500);
 }
 L.live.addEventListener('cmd', (e) => handleCmd(e.detail));
-window.__br = { player: () => player, songCtl: () => songCtl }; // debug / tests
+window.__br = { player: () => player, songCtl: () => songCtl, awake: () => [wantAwake, !!wakeLock, !!noSleep?.isEnabled] }; // debug / tests
 
 /* ---------- break overlay ---------- */
 function hideBreak() { cancelAnimationFrame(chain.raf); $('#breakov')?.remove(); }
