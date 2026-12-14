@@ -127,6 +127,10 @@ Thử nhanh trên điện thoại cùng Wi-Fi: dùng link `http://<IP-máy-Mac>:
 - Kết nối online qua 4G thường lệch vài ms đến khoảng 20 ms, tuỳ mạng (ước tính). Một số nhà mạng chặn kết nối thẳng giữa các máy (NAT); khi đó máy đó không vào được, hãy dùng chế độ mạng nội bộ.
 - Đo thử chế độ mạng nội bộ trên máy ảo: các máy lệch nhau **1–5 ms**. Nên chạy thử cả band trước buổi diễn.
 
+**Bắt đầu buổi diễn (Leader)**: tab Live → mở buổi diễn → chọn setlist → bấm **▶ Bắt đầu buổi diễn**: cả band sang bài 1, cùng vào và chạy liền tới hết setlist. Nút ▶ cạnh từng bài: bắt đầu từ bài đó; chạm tên bài: đưa cả band tới bài đó nhưng chưa phát.
+
+**Thanh điều khiển khi diễn** (cuối trang bài, trên mọi máy): trạng thái **ĐANG DIỄN / ĐẾM VÀO / SẴN SÀNG / ĐANG DỪNG**, bài mấy/tổng, đoạn + ô đang chạy, thanh tiến độ của bài, bài tiếp theo (kèm nghỉ nếu có), số thành viên sẵn sàng. Leader có ▶/■ lớn, ⏮ ⏭ và nút ≡ về danh sách. Rời trang bài để xem danh sách thì band vẫn chạy; trên trang Live có nút "Đang diễn: … — mở trang bài". **Kết thúc** trên trang Live đưa mọi máy ra khỏi buổi diễn.
+
 **Dừng và chọn ô (Leader)**: bấm ■ để dừng, cả band dừng và hiện **SẴN SÀNG · vào từ ô X**, tức ô đang dừng. Leader chạm vào ô khác trên chord chart thì cả band (kể cả backing track) chuyển tới ô đó. Bấm ▶: có đếm vào ít nhất 1 ô (click ra cổng in-ear nếu đã bật định tuyến, không ra FOH), rồi backing và metronome của mọi máy cùng vào đúng ô đã chọn. Khi đang phát thì không chọn ô được, phải dừng trước.
 
 **Nối bài liền (không đoạn nghỉ)**: nếu khoảng nghỉ đã nằm sẵn trong phần đầu backing (click trước intro), không cần đặt đoạn nghỉ trong setlist. Bài sau được giải mã và hẹn giờ trước. Máy leader tính thời điểm bắt đầu bài sau theo đúng đồng hồ audio của bài trước, nên file bài sau vào **liền mẫu** với lúc hết chart bài trước: không hở, không chồng. Đuôi ngân của bài trước được giữ (không cắt). Trang sheet chuyển ngay lúc hết bài.
