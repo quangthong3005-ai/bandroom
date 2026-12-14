@@ -506,3 +506,22 @@ body.live-member .chainbtn { display: none; }
 .viewseg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--s2); border: 1px solid var(--line); margin-left: 6px; }
 .viewseg button { height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 750; color: var(--mu); background: none; }
 .viewseg button.on { background: var(--ac); color: #fff; }
+/* member song editor */
+.newsong { height: 36px; padding: 0 12px; font-size: 14px; margin-left: auto; text-decoration: none; display: inline-flex; align-items: center; background: var(--ac); color: #fff; border-radius: 10px; font-weight: 750; }
+.sec-h { margin: 6px 2px 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mu); }
+.sec-h small { text-transform: none; letter-spacing: 0; font-weight: 600; margin-left: 6px; }
+#working .rows { margin-bottom: 16px; }
+.tag.warn { background: #FFF4E5; color: #8A3B06; } .tag.ok { background: #E0F5F2; color: #0B7A6E; }
+.editchip { text-decoration: none; color: var(--ac); }
+.content.edit { display: grid; gap: 12px; }
+.ed-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ed-grid label { display: grid; gap: 4px; min-width: 0; }
+.ed-grid .span2 { grid-column: 1 / -1; }
+.ed-grid small { font-size: 11px; font-weight: 750; color: var(--mu); text-transform: uppercase; letter-spacing: .05em; }
+.ed-grid input, .ed-grid select, .edit textarea { width: 100%; min-width: 0; height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font-size: 16px; background: #fff; color: var(--tx); }
+.edit textarea { height: auto; padding: 10px 12px; font: 600 17px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 8px; resize: vertical; }
+.ed-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ed-chips button { height: 34px; padding: 0 10px; border-radius: 9px; background: var(--s2); border: 1px solid var(--line); font-weight: 700; font-size: 13px; color: var(--ac); }
+.ed-help { font-size: 12.5px; margin: 8px 0 0; }
+.ed-prevh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+#cloudcard .txt { max-width: 60%; }

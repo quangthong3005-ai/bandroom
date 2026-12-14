@@ -186,3 +186,52 @@ export function songMarkers(song) {
 }
 
 export const fmtT = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+
+// ---- chord chart ⇄ quick text ("[Verse 6/8 150bpm] C G Am:2 %") — shared by Admin and the member song editor ----
+function parseChordTokens(text, bpb, prev) {
+  const out = [];
+  for (const tok of String(text).split(/[\s|]+/).filter(Boolean)) {
+    if (tok === '%' || tok === '-') { const p = out[out.length - 1] || prev; if (p) out.push({ c: p.c, beats: bpb }); continue; }
+    const m = /^(.+?)(?::(\d*(?:[.,]\d+)?))?$/.exec(tok);
+    const bv = m[2] ? Math.round(parseFloat(m[2].replace(',', '.')) * 4) / 4 : bpb;
+    out.push({ c: m[1], beats: bv >= 0.25 ? bv : bpb });
+  }
+  return out;
+}
+export function chartToText(chart, bpb) {
+  const lines = [];
+  if (chart.pickup) lines.push(`[Lấy đà ${chart.pickup}] ` + (chart.pickupChords || []).map(c => c.c + (c.beats !== chart.pickup ? ':' + c.beats : '')).join(' '));
+  for (const s of chart.sections || []) {
+    lines.push(`[${s.name || 'Đoạn'}${s.timeSig ? ' ' + s.timeSig : ''}${s.bpm ? ' ' + s.bpm + 'bpm' : ''}${!s.chords?.length && s.bars ? ' ' + s.bars + ' ô' : ''}]`);
+    let row = [], acc = 0;
+    for (const c of s.chords || []) { row.push(c.c + (c.beats !== bpb ? ':' + c.beats : '')); acc += c.beats; if (acc >= bpb * 4) { lines.push(row.join(' ')); row = []; acc = 0; } }
+    if (row.length) lines.push(row.join(' '));
+  }
+  return lines.join('\n');
+}
+export function textToChart(text, bpb) {
+  const chart = { pickup: 0, pickupChords: [], sections: [] };
+  let cur = null; let beatsNow = bpb;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim(); if (!line) continue;
+    const h = /^\[(.+?)\]\s*(.*)$/.exec(line);
+    if (h) {
+      const name = h[1].trim();
+      const pk = /^(lấy đà|lay da|pickup)\s*(\d+(?:[.,]\d+)?)?/i.exec(name);
+      if (pk) { chart.pickup = parseFloat((pk[2] || "1").replace(",", ".")) || 1; chart.pickupChords = parseChordTokens(h[2], chart.pickup); cur = null; continue; }
+      let nm = name; const ex = {};
+      nm = nm.replace(/\s+(\d+(?:[.,]\d+)?)\s*bpm\b/i, (_, v) => { ex.bpm = parseFloat(v.replace(',', '.')); return ''; });
+      nm = nm.replace(/\s+(\d{1,2}\/\d{1,2})\b/, (_, v) => { ex.timeSig = v; return ''; });
+      const nb = /^(.*?)\s+(\d+)\s*ô$/i.exec(nm);
+      cur = { name: (nb ? nb[1] : nm).trim(), bars: nb ? +nb[2] : 0, chords: [], ...ex };
+      if (ex.timeSig) beatsNow = parseTimeSig(ex.timeSig).beats;
+      chart.sections.push(cur);
+      if (h[2]) cur.chords.push(...parseChordTokens(h[2], beatsNow));
+      continue;
+    }
+    if (!cur) { cur = { name: 'Đoạn', bars: 0, chords: [] }; chart.sections.push(cur); }
+    cur.chords.push(...parseChordTokens(line, beatsNow, cur.chords[cur.chords.length - 1]));
+  }
+  return chart;
+}
+

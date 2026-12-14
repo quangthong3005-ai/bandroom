@@ -1,7 +1,7 @@
 import { StemPlayer, unlockAudio, GridMetronome, getCtx, TapTempo, parseRate } from '/app/js/audio.js';
 import { renderOutputPanel } from '/app/js/outputs.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
-import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur } from '/app/js/theory.js';
+import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
 import * as SC from '/app/js/score.js';
 const $ = (s, e = document) => e.querySelector(s);
@@ -144,53 +144,6 @@ const SECTION_NAMES = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Inte
 let adminPlayer = null, mixRaf = 0, adminMm = null, mmRaf = 0;
 function stopAdminMm() { cancelAnimationFrame(mmRaf); if (adminMm) { adminMm.stop(); adminMm = null; } }
 function disposeMixer() { cancelAnimationFrame(mixRaf); stopAdminMm(); if (adminPlayer) { adminPlayer.dispose(); adminPlayer = null; } }
-
-function parseChordTokens(text, bpb, prev) {
-  const out = [];
-  for (const tok of String(text).split(/[\s|]+/).filter(Boolean)) {
-    if (tok === '%' || tok === '-') { const p = out[out.length - 1] || prev; if (p) out.push({ c: p.c, beats: bpb }); continue; }
-    const m = /^(.+?)(?::(\d*(?:[.,]\d+)?))?$/.exec(tok);
-    const bv = m[2] ? Math.round(parseFloat(m[2].replace(',', '.')) * 4) / 4 : bpb;
-    out.push({ c: m[1], beats: bv >= 0.25 ? bv : bpb });
-  }
-  return out;
-}
-function chartToText(chart, bpb) {
-  const lines = [];
-  if (chart.pickup) lines.push(`[Lấy đà ${chart.pickup}] ` + (chart.pickupChords || []).map(c => c.c + (c.beats !== chart.pickup ? ':' + c.beats : '')).join(' '));
-  for (const s of chart.sections || []) {
-    lines.push(`[${s.name || 'Đoạn'}${s.timeSig ? ' ' + s.timeSig : ''}${s.bpm ? ' ' + s.bpm + 'bpm' : ''}${!s.chords?.length && s.bars ? ' ' + s.bars + ' ô' : ''}]`);
-    let row = [], acc = 0;
-    for (const c of s.chords || []) { row.push(c.c + (c.beats !== bpb ? ':' + c.beats : '')); acc += c.beats; if (acc >= bpb * 4) { lines.push(row.join(' ')); row = []; acc = 0; } }
-    if (row.length) lines.push(row.join(' '));
-  }
-  return lines.join('\n');
-}
-function textToChart(text, bpb) {
-  const chart = { pickup: 0, pickupChords: [], sections: [] };
-  let cur = null; let beatsNow = bpb;
-  for (const raw of text.split('\n')) {
-    const line = raw.trim(); if (!line) continue;
-    const h = /^\[(.+?)\]\s*(.*)$/.exec(line);
-    if (h) {
-      const name = h[1].trim();
-      const pk = /^(lấy đà|lay da|pickup)\s*(\d+(?:[.,]\d+)?)?/i.exec(name);
-      if (pk) { chart.pickup = parseFloat((pk[2] || "1").replace(",", ".")) || 1; chart.pickupChords = parseChordTokens(h[2], chart.pickup); cur = null; continue; }
-      let nm = name; const ex = {};
-      nm = nm.replace(/\s+(\d+(?:[.,]\d+)?)\s*bpm\b/i, (_, v) => { ex.bpm = parseFloat(v.replace(',', '.')); return ''; });
-      nm = nm.replace(/\s+(\d{1,2}\/\d{1,2})\b/, (_, v) => { ex.timeSig = v; return ''; });
-      const nb = /^(.*?)\s+(\d+)\s*ô$/i.exec(nm);
-      cur = { name: (nb ? nb[1] : nm).trim(), bars: nb ? +nb[2] : 0, chords: [], ...ex };
-      if (ex.timeSig) beatsNow = parseTimeSig(ex.timeSig).beats;
-      chart.sections.push(cur);
-      if (h[2]) cur.chords.push(...parseChordTokens(h[2], beatsNow));
-      continue;
-    }
-    if (!cur) { cur = { name: 'Đoạn', bars: 0, chords: [] }; chart.sections.push(cur); }
-    cur.chords.push(...parseChordTokens(line, beatsNow, cur.chords[cur.chords.length - 1]));
-  }
-  return chart;
-}
 
 function songEditor(song) {
   if (!song) return;
@@ -801,6 +754,96 @@ async function shareUI(action) {
       <div class="row-actions" style="margin-top:6px">${j.tunnel ? '<button class="btn tiny" data-sh="tunnel-stop">Tắt link internet</button>' : `<button class="btn tiny" data-sh="tunnel">Tạo link qua internet</button>`}<button class="btn tiny" data-sh="renew" title="Link cũ hết hiệu lực">Đổi link</button><button class="btn tiny danger" data-sh="off">Tắt chia sẻ</button></div>
       <div class="help">Link internet chỉ chạy khi Mac đang mở Admin.</div>`
     : `<button class="btn tiny blue" data-sh="on">Bật chia sẻ — tạo link mời</button>`;
+}
+/* ---------- online song inbox (Supabase): members write songs on their phones, you import them ---------- */
+let cloud = { url: lib.cloud?.url || '', anon: lib.cloud?.anon || '' }, codes = {}, inbox = [];
+const rpc = async (fn, body) => {
+  const r = await fetch(`${cloud.url.replace(/\/+$/, '')}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: cloud.anon, Authorization: 'Bearer ' + cloud.anon, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) { let m = ''; try { m = (await r.json()).message; } catch {} throw new Error(m || 'HTTP ' + r.status); }
+  return r.status === 204 ? null : r.json();
+};
+const rndCode = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+const pending = () => inbox.filter(x => !x.imported_at || Date.parse(x.imported_at) < Date.parse(x.updated_at) - 1000);
+async function loadInbox() { if (!cloud.url || !codes.adminCode) return; try { inbox = await rpc('br_list', { code: codes.adminCode }) || []; } catch { inbox = []; } cloudUI(); }
+async function cloudUI() {
+  const box = $('#cloudui'); if (!box) return;
+  const ok = cloud.url && cloud.anon && codes.adminCode;
+  box.innerHTML = ok ? `
+    <button class="btn small blue inboxbtn" id="inboxbtn">📥 Bài từ thành viên${pending().length ? ` <span class="badge">${pending().length}</span>` : ''}</button>
+    <div class="help">Mã mời cho thành viên: <span class="kbd">${esc(codes.inviteCode || '')}</span> <button class="btn tiny" data-cl="copyinv">Copy</button></div>
+    <div class="help">Thành viên: app → Cài đặt → <b>Soạn bài cùng band</b> → nhập tên + mã mời. (Cần Publish một lần sau khi bật kho.)</div>
+    <div class="row-actions"><button class="btn tiny" data-cl="newinv">Đổi mã mời…</button><button class="btn tiny" data-cl="setup">Cấu hình lại</button></div>`
+  : `<div class="help">Thành viên có mã mời được tạo bài, sửa thông tin & hợp âm ngay trên điện thoại, ở đâu cũng được, kể cả khi Mac tắt. Bài vào đây chờ bạn nhập vào thư viện.</div>
+    <ol class="cl-steps">
+      <li>Vào <a href="https://supabase.com/dashboard" target="_blank">supabase.com</a> → tạo tài khoản → <b>New project</b> (gói Free).</li>
+      <li><button class="btn tiny blue" data-cl="sql">Tạo đoạn SQL</button> → copy → trong Supabase mở <b>SQL Editor</b> → dán → <b>Run</b>.</li>
+      <li>Supabase → <b>Project Settings → API</b>: copy <b>Project URL</b> và khoá <b>anon public</b> dán vào đây:</li>
+    </ol>
+    <input id="cl-url" placeholder="https://xxxx.supabase.co" value="${esc(cloud.url)}">
+    <input id="cl-anon" placeholder="anon public key (eyJ…)" value="${esc(cloud.anon)}" style="margin-top:6px">
+    <div class="row-actions" style="margin-top:6px"><button class="btn tiny blue" data-cl="save">Lưu & kiểm tra</button></div>
+    <pre class="cl-sql" id="cl-sql" hidden></pre>`;
+}
+$('#cloudui')?.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-cl]'); if (!b) return; const a = b.dataset.cl;
+  if (a === 'sql') {
+    if (!codes.adminCode) { codes = { adminCode: rndCode(16), inviteCode: rndCode(8) }; await fetch('/api/cloud', { method: 'POST', body: JSON.stringify(codes) }); }
+    const t = (await (await fetch('/supabase/setup.sql')).text()).replaceAll('__INVITE__', codes.inviteCode).replaceAll('__ADMIN__', codes.adminCode);
+    const pre = $('#cl-sql'); pre.hidden = false; pre.textContent = t;
+    await navigator.clipboard.writeText(t).then(() => toast('Đã copy đoạn SQL — dán vào Supabase SQL Editor rồi bấm Run')).catch(() => toast('Bôi đen đoạn SQL bên dưới rồi copy'));
+  }
+  if (a === 'save') {
+    cloud = { url: $('#cl-url').value.trim().replace(/\/+$/, ''), anon: $('#cl-anon').value.trim() };
+    if (!/^https:\/\/.+/.test(cloud.url) || cloud.anon.length < 20) { toast('Kiểm tra lại URL và anon key'); return; }
+    if (!codes.adminCode) { toast('Bấm "Tạo đoạn SQL" và chạy nó trong Supabase trước'); return; }
+    try { await rpc('br_list', { code: codes.adminCode }); } catch (err) { toast('Chưa kết nối được: ' + err.message + ' — đã chạy đoạn SQL chưa?', 7000); return; }
+    lib.cloud = cloud; await save(true); toast('Đã bật kho bài online — bấm Publish để app thành viên nhận', 6000); loadInbox();
+  }
+  if (a === 'copyinv') { await navigator.clipboard.writeText(codes.inviteCode).catch(() => {}); toast('Đã copy mã mời'); }
+  if (a === 'setup') { codes.adminCode = codes.adminCode; cloud = { url: '', anon: '' }; cloudUI(); $('#cl-url').value = lib.cloud?.url || ''; $('#cl-anon').value = lib.cloud?.anon || ''; }
+  if (a === 'newinv') {
+    const inv = rndCode(8); const t = `update public.br_config set invite_code = '${inv}' where id = 1;`;
+    if (!confirm('Mã mời mới: ' + inv + '\nBấm OK để copy đoạn SQL; dán vào Supabase SQL Editor → Run. Mã cũ hết hiệu lực sau khi chạy.')) return;
+    await navigator.clipboard.writeText(t).catch(() => prompt('Copy đoạn này:', t));
+    codes.inviteCode = inv; await fetch('/api/cloud', { method: 'POST', body: JSON.stringify(codes) }); cloudUI();
+  }
+  if (a === undefined) return;
+});
+document.addEventListener('click', (e) => { if (e.target.closest('#inboxbtn')) openInbox(); });
+function openInbox() {
+  sel = null; renderList(); document.body.classList.add('m-open');
+  const main = freshMain(); const t = (x) => new Date(x).toLocaleString('vi-VN');
+  const draw = () => {
+    const rows = inbox.slice().sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+    main.innerHTML = `<h2>Bài từ thành viên</h2><div class="help">Bài thành viên tạo hoặc sửa trên điện thoại. <b>Nhập</b> = đưa vào thư viện (ghi đè thông tin + hợp âm nếu bài đã có), sau đó bấm Publish để cả band nhận.</div>
+      <div class="card">${rows.map(x => { const ex = lib.songs.find(s => s.id === x.id); const pend = !x.imported_at || Date.parse(x.imported_at) < Date.parse(x.updated_at) - 1000;
+        return `<div class="inrow ${pend ? 'pend' : ''}"><div><b>${esc(x.song.title || x.id)}</b> <small>${esc(x.song.artist || '')}</small><div class="help">${esc(x.author || '?')} · ${t(x.updated_at)} · ${ex ? 'sửa bài đã có' : 'bài mới'} · ${x.song.bpm || '?'} BPM ${esc(x.song.timeSig || '')} · ${(x.song.chart?.sections || []).length} đoạn${pend ? '' : ' · đã nhập'}</div></div>
+          <div class="row-actions"><button class="btn tiny blue" data-imp="${esc(x.id)}">${pend ? 'Nhập' : 'Nhập lại'}</button><button class="btn tiny danger" data-rm="${esc(x.id)}">Xoá khỏi kho</button></div></div>`; }).join('') || '<div class="help">Chưa có bài nào.</div>'}</div>`;
+  };
+  draw(); loadInbox().then(draw);
+  main.addEventListener('click', async (e) => {
+    const im = e.target.closest('[data-imp]'), rm = e.target.closest('[data-rm]');
+    if (im) {
+      const x = inbox.find(r => r.id === im.dataset.imp); if (!x) return;
+      const FIELDS = ['title', 'artist', 'key', 'bpm', 'timeSig', 'notes', 'chart', 'countIn', 'durationManual'];
+      let s = lib.songs.find(y => y.id === x.id);
+      if (s && !confirm(`Ghi đè thông tin + hợp âm của bài "${s.title}" bằng bản của ${x.author || 'thành viên'}?`)) return;
+      if (!s) { s = { id: x.id, sheets: [], stems: [], markers: [], offset: 0 }; lib.songs.push(s); }
+      for (const f of FIELDS) if (x.song[f] !== undefined) s[f] = x.song[f];
+      s.updatedAt = new Date().toISOString();
+      await save(true);
+      try { await rpc('br_mark', { code: codes.adminCode, sid: x.id, at: x.updated_at }); x.imported_at = x.updated_at; } catch {}
+      toast('Đã nhập "' + s.title + '" — nhớ Publish'); cloudUI(); draw(); renderList();
+    }
+    if (rm) {
+      if (!confirm('Xoá bài này khỏi kho online? (Không ảnh hưởng thư viện)')) return;
+      try { await rpc('br_remove', { code: codes.adminCode, sid: rm.dataset.rm }); inbox = inbox.filter(r => r.id !== rm.dataset.rm); draw(); cloudUI(); } catch (err) { toast(err.message); }
+    }
+  });
+}
+if (ROLE === 'owner') {
+  codes = await (await fetch('/api/cloud')).json().catch(() => ({}));
+  cloudUI(); loadInbox(); setInterval(loadInbox, 60000);
 }
 if (ROLE === 'owner') {
   shareUI();

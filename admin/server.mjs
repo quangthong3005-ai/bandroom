@@ -16,7 +16,7 @@ const PORT = +process.env.PORT || 5174;
 const ADMIN = path.join(ROOT, 'admin');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.command': 'text/plain',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.pdf': 'application/pdf',
-  '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.aif': 'audio/aiff', '.aiff': 'audio/aiff' };
+  '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.sql': 'text/plain; charset=utf-8', '.aif': 'audio/aiff', '.aiff': 'audio/aiff' };
 
 async function which(cmd) { try { await run(process.platform === 'win32' ? 'where' : 'which', [cmd]); return true; } catch { return false; } }
 const tools = { afconvert: await which('afconvert'), ffmpeg: await which('ffmpeg'), ffprobe: await which('ffprobe'), afinfo: await which('afinfo'), git: await which('git'), cloudflared: await which('cloudflared') };
@@ -186,6 +186,10 @@ async function api(req, res, url) {
   if (p === '/api/whoami') return send(res, 200, { role });
   const EDITOR_OK = ['/api/library', '/api/new-id', '/api/status'];
   if (role === 'none' || (role === 'editor' && !EDITOR_OK.includes(p))) return send(res, 403, { error: 'Không có quyền' });
+  if (p === '/api/cloud') { // owner: codes for the online song inbox (kept on this Mac only — never published)
+    if (req.method === 'POST') { const b = JSON.parse((await readBody(req)).toString() || '{}'); share.cloud = { ...(share.cloud || {}), ...b }; await saveShare(); }
+    return send(res, 200, share.cloud || {});
+  }
   if (p === '/api/share') { // owner: invite link for editors (+ optional internet link through a Cloudflare quick tunnel)
     if (req.method === 'POST') {
       const { action } = JSON.parse((await readBody(req)).toString() || '{}');
@@ -342,6 +346,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/app/')) return await serveStatic(res, PUB, url.pathname.slice(5), req);
     if (url.pathname.startsWith('/content/')) return await serveStatic(res, CONTENT, url.pathname.slice(9), req);
     const role = roleOf(req, url);
+    if (url.pathname === '/supabase/setup.sql') return role === 'owner' ? await serveStatic(res, path.join(ROOT, 'supabase'), 'setup.sql', req) : send(res, 403, 'forbidden', 'text/plain');
     if (url.pathname.startsWith('/media/')) return role === 'owner' ? await serveStatic(res, MEDIA, url.pathname.slice(7), req) : send(res, 403, 'forbidden', 'text/plain');
     if (role === 'none') { res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<meta name="viewport" content="width=device-width"><body style="font-family:-apple-system,sans-serif;padding:40px;color:#0B2545"><h2>BandRoom Admin</h2><p>Trang này cần link mời của Admin.</p><p><a href="/app/">Mở app BandRoom →</a></p>'); }
     if (role === 'editor' && url.searchParams.get('key')) { res.writeHead(302, { 'Set-Cookie': `brkey=${share.key}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`, Location: '/' }); return res.end(); }

@@ -1,8 +1,10 @@
 import { StemPlayer, Metronome, GridMetronome, TapTempo, unlockAudio, parseTimeSig, getCtx, preloadStems, routingOn, RATES, parseRate } from './audio.js';
 import { renderOutputPanel } from './outputs.js';
-import { songMarkers, timing, semitonesBetween, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur } from './theory.js';
+import { songMarkers, timing, semitonesBetween, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur, chartToText, textToChart, parseTimeSig as parseTS } from './theory.js';
+import { renderChart } from './chart.js';
 import * as L from './live.js';
 import * as S from './sync.js';
+import * as C from './cloud.js';
 import { renderSheets, releaseSheetUrls } from './sheet.js';
 
 /* ---------- audio source of a song ----------
@@ -125,11 +127,12 @@ function route() {
   if (name !== 'metronome' && name !== 'live' && metro.running) metro.stop();
   keepAwake(name === 'live' || L.isActive()); // screen stays on during a show (performance mode or Live Sync)
   document.body.dataset.view = name;
-  $$('#tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === ({ setlist: 'setlists', song: 'songs', live: 'setlists' }[name] || name)));
+  $$('#tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === ({ setlist: 'setlists', song: 'songs', edit: 'songs', live: 'setlists' }[name] || name)));
   releaseSheetUrls();
   switch (name) {
     case 'setlist': cleanup = viewSetlist(view, decodeURIComponent(parts[1])); break;
     case 'songs': cleanup = viewSongs(view, q); break;
+    case 'edit': cleanup = viewEdit(view, decodeURIComponent(parts[1] || 'new'), q); break;
     case 'song': cleanup = viewSong(view, decodeURIComponent(parts[1]), q); break;
     case 'live': cleanup = viewLive(view, decodeURIComponent(parts[1]), +parts[2] || 0); break;
     case 'metronome': cleanup = viewMetronome(view, q); break;
@@ -227,8 +230,9 @@ function viewSetlist(view, id) {
 function viewSongs(view, q) {
   const lib = S.getLibrary();
   view.innerHTML = `
-    <header class="bar"><div class="bar-title"><h1>Bài hát</h1><small>${lib.songs.length} bài</small></div>${syncButton()}</header>
+    <header class="bar"><div class="bar-title"><h1>Bài hát</h1><small>${lib.songs.length} bài</small></div>${C.canEdit() ? `<a class="btn small primary newsong" href="#/edit/new">＋ Tạo bài</a>` : ''}${syncButton()}</header>
     <div class="content">
+      ${C.canEdit() ? '<div id="working"></div>' : ''}
       <div class="search"><input type="search" placeholder="Tìm bài, ca sĩ, tone…" value="${esc(q.q || '')}" autocomplete="off"></div>
       <div class="rows" id="songrows"></div>
       ${!lib.songs.length ? emptyLibrary() : ''}
@@ -245,8 +249,86 @@ function viewSongs(view, q) {
       || (lib.songs.length ? '<div class="empty">Không có kết quả</div>' : '');
   };
   draw(q.q);
+  if (C.canEdit()) {
+    const drawW = () => {
+      const w = C.workingSongs(); const el = $('#working', view); if (!el) return;
+      el.innerHTML = w.length ? `<h3 class="sec-h">Đang soạn <small>chờ Admin duyệt</small></h3><div class="rows">${w.map(x => `<a class="row" href="#/edit/${encodeURIComponent(x.id)}">
+        <span class="num ico" style="--c:#C2410C">✎</span><div class="row-main"><b>${esc(x.song.title || 'Chưa đặt tên')}</b><small>${esc(x.author || '')}${x.updatedAt ? ' · ' + new Date(x.updatedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''}</small></div>
+        <div class="row-tags"><span class="tag ${x.state === 'queued' ? 'warn' : x.imported ? 'ok' : ''}">${x.state === 'queued' ? 'Chưa gửi' : x.imported ? 'Admin đã nhận' : 'Đã gửi'}</span></div></a>`).join('')}</div>` : '';
+    };
+    drawW(); C.pushQueued().then(drawW).catch(() => {}); C.refreshShared().then(drawW).catch(() => {});
+  }
   $('input', view).addEventListener('input', (e) => { draw(e.target.value); history.replaceState(null, '', '#/songs?q=' + encodeURIComponent(e.target.value)); });
   bindCommon(view);
+}
+
+/* ---------------- view: write / edit a song on the phone (members with the invite code) ---------------- */
+const slugId = (t) => (String(t || 'bai').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'bai') + '-' + Math.random().toString(36).slice(2, 6);
+function viewEdit(view, id, q) {
+  if (!C.canEdit()) { view.innerHTML = `<header class="bar"><button class="icon-btn" data-act="back" data-to="#/songs">${ICON.back}</button><h1>Soạn bài</h1></header><div class="content"><div class="empty">Cần mã mời của Admin — nhập trong <a href="#/settings">Cài đặt</a>.</div></div>`; bindCommon(view); return; }
+  const isNew = id === 'new';
+  const base = isNew ? null : (C.findWorking(id) || S.songById(id));
+  const song = base ? JSON.parse(JSON.stringify(C.pick(base))) : { id: '', title: '', artist: '', key: '', bpm: 0, timeSig: '4/4', notes: '', countIn: 0, chart: { pickup: 0, pickupChords: [], sections: [] } };
+  const fromLib = !isNew && !C.findWorking(id) && S.songById(id);
+  const TS = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'];
+  view.innerHTML = `
+    <header class="bar"><button class="icon-btn" data-act="back" data-to="#/songs">${ICON.back}</button>
+      <div class="bar-title"><h1>${isNew ? 'Bài mới' : 'Sửa bài'}</h1><small>${fromLib ? 'Bản sửa gửi Admin duyệt' : 'Tự lưu trên máy · gửi Admin khi có mạng'}</small></div>
+      <button class="btn small primary" id="ed-save">Lưu & gửi</button></header>
+    <div class="content edit">
+      <div class="card ed-grid">
+        <label class="span2"><small>Tên bài</small><input id="ed-title" value="${esc(song.title)}" placeholder="VD: Hotel California"></label>
+        <label class="span2"><small>Ca sĩ / nghệ sĩ</small><input id="ed-artist" value="${esc(song.artist)}"></label>
+        <label><small>Tone</small><input id="ed-key" value="${esc(song.key)}" placeholder="Am" autocapitalize="off"></label>
+        <label><small>BPM</small><input id="ed-bpm" type="number" inputmode="decimal" value="${song.bpm || ''}" placeholder="120"></label>
+        <label><small>Nhịp</small><select id="ed-ts">${TS.map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label><small>Đếm vào khi tập</small><input id="ed-ci" type="number" inputmode="numeric" min="0" max="16" value="${song.countIn || 0}"></label>
+        <label class="span2"><small>Ghi chú hiện trên sheet</small><input id="ed-notes" value="${esc(song.notes)}" placeholder="VD: Capo 2"></label>
+      </div>
+      <div class="card"><b>Hợp âm</b>
+        <div class="ed-chips">${['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Solo', 'Outro'].map(n => `<button data-ins="[${n}]">${n}</button>`).join('')}<button data-ins="%">% lặp ô</button><button data-ins=":2">:2 phách</button></div>
+        <textarea id="ed-text" rows="9" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="[Intro]\nC G Am F\n[Verse]\nC G Am:2 F:2">${esc(chartToText(song.chart || {}, parseTS(song.timeSig).beats))}</textarea>
+        <p class="muted ed-help">Mỗi đoạn mở bằng <b>[Tên]</b>. Mỗi hợp âm = 1 ô. <b>Am:2</b> = 2 phách, <b>%</b> = lặp ô trước, <b>[Solo 8 ô]</b> = đoạn không hợp âm, <b>[Lấy đà 1] G</b> = ô lấy đà, <b>[Chorus 6/8 150bpm]</b> = đổi nhịp/tempo.</p>
+      </div>
+      <div class="card"><div class="ed-prevh"><b>Xem trước</b><button class="pill" id="ed-play">▶ Nghe thử nhịp</button></div><div id="ed-prev"></div></div>
+    </div>`;
+  bindCommon(view);
+  const get = () => {
+    const ts = $('#ed-ts', view).value;
+    return { ...song, title: $('#ed-title', view).value.trim(), artist: $('#ed-artist', view).value.trim(), key: $('#ed-key', view).value.trim(), bpm: +$('#ed-bpm', view).value || 0,
+      timeSig: ts, countIn: Math.max(0, Math.min(16, Math.round(+$('#ed-ci', view).value || 0))), notes: $('#ed-notes', view).value.trim(), chart: textToChart($('#ed-text', view).value, parseTS(ts).beats) };
+  };
+  let prev = null, mm = null, raf = 0, tPrev = 0;
+  const drawPrev = () => { const s = get(); prev = s.chart.sections.length ? renderChart($('#ed-prev', view), { ...s, offset: 0 }, { header: true }) : null; if (!prev) $('#ed-prev', view).innerHTML = '<p class="muted">Gõ hợp âm ở trên để xem trước.</p>'; if (mm) mm.setSong(s); };
+  drawPrev();
+  view.addEventListener('input', () => { clearTimeout(tPrev); tPrev = setTimeout(drawPrev, 250); });
+  $('#ed-ts', view).addEventListener('change', drawPrev);
+  view.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ins]'); if (!b) return;
+    const ta = $('#ed-text', view); const ins = b.dataset.ins; const p = ta.selectionStart ?? ta.value.length;
+    const pre = ta.value.slice(0, p), post = ta.value.slice(p);
+    const txt = ins.startsWith('[') ? (pre && !pre.endsWith('\n') ? '\n' : '') + ins + '\n' : (pre && !/\s$/.test(pre) && ins !== ':2' ? ' ' : '') + ins + (ins === ':2' ? '' : ' ');
+    ta.value = pre + txt + post; ta.focus(); ta.selectionStart = ta.selectionEnd = p + txt.length; drawPrev();
+  });
+  $('#ed-play', view).onclick = (e) => {
+    unlockAudio(); const s = get();
+    if (mm?.running) { mm.stop(); cancelAnimationFrame(raf); prev?.setTime(null); e.target.textContent = '▶ Nghe thử nhịp'; return; }
+    if (!s.bpm) { toast('Nhập BPM trước'); return; }
+    mm = new GridMetronome(s); const tl = mm.tl; mm.endT = tl.end; mm.start(tl.pickup ? tl.pickup.t : 0); e.target.textContent = '■ Dừng';
+    const f = () => { raf = requestAnimationFrame(f); const t = mm.now(); prev?.setTime(t); if (t >= tl.end) { mm.stop(); cancelAnimationFrame(raf); prev?.setTime(null); e.target.textContent = '▶ Nghe thử nhịp'; } };
+    raf = requestAnimationFrame(f);
+  };
+  $('#ed-save', view).onclick = async (e) => {
+    const s = get(); if (!s.title) { toast('Nhập tên bài'); $('#ed-title', view).focus(); return; }
+    if (!s.id) s.id = slugId(s.title);
+    const saved = C.saveDraft(s); song.id = saved.id;
+    e.target.disabled = true; e.target.textContent = 'Đang gửi…';
+    try { await C.pushQueued(); toast(navigator.onLine ? '✓ Đã lưu và gửi Admin' : 'Đã lưu trên máy — sẽ tự gửi khi có mạng'); }
+    catch (err) { toast('Đã lưu trên máy. Chưa gửi được: ' + err.message, 4500); }
+    e.target.disabled = false; e.target.textContent = 'Lưu & gửi';
+    if (isNew) history.replaceState(null, '', '#/edit/' + encodeURIComponent(saved.id));
+  };
+  return () => { mm?.stop(); cancelAnimationFrame(raf); };
 }
 
 /* ---------------- view: song (sheet + mixer) ---------------- */
@@ -281,6 +363,7 @@ function viewSong(view, id, q) {
       ${key ? `<span class="chip key"><i>Tone</i>${esc(key)}</span>` : ''}
       ${song.bpm ? `<span class="chip"><i>BPM</i>${song.bpm}</span>` : ''}
       <span class="chip"><i>Nhịp</i>${ts.beats}/${ts.unit}</span>
+      ${C.canEdit() && !liveOn ? `<a class="chip editchip" href="#/edit/${encodeURIComponent(song.id)}"><i>✎</i>Sửa hợp âm</a>` : ''}
       ${song.bpm && !liveOn ? `<span class="chip cichip" title="Số ô đếm vào khi tập (chỉ trên máy này)"><i>Đếm vào</i><button data-cic="-1" aria-label="Bớt">−</button><input id="cichipv" type="number" inputmode="numeric" min="0" max="16" step="1"><button data-cic="1" aria-label="Thêm">+</button><i>ô</i></span>` : ''}
       ${(() => { const tm = tempoMarkers(song); return tm.length > 1 ? `<span class="chip tmk"><i>Đổi</i>${tm.slice(1).map(x => `ô ${x.bar}: ${x.bpm} · ${x.timeSig}`).join(' → ')}</span>` : ''; })()}
       ${nav ? `<button class="chip chainbtn ${S.getPrefs().chain ? 'on' : ''}" data-act="chain"><i>Chạy liền</i>${S.getPrefs().chain ? 'Bật' : 'Tắt'}</button>` : ''}
@@ -850,12 +933,25 @@ function viewSettings(view) {
         <label class="set-row"><div><b>Nháy theo nhịp</b><small>Chấm tròn nhấp nháy theo phách</small></div><input type="checkbox" class="sw" id="flash" ${prefs.flash ? 'checked' : ''}></label>
         ${anyStems ? `        <label class="set-row"><div><b>Tiết kiệm RAM</b><small>Dùng cho máy yếu/cũ nếu app bị tải lại khi phát stems</small></div><input type="checkbox" class="sw" id="lowmem" ${prefs.lowMem ? 'checked' : ''}></label>` : ''}
       </div>
+      ${C.cloudCfg() ? `<div class="card" id="cloudcard"><b>Soạn bài cùng band</b>
+        <p class="muted" style="margin:6px 0 10px">Có mã mời của Admin thì bạn tạo bài, sửa thông tin và hợp âm ngay trên điện thoại. Bài gửi về Admin duyệt rồi mới tới cả band.</p>
+        <label class="set-row"><div><b>Tên của bạn</b></div><input class="txt" id="cl-name" value="${esc(C.myName())}" placeholder="VD: Minh bass"></label>
+        <label class="set-row"><div><b>Mã mời</b><small>${C.myCode() ? 'Đã có mã — bạn soạn bài được' : 'Admin gửi cho bạn'}</small></div><input class="txt" id="cl-code" value="${esc(C.myCode())}" placeholder="Mã mời" autocomplete="off" autocapitalize="off"></label>
+        <button class="btn primary wide" id="cl-save">Lưu</button></div>` : ''}
       <div class="card">
         <div class="set-row"><div><b>Xoá dữ liệu offline</b><small>Giải phóng bộ nhớ; lần sau online sẽ tải lại</small></div><button class="btn danger" data-act="clear">Xoá</button></div>
       </div>
       <p class="muted center">BandRoom · offline-first PWA</p>
     </div>`;
   bindCommon(view);
+  $('#cl-save', view)?.addEventListener('click', async (e) => {
+    const code = $('#cl-code', view).value.trim(), name = $('#cl-name', view).value.trim();
+    if (!name) { toast('Nhập tên của bạn'); return; }
+    if (!code) { C.setIdentity('', name); toast('Đã xoá mã mời'); route(); return; }
+    e.target.disabled = true; e.target.textContent = 'Đang kiểm tra mã…';
+    try { await C.checkCode(code); C.setIdentity(code, name); toast('Xong — vào tab Bài hát → ＋ Tạo bài'); route(); }
+    catch (err) { toast(navigator.onLine ? 'Mã không đúng' : 'Cần có mạng để kiểm tra mã'); e.target.disabled = false; e.target.textContent = 'Lưu'; }
+  });
   S.storageInfo().then(e => { const q = $('#quota', view); if (q && e) q.textContent = `bộ nhớ trình duyệt dùng ${fmtBytes(e.usage)}`; });
   $('#role', view).onchange = (e) => S.setPrefs({ role: e.target.value });
   const dls = $('#dlstems', view); if (dls) dls.onchange = (e) => { S.setPrefs({ downloadStems: e.target.checked }); if (navigator.onLine) runSync(); };
