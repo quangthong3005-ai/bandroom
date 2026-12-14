@@ -378,11 +378,13 @@ export class StemPlayer extends EventTarget {
     const now = c.currentTime + 0.08;
     let startCtx = now;
     this.beatQueue = [];
+    const pre = pos <= 0.01 ? (+this.leadIn || 0) : 0; // spoken name before the file's first click bar needs this much time
+    if (!countIn && pre) startCtx = now + pre;
     if (countIn && this.bpm) {
       const ci = this._countIn(pos, this.countInBars);
       pos = ci.snapPos;
       const lead = ci.downPos - pos; // audio before the downbeat (pickup / intro silence)
-      const downCtx = now + Math.max(ci.lead, lead);
+      const downCtx = now + Math.max(ci.lead, lead + (pos <= 0.01 ? pre : 0));
       startCtx = downCtx - lead;
       for (const k of ci.clicks) {
         const t = downCtx + k.dt;

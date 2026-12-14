@@ -278,6 +278,7 @@ function songEditor(song) {
     adminMm.setSong(song);
     adminMm.rate = parseRate($('#amrate', main).value); adminMm.setVol(+$('#amvol', main).value);
     let t = fromT ?? +$('#amfrom', main).value;
+    { const cv0 = countFor(song); if (cv0?.leadIn && t <= -prerollDur(song, tl) + 0.01 && +song.preroll > 0) t -= cv0.leadIn - 0.06; } // say the section name one beat before the click bar
     const ci = keep ? 0 : +$('#amci', main).value;
     if (ci) { const b = barAt(tl, Math.max(t, tl.pickup ? tl.pickup.t : 0)); t -= ci * b.full * b.beatDur; }
     const ciTo = ci ? t + ci * barAt(tl, Math.max(t, tl.pickup ? tl.pickup.t : 0)).full * barAt(tl, Math.max(t, tl.pickup ? tl.pickup.t : 0)).beatDur : null;
@@ -570,7 +571,7 @@ function songEditor(song) {
     try {
       cgRes = await CG.renderSongCount(song, { countBars: +$('#cg-bars', main).value, halfBar: $('#cg-half', main).checked, length: song.tracks?.backing?.dur || 0 });
       out.innerHTML = `<table class="cg-tab"><tr><th>Ô</th><th>Đoạn</th><th>Đọc</th><th>Kiểu</th><th></th></tr>${cgRes.rows.map(r => `<tr class="${r.note ? 'w' : ''}"><td>${r.bar}</td><td>${esc(r.name)}</td><td>${esc(r.words.join(' ') || '—')}</td><td>${r.countin ? 'count-in “1 . 2 .”' : 'đếm 1 ô'}</td><td>${esc(r.note)}</td></tr>`).join('')}</table>
-        <div class="help">File ${fmtT(cgRes.duration)} · WAV 24-bit 48 kHz mono${song.tracks?.backing ? ' · dài bằng backing' : ''}. Ô 1 của chart rơi đúng ${song.offset || 0}s trong file.</div>
+        ${cgRes.before ? `<div class="chk warn">Tên đoạn đầu nằm ${cgRes.before.toFixed(2)}s trước đầu file (1 phách trước ô click) nên file xuất không chứa chữ này. Khi phát trong app thì app tự đọc đủ và chờ đúng 1 phách.</div>` : ''}<div class="help">File ${fmtT(cgRes.duration)} · WAV 24-bit 48 kHz mono${song.tracks?.backing ? ' · dài bằng backing' : ''}. Ô 1 của chart rơi đúng ${song.offset || 0}s trong file.</div>
         <div class="row-actions"><button class="btn small" data-cg="play">▶ Nghe thử</button><button class="btn small primary" data-cg="use">Dùng làm track Count</button><button class="btn small" data-cg="wav">WAV</button><button class="btn small" data-cg="mp3">MP3</button></div>`;
     } catch (err) { out.innerHTML = `<div class="chk bad">${esc(err.message)}</div>`; cgRes = null; }
     e.target.disabled = false; e.target.textContent = 'Tạo lại';
@@ -605,7 +606,7 @@ function songEditor(song) {
       box.innerHTML = '<div class="help">Đang đọc file gốc…</div>';
       unlockAudio(); checkTracks();
       const p = adminPlayer = new StemPlayer();
-      p.setSongInfo(song); p.clickVol = 0.8;
+      p.setSongInfo(song); p.clickVol = 0.8; p.leadIn = countFor(song)?.leadIn || 0;
       await p.load(defs, (f) => f.startsWith('media/') ? fetch('/' + f).then(r => r.ok ? r.arrayBuffer() : null) : fetch('/content/' + f + '?v=' + (lib.files[f]?.hash || '')).then(r => r.ok ? r.arrayBuffer() : null));
       if (p !== adminPlayer) return;
       box.innerHTML = `<div class="mixer">

@@ -92,7 +92,12 @@ export function planSong(song, { countBars = 1, leadBeats = 1, halfBar = true } 
     let ci = i === 0 || guess(name)?.startsWith('intro');
     let pre = countBars + (ci && halfBar ? 1 : 0), squeeze = false;
     const lead = words.length ? leadBeats * bt : 0;
-    if (T - pre * bl - lead < -1e-4) {
+    const pr = i === 0 ? Math.round(+song.preroll || 0) : 0;
+    if (pr > 0) {
+      // the click bar(s) already in the backing ARE the count: name one beat before them, then 1 2 3 4 (two bars → "1 . 2 . | 1 2 3 4"); the name may fall before the file starts — the app plays it, the player waits that beat
+      pre = pr; ci = pr >= 2 && halfBar;
+      row.note = `${row.words.join(' ') || 'tên đoạn'} 1 phách trước ô click có sẵn, rồi đếm ${ci ? '“1 . 2 .” + ' : ''}1 2 3 4 trong ${pr} ô click`;
+    } else if (T - pre * bl - lead < -1e-4) {
       if (ci && T - countBars * bl - lead >= -1e-4) { pre = countBars; ci = false; row.note += (row.note ? '; ' : '') + 'thiếu chỗ cho “1 . 2 .” → chỉ đếm 1 ô'; }
       else if (T - countBars * bl >= -1e-4) { pre = countBars; ci = false; squeeze = true; if (i === 0 && +song.preroll > 0) row.note = `đếm trong ${+song.preroll} ô click có sẵn trước intro: “${row.words.join(' ') || 1}” 2 3 4`; else { const m = `${name} (ô ${S.startBar}): thiếu chỗ → đọc tên ở phách 1 rồi đếm 2 3 4. Muốn đủ count-in hãy để thêm khoảng trống đầu backing (tăng “Ô 1 bắt đầu lúc”).`; row.note = m; warns.push(m); } }
       else { const m = `${name} (ô ${S.startBar}): không đủ chỗ để đếm trước — đầu file backing quá ngắn`; row.note = m; warns.push(m); return; }
@@ -112,7 +117,7 @@ export function planSong(song, { countBars = 1, leadBeats = 1, halfBar = true } 
   });
   cues.sort((a, b) => a.t - b.t);
   for (let k = 0; k + 1 < cues.length; k++) cues[k].slot = Math.max(0.02, Math.min(cues[k].slot, cues[k + 1].t - cues[k].t - 0.06));
-  return { cues, rows, warns: [...new Set(warns)], end: off + tl.end };
+  return { cues, rows, warns: [...new Set(warns)], end: off + tl.end, before: Math.max(0, -(cues[0]?.t ?? 0)) };
 }
 
 /* ---- render a Count file (mono, 48 kHz) ---- */
@@ -137,7 +142,7 @@ export function wav24(samples, sr) {
 }
 
 /* ---- live: speak the count over a setlist break / count-in segment (numbers only: "1 . 2 . 1 2 3 4" in the last two bars) ---- */
-export async function speakBreak(c, dest, tl, ctxOf, { bars = 2 } = {}) {
+export async function speakBreak(c, dest, tl, ctxOf, { bars = 2, skipLast = false } = {}) {
   const B = tl.bars; if (!B.length) return;
   const last = B.slice(-Math.min(bars, B.length));
   const cues = [];
@@ -146,6 +151,7 @@ export async function speakBreak(c, dest, tl, ctxOf, { bars = 2 } = {}) {
     const nums = half ? [[0, '1'], [n / 2, '2']] : Array.from({ length: n }, (_, k) => [k, String(k + 1)]);
     for (const [k, key] of nums) cues.push({ t: b.t + k * b.beatDur, key, slot: b.beatDur * (half ? n / 2 : 1) });
   });
+  if (skipLast) cues.pop(); // next song's own Count says its section name on that beat, right before its click bar
   const lib = await loadCues(c, cues.map(x => x.key));
   const now = c.currentTime;
   for (const q of cues) { const at = ctxOf(q.t); if (at > now + 0.02) playCue(c, dest, lib[q.key], at, Math.min(q.slot, 0.9), 'num'); }
@@ -163,7 +169,7 @@ export class CountVoice {
   }
   setSong(song) {
     this.song = song; this.tl = buildTimeline(song); const off = +song.offset || 0;
-    try { this.cues = planSong(song).cues.map(q => ({ ...q, t: q.t - off })); } catch { this.cues = []; }
+    try { const pl = planSong(song); this.cues = pl.cues.map(q => ({ ...q, t: q.t - off })); this.leadIn = pl.before ? pl.before + 0.06 : 0; } catch { this.cues = []; this.leadIn = 0; }
     this.ok = this.cues.length > 0;
     const keys = [...this.cues.map(q => q.key), '1', '2', '3', '4', '5', '6', '7', '8', ...this.tl.sections.flatMap(S => wordsFor(S.name || '').words)];
     this.ready = loadCues(this.c, keys).then(l => { this.lib = l; }).catch(() => {});
