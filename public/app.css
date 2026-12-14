@@ -525,3 +525,37 @@ body.live-member .chainbtn { display: none; }
 .ed-help { font-size: 12.5px; margin: 8px 0 0; }
 .ed-prevh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 #cloudcard .txt { max-width: 60%; }
+/* member editor: shared status + full metronome dock */
+.edit .bar-title h1 .tag { font-size: 11px; vertical-align: middle; margin-left: 4px; }
+.ed-fresh { background: #FFF4E5; color: #8A3B06; border: 1px solid #F5C98B; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; }
+.ed-fresh .pill { margin-top: 8px; display: inline-flex; }
+.content.edit { padding-bottom: 96px; }
+.edmm { position: sticky; bottom: calc(var(--tab-h) + var(--safe-b) + 8px); z-index: 20; background: rgba(255,255,255,.98); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 26px rgba(11,37,69,.16); padding: 8px 10px; }
+.edmm-main { display: flex; align-items: center; gap: 10px; }
+.edmm-go { width: 46px; height: 46px; flex: none; border-radius: 50%; background: var(--ac); color: #fff; display: grid; place-items: center; }
+.edmm-go.on { background: var(--bad); }
+.edmm-go svg { width: 18px; height: 18px; }
+.edmm-pos { min-width: 0; flex: 1; display: grid; }
+.edmm-pos b { font-size: 17px; font-weight: 800; color: var(--tx); font-variant-numeric: tabular-nums; }
+.edmm-pos small { font-size: 11.5px; font-weight: 700; color: var(--mu); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.edmm-dots { display: flex; gap: 5px; flex-wrap: wrap; max-width: 92px; }
+.edmm-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--s3); }
+.edmm-dots i.on { background: #7FB0FF; } .edmm-dots i.a.on { background: var(--hl); }
+.edmm-bpm { text-align: center; min-width: 46px; }
+.edmm-bpm b { display: block; font-size: 18px; font-weight: 800; color: var(--ac); font-variant-numeric: tabular-nums; }
+.edmm-bpm small { font-size: 9.5px; font-weight: 800; color: var(--mu); letter-spacing: .06em; }
+.edmm.alt .edmm-bpm small { color: var(--hl); letter-spacing: 0; }
+.edmm-more { width: 38px; height: 38px; border-radius: 50%; background: var(--s2); color: var(--ac); font-size: 20px; font-weight: 800; flex: none; }
+.edmm-ext { display: none; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 6px; }
+.edmm.open .edmm-ext { display: grid; gap: 2px; }
+.edmm.open .edmm-more { background: var(--ac); color: #fff; }
+.edmm-row { display: flex; align-items: center; gap: 10px; min-height: 42px; flex-wrap: wrap; }
+.edmm-row > span { width: 78px; flex: none; font-size: 12px; font-weight: 750; color: var(--mu); }
+.edmm-row .seg { flex: 1; min-width: 0; }
+.edmm-row input[type=range] { flex: 1; min-width: 90px; }
+.edmm-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; }
+.edmm-ctl b { font-size: 13.5px; min-width: 40px; text-align: center; }
+.edmm-ext button[data-m] { min-width: 36px; height: 34px; border-radius: 10px; background: var(--s2); border: 1px solid var(--line); color: var(--ac); font-weight: 800; font-size: 16px; padding: 0 8px; }
+.edmm-ext button.tap { font-size: 13px; font-weight: 750; }
+.edmm-ext button.on { background: var(--hl); color: #fff; border-color: var(--hl); }
+.edmm-ext button.on b { color: #fff; }

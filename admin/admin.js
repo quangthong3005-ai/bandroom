@@ -815,10 +815,10 @@ function openInbox() {
   const main = freshMain(); const t = (x) => new Date(x).toLocaleString('vi-VN');
   const draw = () => {
     const rows = inbox.slice().sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
-    main.innerHTML = `<h2>Bài từ thành viên</h2><div class="help">Bài thành viên tạo hoặc sửa trên điện thoại. <b>Nhập</b> = đưa vào thư viện (ghi đè thông tin + hợp âm nếu bài đã có), sau đó bấm Publish để cả band nhận.</div>
+    main.innerHTML = `<h2>Bài chờ duyệt</h2><div class="help">Bài thành viên tạo hoặc cùng sửa trên điện thoại. <b>Duyệt & nhập</b> = đưa vào thư viện (ghi đè thông tin + hợp âm nếu bài đã có), sau đó bấm Publish để cả band nhận.</div>
       <div class="card">${rows.map(x => { const ex = lib.songs.find(s => s.id === x.id); const pend = !x.imported_at || Date.parse(x.imported_at) < Date.parse(x.updated_at) - 1000;
-        return `<div class="inrow ${pend ? 'pend' : ''}"><div><b>${esc(x.song.title || x.id)}</b> <small>${esc(x.song.artist || '')}</small><div class="help">${esc(x.author || '?')} · ${t(x.updated_at)} · ${ex ? 'sửa bài đã có' : 'bài mới'} · ${x.song.bpm || '?'} BPM ${esc(x.song.timeSig || '')} · ${(x.song.chart?.sections || []).length} đoạn${pend ? '' : ' · đã nhập'}</div></div>
-          <div class="row-actions"><button class="btn tiny blue" data-imp="${esc(x.id)}">${pend ? 'Nhập' : 'Nhập lại'}</button><button class="btn tiny danger" data-rm="${esc(x.id)}">Xoá khỏi kho</button></div></div>`; }).join('') || '<div class="help">Chưa có bài nào.</div>'}</div>`;
+        return `<div class="inrow ${pend ? 'pend' : ''}"><div><b>${esc(x.song.title || x.id)}</b> <small>${esc(x.song.artist || '')}</small><div class="help">${x.song.createdBy && !ex ? 'Tạo: ' + esc(x.song.createdBy) + ' · ' : ''}Sửa: ${esc((x.editors || []).join(', ') || x.author || '?')} · ${t(x.updated_at)} · ${ex ? 'sửa bài đã có' : 'bài mới'} · ${x.song.bpm || '?'} BPM ${esc(x.song.timeSig || '')} · ${(x.song.chart?.sections || []).length} đoạn${pend ? '' : ' · đã nhập'}</div></div>
+          <div class="row-actions"><button class="btn tiny blue" data-imp="${esc(x.id)}">${pend ? 'Duyệt & nhập' : 'Nhập lại'}</button><button class="btn tiny danger" data-rm="${esc(x.id)}">Xoá khỏi kho</button></div></div>`; }).join('') || '<div class="help">Chưa có bài nào.</div>'}</div>`;
   };
   draw(); loadInbox().then(draw);
   main.addEventListener('click', async (e) => {

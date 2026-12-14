@@ -537,7 +537,7 @@ export class GridMetronome {
       const at = this.ctxOf(ev.t);
       if (at > c.currentTime + 0.12) break;
       if (at >= c.currentTime - 0.01) {
-        scheduleClick(c, this.out, at, !!(ev.whole && ev.accent), ev.whole ? 1 : 0.7);
+        scheduleClick(c, this.out, at, !!(ev.whole && ev.accent && this.accentOn !== false), ev.whole ? 1 : 0.7);
         if (ev.whole) this.queue.push({ t: at, beat: ev.beat, beats: ev.beats, bpm: ev.bpm, bar: ev.bar });
       }
       this.schedT = ev.t + 1e-4;

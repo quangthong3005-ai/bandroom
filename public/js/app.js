@@ -252,9 +252,10 @@ function viewSongs(view, q) {
   if (C.canEdit()) {
     const drawW = () => {
       const w = C.workingSongs(); const el = $('#working', view); if (!el) return;
-      el.innerHTML = w.length ? `<h3 class="sec-h">Đang soạn <small>chờ Admin duyệt</small></h3><div class="rows">${w.map(x => `<a class="row" href="#/edit/${encodeURIComponent(x.id)}">
-        <span class="num ico" style="--c:#C2410C">✎</span><div class="row-main"><b>${esc(x.song.title || 'Chưa đặt tên')}</b><small>${esc(x.author || '')}${x.updatedAt ? ' · ' + new Date(x.updatedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''}</small></div>
-        <div class="row-tags"><span class="tag ${x.state === 'queued' ? 'warn' : x.imported ? 'ok' : ''}">${x.state === 'queued' ? 'Chưa gửi' : x.imported ? 'Admin đã nhận' : 'Đã gửi'}</span></div></a>`).join('')}</div>` : '';
+      el.innerHTML = w.length ? `<h3 class="sec-h">Chờ duyệt <small>${w.length} bài · cả band cùng sửa được</small></h3><div class="rows">${w.map(x => { const inLib = !!S.songById(x.id);
+        return `<a class="row" href="#/edit/${encodeURIComponent(x.id)}">
+        <span class="num ico" style="--c:${inLib ? '#0B7A6E' : '#C2410C'}">✎</span><div class="row-main"><b>${esc(x.song.title || 'Chưa đặt tên')}</b><small>${inLib ? 'Sửa bài đã có' : 'Bài mới'}${x.song.createdBy && !inLib ? ' của ' + esc(x.song.createdBy) : ''}${x.editors?.length ? ' · sửa: ' + esc(x.editors.join(', ')) : ''} · ${fmtWhen(x.updatedAt)}</small></div>
+        <div class="row-tags">${x.song.bpm ? `<span class="tag">${x.song.bpm}</span>` : ''}<span class="tag ${x.state === 'queued' ? 'warn' : ''}">${x.state === 'queued' ? 'Chưa gửi' : 'Chờ duyệt'}</span></div></a>`; }).join('')}</div>` : '';
     };
     drawW(); C.pushQueued().then(drawW).catch(() => {}); C.refreshShared().then(drawW).catch(() => {});
   }
@@ -264,71 +265,181 @@ function viewSongs(view, q) {
 
 /* ---------------- view: write / edit a song on the phone (members with the invite code) ---------------- */
 const slugId = (t) => (String(t || 'bai').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'bai') + '-' + Math.random().toString(36).slice(2, 6);
+const EPOCH = '1970-01-01T00:00:00Z';
+const fmtWhen = (t) => t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
 function viewEdit(view, id, q) {
   if (!C.canEdit()) { view.innerHTML = `<header class="bar"><button class="icon-btn" data-act="back" data-to="#/songs">${ICON.back}</button><h1>Soạn bài</h1></header><div class="content"><div class="empty">Cần mã mời của Admin — nhập trong <a href="#/settings">Cài đặt</a>.</div></div>`; bindCommon(view); return; }
   const isNew = id === 'new';
-  const base = isNew ? null : (C.findWorking(id) || S.songById(id));
-  const song = base ? JSON.parse(JSON.stringify(C.pick(base))) : { id: '', title: '', artist: '', key: '', bpm: 0, timeSig: '4/4', notes: '', countIn: 0, chart: { pickup: 0, pickupChords: [], sections: [] } };
-  const fromLib = !isNew && !C.findWorking(id) && S.songById(id);
+  // what this edit starts from: my unsent draft › the band's pending version › the approved library song
+  const row = isNew ? null : C.sharedRow(id);
+  const draft = isNew ? null : (C.queued().includes(id) ? C.drafts()[id] : null);
+  const libSong = isNew ? null : S.songById(id);
+  const pendingRow = row && !(row.imported_at && Date.parse(row.imported_at) >= Date.parse(row.updated_at) - 1000) ? row : null;
+  const startFrom = draft?.song || pendingRow?.song || (libSong && C.pick(libSong)) || row?.song || null;
+  const base = draft?.base || (pendingRow ? { song: pendingRow.song, at: pendingRow.updated_at } : { song: libSong ? C.pick(libSong) : (row?.song || null), at: row?.updated_at || EPOCH });
+  const song = startFrom ? JSON.parse(JSON.stringify(startFrom)) : { id: '', title: '', artist: '', key: '', bpm: 0, timeSig: '4/4', notes: '', countIn: 0, createdBy: C.myName(), chart: { pickup: 0, pickupChords: [], sections: [] } };
+  if (!isNew && !startFrom) { view.innerHTML = `<header class="bar"><button class="icon-btn" data-act="back" data-to="#/songs">${ICON.back}</button><h1>Soạn bài</h1></header><div class="content"><div class="empty">Không tìm thấy bài này — thử Đồng bộ.</div></div>`; bindCommon(view); return; }
+  const status = draft ? ['warn', 'Chưa gửi'] : pendingRow ? ['', 'Chờ duyệt'] : libSong ? ['ok', 'Đã duyệt'] : ['', 'Bài mới'];
+  const who = row ? `${row.song?.createdBy ? 'Tạo: ' + esc(row.song.createdBy) + ' · ' : ''}${(row.editors || []).length ? 'Đã sửa: ' + esc(row.editors.join(', ')) + ' · ' : ''}${fmtWhen(row.updated_at)}` : (libSong ? 'Sửa bài đã duyệt — gửi Admin duyệt lại' : 'Bài mới — cả band thấy trong “Chờ duyệt” sau khi gửi');
   const TS = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'];
+  const SPEEDS = [50, 75, 90, 100];
   view.innerHTML = `
     <header class="bar"><button class="icon-btn" data-act="back" data-to="#/songs">${ICON.back}</button>
-      <div class="bar-title"><h1>${isNew ? 'Bài mới' : 'Sửa bài'}</h1><small>${fromLib ? 'Bản sửa gửi Admin duyệt' : 'Tự lưu trên máy · gửi Admin khi có mạng'}</small></div>
+      <div class="bar-title"><h1>${isNew ? 'Bài mới' : 'Sửa bài'} <span class="tag ${status[0]}">${status[1]}</span></h1><small>${who}</small></div>
       <button class="btn small primary" id="ed-save">Lưu & gửi</button></header>
     <div class="content edit">
+      <div class="ed-fresh" id="ed-fresh" hidden></div>
       <div class="card ed-grid">
         <label class="span2"><small>Tên bài</small><input id="ed-title" value="${esc(song.title)}" placeholder="VD: Hotel California"></label>
         <label class="span2"><small>Ca sĩ / nghệ sĩ</small><input id="ed-artist" value="${esc(song.artist)}"></label>
         <label><small>Tone</small><input id="ed-key" value="${esc(song.key)}" placeholder="Am" autocapitalize="off"></label>
-        <label><small>BPM</small><input id="ed-bpm" type="number" inputmode="decimal" value="${song.bpm || ''}" placeholder="120"></label>
+        <label><small>BPM</small><input id="ed-bpm" type="number" inputmode="decimal" step="0.5" min="20" max="320" value="${song.bpm || ''}" placeholder="120"></label>
         <label><small>Nhịp</small><select id="ed-ts">${TS.map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label><small>Đếm vào khi tập</small><input id="ed-ci" type="number" inputmode="numeric" min="0" max="16" value="${song.countIn || 0}"></label>
+        <label><small>Đếm vào khi tập (ô)</small><input id="ed-ci" type="number" inputmode="numeric" min="0" max="16" value="${song.countIn || 0}"></label>
         <label class="span2"><small>Ghi chú hiện trên sheet</small><input id="ed-notes" value="${esc(song.notes)}" placeholder="VD: Capo 2"></label>
       </div>
       <div class="card"><b>Hợp âm</b>
         <div class="ed-chips">${['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Solo', 'Outro'].map(n => `<button data-ins="[${n}]">${n}</button>`).join('')}<button data-ins="%">% lặp ô</button><button data-ins=":2">:2 phách</button></div>
         <textarea id="ed-text" rows="9" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="[Intro]\nC G Am F\n[Verse]\nC G Am:2 F:2">${esc(chartToText(song.chart || {}, parseTS(song.timeSig).beats))}</textarea>
-        <p class="muted ed-help">Mỗi đoạn mở bằng <b>[Tên]</b>. Mỗi hợp âm = 1 ô. <b>Am:2</b> = 2 phách, <b>%</b> = lặp ô trước, <b>[Solo 8 ô]</b> = đoạn không hợp âm, <b>[Lấy đà 1] G</b> = ô lấy đà, <b>[Chorus 6/8 150bpm]</b> = đổi nhịp/tempo.</p>
+        <p class="muted ed-help">Mỗi đoạn mở bằng <b>[Tên]</b>. Mỗi hợp âm = 1 ô. <b>Am:2</b> = 2 phách, <b>%</b> = lặp ô trước, <b>[Solo 8 ô]</b> = đoạn không hợp âm, <b>[Lấy đà 1] G</b> = ô lấy đà, <b>[Chorus 6/8 150bpm]</b> = đổi nhịp/tempo từ đoạn đó.</p>
       </div>
-      <div class="card"><div class="ed-prevh"><b>Xem trước</b><button class="pill" id="ed-play">▶ Nghe thử nhịp</button></div><div id="ed-prev"></div></div>
+      <div class="card"><div class="ed-prevh"><b>Xem trước</b><small class="muted">Chạm một ô để chạy từ ô đó</small></div><div id="ed-prev"></div></div>
+      <div class="edmm" id="edmm">
+        <div class="edmm-main">
+          <button class="edmm-go" data-m="go" aria-label="Chạy metronome">${ICON.play}</button>
+          <div class="edmm-pos"><b id="edm-bar">Ô 1</b><small id="edm-sec"></small></div>
+          <div class="edmm-dots" id="edm-dots"></div>
+          <div class="edmm-bpm"><b id="edm-bpm">–</b><small id="edm-bpml">BPM</small></div>
+          <button class="edmm-more" data-m="more" aria-label="Tuỳ chỉnh">⋯</button>
+        </div>
+        <div class="edmm-ext">
+          <div class="edmm-row"><span>Tempo bài</span><div class="edmm-ctl"><button data-m="-">−</button><button data-m="+">+</button><button class="tap" data-m="tap">Tap</button><button class="tap" data-m="half">½ / ×2</button></div></div>
+          <div class="edmm-row"><span>Tốc độ tập</span><div class="seg small">${SPEEDS.map(v => `<button data-speed="${v}" class="${v === 100 ? 'active' : ''}">${v}%</button>`).join('')}</div></div>
+          <div class="edmm-row"><span>Click</span><div class="seg small">${RATES.map(([r, l]) => `<button data-rate="${r}" class="${r === 1 ? 'active' : ''}">${l}</button>`).join('')}</div></div>
+          <div class="edmm-row"><span>Chạy từ</span><div class="edmm-ctl"><button class="tap" data-m="from0">Đầu bài</button><b id="edm-from">đầu bài</b><button class="tap" data-m="loop">Lặp đoạn: <b id="edm-loop">tắt</b></button></div></div>
+          <div class="edmm-row"><span>Đếm vào</span><div class="edmm-ctl"><button data-m="ci-">−</button><b id="edm-ci">0 ô</b><button data-m="ci+">+</button></div></div>
+          <div class="edmm-row"><span>Âm lượng</span><input type="range" min="0" max="1.5" step="0.01" id="edm-vol" value="0.9"><button class="tap" data-m="acc">Nhấn phách 1: <b id="edm-acc">bật</b></button></div>
+        </div>
+      </div>
     </div>`;
   bindCommon(view);
   const get = () => {
     const ts = $('#ed-ts', view).value;
-    return { ...song, title: $('#ed-title', view).value.trim(), artist: $('#ed-artist', view).value.trim(), key: $('#ed-key', view).value.trim(), bpm: +$('#ed-bpm', view).value || 0,
+    return { ...song, title: $('#ed-title', view).value.trim(), artist: $('#ed-artist', view).value.trim(), key: $('#ed-key', view).value.trim(), bpm: Math.round((+$('#ed-bpm', view).value || 0) * 2) / 2,
       timeSig: ts, countIn: Math.max(0, Math.min(16, Math.round(+$('#ed-ci', view).value || 0))), notes: $('#ed-notes', view).value.trim(), chart: textToChart($('#ed-text', view).value, parseTS(ts).beats) };
   };
-  let prev = null, mm = null, raf = 0, tPrev = 0;
-  const drawPrev = () => { const s = get(); prev = s.chart.sections.length ? renderChart($('#ed-prev', view), { ...s, offset: 0 }, { header: true }) : null; if (!prev) $('#ed-prev', view).innerHTML = '<p class="muted">Gõ hợp âm ở trên để xem trước.</p>'; if (mm) mm.setSong(s); };
-  drawPrev();
-  view.addEventListener('input', () => { clearTimeout(tPrev); tPrev = setTimeout(drawPrev, 250); });
-  $('#ed-ts', view).addEventListener('change', drawPrev);
-  view.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-ins]'); if (!b) return;
-    const ta = $('#ed-text', view); const ins = b.dataset.ins; const p = ta.selectionStart ?? ta.value.length;
-    const pre = ta.value.slice(0, p), post = ta.value.slice(p);
-    const txt = ins.startsWith('[') ? (pre && !pre.endsWith('\n') ? '\n' : '') + ins + '\n' : (pre && !/\s$/.test(pre) && ins !== ':2' ? ' ' : '') + ins + (ins === ':2' ? '' : ' ');
-    ta.value = pre + txt + post; ta.focus(); ta.selectionStart = ta.selectionEnd = p + txt.length; drawPrev();
-  });
-  $('#ed-play', view).onclick = (e) => {
-    unlockAudio(); const s = get();
-    if (mm?.running) { mm.stop(); cancelAnimationFrame(raf); prev?.setTime(null); e.target.textContent = '▶ Nghe thử nhịp'; return; }
-    if (!s.bpm) { toast('Nhập BPM trước'); return; }
-    mm = new GridMetronome(s); const tl = mm.tl; mm.endT = tl.end; mm.start(tl.pickup ? tl.pickup.t : 0); e.target.textContent = '■ Dừng';
-    const f = () => { raf = requestAnimationFrame(f); const t = mm.now(); prev?.setTime(t); if (t >= tl.end) { mm.stop(); cancelAnimationFrame(raf); prev?.setTime(null); e.target.textContent = '▶ Nghe thử nhịp'; } };
-    raf = requestAnimationFrame(f);
+  let dirty = false;
+  // compare edits against the form's own reading of the opened version (chart text round-trip normalizes formatting), so merges only carry real changes
+  if (!draft && startFrom) base.song = { ...get(), updatedAt: startFrom.updatedAt };
+
+  /* ---- metronome: follows the chart's tempo/meter map; tap a bar to start there ---- */
+  const mm = new GridMetronome(get()); mm.accentOn = true;
+  const M = { fromT: null, loop: false, speed: 1, prev: null, raf: 0, sec: -1 };
+  const tl = () => mm.tl;
+  const barLabel = (b) => !b ? '–' : b.pickup ? 'Lấy đà' : 'Ô ' + b.n;
+  const secOf = (b) => b && b.sec >= 0 ? tl().sections[b.sec] : null;
+  const ui = () => {
+    const s = get(); const r = mm.rate;
+    $('#edm-bpm', view).textContent = s.bpm ? Math.round(s.bpm * M.speed * 10) / 10 : '–';
+    $('#edm-bpml', view).textContent = M.speed !== 1 ? Math.round(M.speed * 100) + '%' : r !== 1 ? 'click ' + RATES.find(x => x[0] === r)?.[1] : 'BPM';
+    $('#edm-ci', view).textContent = s.countIn ? s.countIn + ' ô' : 'tắt';
+    const fb = M.fromT == null ? null : barAt(tl(), M.fromT);
+    $('#edm-from', view).textContent = fb ? barLabel(fb).toLowerCase() + (secOf(fb) ? ' · ' + secOf(fb).name : '') : 'đầu bài';
+    $('#edm-loop', view).textContent = M.loop ? 'bật' : 'tắt'; $('[data-m="loop"]', view).classList.toggle('on', M.loop);
+    $('#edm-acc', view).textContent = mm.accentOn ? 'bật' : 'tắt';
+    $$('[data-speed]', view).forEach(b => b.classList.toggle('active', +b.dataset.speed === Math.round(M.speed * 100)));
+    $$('[data-rate]', view).forEach(b => b.classList.toggle('active', Math.abs(+b.dataset.rate - r) < 1e-6));
+    $('#edmm', view).classList.toggle('alt', M.speed !== 1 || r !== 1);
   };
+  const dots = (beats, on = -1) => { const el = $('#edm-dots', view); if (el.children.length !== beats) el.innerHTML = Array.from({ length: beats }, (_, i) => `<i class="${i ? '' : 'a'}"></i>`).join(''); [...el.children].forEach((d, i) => d.classList.toggle('on', i === on)); };
+  const startT = () => { const t = tl(); const first = t.pickup ? t.pickup.t : 0; return M.fromT == null ? first : M.fromT; };
+  const loopRange = () => { const b = barAt(tl(), Math.max(startT(), 0)); const sc = secOf(b); return sc ? [sc.t, sc.t + sc.dur] : [startT(), tl().end]; };
+  function play(fromT = startT(), withCount = true) {
+    const s = get(); if (!s.bpm) { toast('Nhập BPM trước (hoặc bấm Tap theo bài)'); $('#ed-bpm', view).focus(); return; }
+    if (!s.chart.sections.length) { toast('Gõ hợp âm trước để metronome chạy theo bài'); return; }
+    unlockAudio(); mm.stop(); mm.setSong(s); mm.setScale(M.speed);
+    let t0 = fromT; const n = withCount ? s.countIn : 0;
+    if (n) { const b = barAt(tl(), Math.max(fromT, tl().pickup ? tl().pickup.t : 0)); t0 = fromT - n * b.full * b.beatDur; }
+    mm.endT = M.loop ? loopRange()[1] : tl().end;
+    mm.start(t0); mm.scale = M.speed; M.counting = n ? fromT : null;
+    const g = $('[data-m="go"]', view); g.innerHTML = ICON.pause; g.classList.add('on');
+    cancelAnimationFrame(M.raf); M.raf = requestAnimationFrame(frame);
+  }
+  function stop() { mm.stop(); cancelAnimationFrame(M.raf); M.prev?.setTime(null); const g = $('[data-m="go"]', view); g.innerHTML = ICON.play; g.classList.remove('on'); dots(tl().first.ts.beats); }
+  function frame() {
+    M.raf = requestAnimationFrame(frame);
+    const t = mm.now();
+    for (const b of mm.popBeats()) dots(b.beats, b.beat);
+    if (M.counting != null && t < M.counting) { $('#edm-bar', view).textContent = 'Đếm vào'; $('#edm-sec', view).textContent = ''; M.prev?.setTime(null); return; }
+    const b = barAt(tl(), t); const sc = secOf(b);
+    $('#edm-bar', view).textContent = barLabel(b); $('#edm-sec', view).textContent = sc ? sc.name + (sc.bpm !== tl().first.bpm || sc.tempoChange ? ` · ${sc.bpm}` : '') : '';
+    M.prev?.setTime(t);
+    if (t >= mm.endT - 1e-3) { if (M.loop) play(loopRange()[0], false); else stop(); }
+  }
+  // tempo/chart edits while running: restart at the current bar so it stays musical
+  const restartHere = () => { if (!mm.running) { mm.setSong(get()); return; } const t = mm.now(); const b = barAt(tl(), Math.max(t, tl().pickup ? tl().pickup.t : 0)); mm.setSong(get()); const nb = tl().bars.find(x => x.n === b.n) || tl().pickup; play(nb ? nb.t : startT(), false); };
+  const setBpm = (v) => { v = Math.max(20, Math.min(320, Math.round(v * 2) / 2)); $('#ed-bpm', view).value = v; dirty = true; drawPrev(); restartHere(); ui(); };
+  const tapT = new TapTempo(8);
+
+  const drawPrev = () => {
+    const s = get();
+    M.prev = s.chart.sections.length ? renderChart($('#ed-prev', view), { ...s, offset: 0 }, { header: true, onBarClick: (bar, fromT) => { M.fromT = fromT; ui(); if (mm.running) play(fromT); else toast('Metronome sẽ chạy từ ' + (bar ? 'ô ' + bar : 'ô lấy đà') + ' — bấm ▶'); } }) : null;
+    if (!M.prev) $('#ed-prev', view).innerHTML = '<p class="muted">Gõ hợp âm ở trên để xem trước.</p>';
+    if (!mm.running) { mm.setSong(s); dots(tl().first.ts.beats); }
+    ui();
+  };
+  drawPrev();
+  let tPrev = 0;
+  view.addEventListener('input', (e) => { if (e.target.id === 'edm-vol') return; dirty = true; clearTimeout(tPrev); tPrev = setTimeout(() => { drawPrev(); if (e.target.id !== 'ed-ci') restartHere(); }, 300); });
+  $('#ed-ts', view).addEventListener('change', () => { drawPrev(); restartHere(); });
+  $('#edm-vol', view).addEventListener('input', (e) => mm.setVol(+e.target.value));
+  view.addEventListener('click', (e) => {
+    const ins = e.target.closest('[data-ins]');
+    if (ins) {
+      const ta = $('#ed-text', view); const v = ins.dataset.ins; const p = ta.selectionStart ?? ta.value.length;
+      const pre = ta.value.slice(0, p), post = ta.value.slice(p);
+      const txt = v.startsWith('[') ? (pre && !pre.endsWith('\n') ? '\n' : '') + v + '\n' : (pre && !/\s$/.test(pre) && v !== ':2' ? ' ' : '') + v + (v === ':2' ? '' : ' ');
+      ta.value = pre + txt + post; ta.focus(); ta.selectionStart = ta.selectionEnd = p + txt.length; dirty = true; drawPrev(); return;
+    }
+    const b = e.target.closest('[data-m],[data-speed],[data-rate]'); if (!b) return;
+    if (b.dataset.speed) { M.speed = +b.dataset.speed / 100; if (mm.running) mm.setScale(M.speed); ui(); return; }
+    if (b.dataset.rate) { mm.setRate(parseRate(b.dataset.rate)); ui(); return; }
+    const a = b.dataset.m; const s = get();
+    if (a === 'go') mm.running ? stop() : play();
+    if (a === 'more') $('#edmm', view).classList.toggle('open');
+    if (a === '-' || a === '+') setBpm((s.bpm || 120) + (a === '+' ? 1 : -1));
+    if (a === 'half') setBpm(s.bpm >= 120 ? s.bpm / 2 : s.bpm * 2);
+    if (a === 'tap') { unlockAudio(); const v = tapT.tap(); b.textContent = v ? 'Tap ' + v : 'Tap…'; clearTimeout(M.tapT); M.tapT = setTimeout(() => { b.textContent = 'Tap'; }, 2200); if (v) setBpm(v); }
+    if (a === 'from0') { M.fromT = null; ui(); if (mm.running) play(); }
+    if (a === 'loop') { M.loop = !M.loop; ui(); if (mm.running) mm.endT = M.loop ? loopRange()[1] : tl().end; }
+    if (a === 'ci-' || a === 'ci+') { $('#ed-ci', view).value = Math.max(0, Math.min(16, s.countIn + (a === 'ci+' ? 1 : -1))); dirty = true; ui(); }
+    if (a === 'acc') { mm.accentOn = !mm.accentOn; ui(); }
+  });
+
+  /* ---- newer version from a bandmate? ---- */
+  const fresh = $('#ed-fresh', view);
+  const checkFresh = () => C.refreshShared().then(() => {
+    const r = C.sharedRow(song.id || id); if (!r || !base.at || Date.parse(r.updated_at) <= Date.parse(base.at)) return;
+    if (!dirty && !draft) { route(); return; } // nothing typed yet → just show the latest
+    fresh.hidden = false; fresh.innerHTML = `<b>${esc(r.author || 'Thành viên khác')}</b> vừa gửi bản mới lúc ${fmtWhen(r.updated_at)}. Khi bạn bấm Lưu & gửi, phần bạn sửa sẽ được gộp vào bản của họ. <button class="pill" data-fresh>Bỏ phần của tôi, xem bản mới</button>`;
+  }).catch(() => {});
+  if (!isNew) checkFresh();
+  fresh.addEventListener('click', (e) => { if (!e.target.closest('[data-fresh]')) return; const d = C.drafts(); delete d[id]; localStorage.setItem('br.drafts', JSON.stringify(d)); localStorage.setItem('br.cloud.queue', JSON.stringify(C.queued().filter(x => x !== id))); route(); });
+  const onMerged = (e) => { if (e.detail.id !== (song.id || id)) return; const c = e.detail.clash.map(f => C.FIELD_LABEL[f] || f); toast(`Đã gộp với bản của ${e.detail.by || 'thành viên khác'}` + (c.length ? ` — phần ${c.join(', ')} lấy theo bản của bạn` : ''), 6000); };
+  window.addEventListener('br-cloud-merged', onMerged);
+
   $('#ed-save', view).onclick = async (e) => {
     const s = get(); if (!s.title) { toast('Nhập tên bài'); $('#ed-title', view).focus(); return; }
-    if (!s.id) s.id = slugId(s.title);
-    const saved = C.saveDraft(s); song.id = saved.id;
+    if (!s.id) { s.id = slugId(s.title); s.createdBy = s.createdBy || C.myName(); }
+    const saved = C.saveDraft(s, base); song.id = saved.id; song.createdBy = saved.createdBy;
     e.target.disabled = true; e.target.textContent = 'Đang gửi…';
-    try { await C.pushQueued(); toast(navigator.onLine ? '✓ Đã lưu và gửi Admin' : 'Đã lưu trên máy — sẽ tự gửi khi có mạng'); }
+    try { const n = await C.pushQueued(); toast(n ? '✓ Đã gửi — cả band thấy trong “Chờ duyệt”' : navigator.onLine ? 'Đã lưu' : 'Đã lưu trên máy — sẽ tự gửi khi có mạng'); dirty = false; fresh.hidden = true;
+      const r = C.sharedRow(saved.id); if (r) { base.song = r.song; base.at = r.updated_at; } }
     catch (err) { toast('Đã lưu trên máy. Chưa gửi được: ' + err.message, 4500); }
     e.target.disabled = false; e.target.textContent = 'Lưu & gửi';
     if (isNew) history.replaceState(null, '', '#/edit/' + encodeURIComponent(saved.id));
   };
-  return () => { mm?.stop(); cancelAnimationFrame(raf); };
+  return () => { stop(); window.removeEventListener('br-cloud-merged', onMerged); };
 }
 
 /* ---------------- view: song (sheet + mixer) ---------------- */
