@@ -521,18 +521,17 @@ export function playScore(ctx, score, fromMeasure = 0, onPos, opts = {}) {
     clickOut = routed('click', opts.clickVol ?? 0.9);
     for (const c of scoreClicks(score)) if (c.t >= t0 - 0.001) scheduleClick(ctx, clickOut, start + c.t - t0, c.accent, c.level);
   }
-  if (opts.backing?.buffer) {
-    const bk = opts.backing; const bar1 = measureStarts[bk.bar1 || 0] || 0;
-    let S = Math.max(t0, measureStarts[bk.from || 0] || 0);
-    let fileT = (+bk.offset || 0) + (S - bar1);
+  // audio files aligned so bar 1 of the sheet = "Ô 1 bắt đầu lúc" in the file (backing, or an uploaded Count file)
+  const fileTrack = (tr, route) => {
+    if (!tr?.buffer) return null; const bar1 = measureStarts[tr.bar1 || 0] || 0;
+    let S = Math.max(t0, measureStarts[tr.from || 0] || 0); let fileT = (+tr.offset || 0) + (S - bar1);
     if (fileT < 0) { S -= fileT; fileT = 0; }
-    if (fileT < bk.buffer.duration) {
-      bkOut = routed('backing', bk.vol ?? 0.9);
-      const src = ctx.createBufferSource(); src.buffer = bk.buffer; src.connect(bkOut); src.start(start + S - t0, fileT); srcs.push(src);
-    }
-  }
-  let countOut = null;
-  if (opts.count?.cues?.length) { // app-generated Count (section names + numbers), aligned on bar 1 of the sheet
+    if (fileT >= tr.buffer.duration) return null;
+    const g = routed(route, tr.vol ?? 0.9); const src = ctx.createBufferSource(); src.buffer = tr.buffer; src.connect(g); src.start(start + S - t0, fileT); srcs.push(src); return g;
+  };
+  bkOut = fileTrack(opts.backing, 'backing');
+  let countOut = fileTrack(opts.countFile, 'count');
+  if (!countOut && opts.count?.cues?.length) { // app-generated Count (section names + numbers), aligned on bar 1 of the sheet
     countOut = routed('count', opts.count.vol ?? 1); const b1 = measureStarts[opts.count.bar1 || 0] || 0;
     for (const q of opts.count.cues) { const st = b1 + q.t; if (st < t0 - 0.001 || st < 0) continue; const src = playCue(ctx, countOut, opts.count.lib[q.key], start + st - t0, q.slot, q.kind || (/^\d$/.test(q.key) ? 'num' : 'word')); if (src) srcs.push(src); }
   }

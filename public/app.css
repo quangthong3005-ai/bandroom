@@ -640,3 +640,6 @@ html .sheet.dark .cc { --cc-ink: #E8EAF2; --cc-line: #2A2F40; --cc-mu: #8C93A8; 
 .num.ico svg { width: 18px; height: 18px; }
 .chip svg { width: 16px; height: 16px; align-self: center; }
 .editchip { color: var(--hl); }
+.mx3-out select { height: 34px; padding: 0 8px; line-height: 32px; }
+.mx3-rt { justify-content: flex-start; gap: 8px; text-align: left; line-height: 1.3; }
+.mx3-rt input[type=checkbox] { width: 18px; height: 18px; flex: none; margin: 0; }

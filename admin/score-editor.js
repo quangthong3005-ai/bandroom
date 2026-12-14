@@ -66,7 +66,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
   const svgBox = $('.se-svg', root), page = $('.se-page', root), body = $('.se-body', root), hl = $('.se-hl', root), ph = Object.assign(document.createElement('i'), { className: 'se-ph' }), textBox = $('.se-text', root), setBox = $('.se-set', root);
   hl.appendChild(ph);
   const countCues = song && !song.tracks?.count ? songCueTimes(song) : [];
-  renderMixer($('.se-mxin', root), ['click', countCues.length ? 'count' : null, song?.tracks?.backing ? 'backing' : null, 'sheet'].filter(Boolean), (k, v) => st.play?.setVol(k, v));
+  renderMixer($('.se-mxin', root), ['click', countCues.length || song?.tracks?.count ? 'count' : null, song?.tracks?.backing ? 'backing' : null, 'sheet'].filter(Boolean), (k, v) => st.play?.setVol(k, v));
   root.focus();
 
   /* ---------- helpers ---------- */
@@ -335,14 +335,16 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
 
   /* ---------- playback ---------- */
   let bkBuf = null, bkKey = '';
-  async function backingBuffer() {
-    const b = song?.tracks?.backing; if (!b) return null;
+  const bufs = {};
+  async function trackBuffer(k) {
+    const b = song?.tracks?.[k]; if (!b) return null;
     const url = `/media/${song.id}/${b.file}?v=${b.v || ''}`;
-    if (bkBuf && bkKey === url) return bkBuf;
-    toast && toast('Đang nạp backing track…');
-    const r = await fetch(url); if (!r.ok) throw new Error('Không mở được file backing (' + r.status + ')');
-    bkBuf = await getCtx().decodeAudioData(await r.arrayBuffer()); bkKey = url; return bkBuf;
+    if (bufs[k]?.url === url) return bufs[k].buf;
+    toast && toast(k === 'count' ? 'Đang nạp track Count…' : 'Đang nạp backing track…');
+    const r = await fetch(url); if (!r.ok) throw new Error(`Không mở được file ${k === 'count' ? 'Count' : 'backing'} (${r.status})`);
+    const buf = await getCtx().decodeAudioData(await r.arrayBuffer()); bufs[k] = { url, buf }; return buf;
   }
+  const backingBuffer = () => trackBuffer('backing');
   async function togglePlay() {
     if (st.play) { st.play.stop(); st.play = null; hl.style.display = 'none'; $('[data-a="play"]', root).textContent = '▶ Phát'; return; }
     unlockAudio();
@@ -353,6 +355,8 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       try { backing = { buffer: await backingBuffer(), offset: +song.offset || 0, bar1: sc.firstBar ?? (sc.pickupTicks ? 1 : 0), from: sc.countIn || 0 }; }
       catch (err) { toast && toast(err.message + ' — phát không có backing', 4000); }
     }
+    let countFile = null;
+    if (song?.tracks?.count) { try { countFile = { buffer: await trackBuffer('count'), offset: +song.offset || 0, bar1: sc.firstBar ?? (sc.pickupTicks ? 1 : 0), from: sc.countIn || 0, vol: mixLevel('count') }; } catch (err) { toast && toast(err.message, 4000); } }
     let count = null;
     if (countCues.length) { try { count = { cues: countCues, lib: await loadCues(getCtx(), countCues.map(q => q.key)), bar1: sc.firstBar ?? (sc.pickupTicks ? 1 : 0), vol: mixLevel('count') }; } catch {} }
     if (st.play) return;
@@ -366,7 +370,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       const px = SC.xAtTick(st.layout, sc, p.m, p.tick); // line glides onto each note as it sounds
       if (px) ph.style.left = (px.x - meas.x) * st.zoom + 'px';
       if (p.m !== lastM) { lastM = p.m; const y = meas.y * st.zoom + page.offsetTop; if (y < body.scrollTop + 40 || y + meas.h * st.zoom > body.scrollTop + body.clientHeight - 40) body.scrollTo({ top: y - 120, behavior: 'smooth' }); }
-    }, { clickVol: mixLevel('click'), sheetVol: mixLevel('sheet'), backing: backing && { ...backing, vol: mixLevel('backing') }, count });
+    }, { clickVol: mixLevel('click'), sheetVol: mixLevel('sheet'), backing: backing && { ...backing, vol: mixLevel('backing') }, count, countFile });
   }
   function preview(keys) {
     try { const c = unlockAudio(); const t = c.currentTime + 0.01;
