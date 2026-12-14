@@ -3,6 +3,7 @@ import { renderOutputPanel } from '/app/js/outputs.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
 import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
+import * as CG from '/app/js/countgen.js';
 import * as SC from '/app/js/score.js';
 const $ = (s, e = document) => e.querySelector(s);
 const $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -194,6 +195,10 @@ function songEditor(song) {
     <div class="card owner-only"><h3>Backing track & Count</h3>
     <div class="help" style="margin:-4px 0 10px">Mỗi bài 2 file, xuất từ cùng một điểm bắt đầu. File gốc giữ nguyên (không nén, không đổi sample rate), chỉ lưu trên Mac này ở thư mục <b>media/</b>, không đưa lên GitHub. Thành viên chỉ nhận sheet + thanh chạy.</div>
     <div class="stems" id="tracks"></div>
+    <div class="cgbox" id="cgbox"><div class="cg-head"><b>🗣 Tạo Count từ chord chart</b><span class="help">Giọng nữ đọc tên đoạn + đếm 1 2 3 4, khớp "Ô 1 bắt đầu lúc" của backing</span></div>
+      <div class="row-actions"><label class="cg-opt">Đếm trước mỗi đoạn <select id="cg-bars"><option value="1">1 ô</option><option value="2">2 ô</option></select></label>
+      <label class="cg-opt"><input type="checkbox" id="cg-half" checked> “1 . 2 .” trước Intro</label>
+      <button class="btn small blue" id="cg-make">Tạo Count</button></div><div id="cg-out"></div></div>
     <div id="trkcheck"></div>
     <div id="legacystems"></div>
     <h3>Nghe thử & căn "Ô 1 bắt đầu lúc"</h3><div id="mixer"></div>
@@ -546,6 +551,43 @@ function songEditor(song) {
     });
   };
   renderTracks(); checkTracks(); renderLegacy();
+  /* ----- spoken Count generated from the chord chart ----- */
+  let cgRes = null, cgAudio = null;
+  const cgName = (ext) => `${song.title || song.id} - Count.${ext}`.replace(/[\\/:*?"<>|]/g, '-');
+  const dl = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+  async function mp3Of(res) {
+    if (!window.lamejs) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/app/vendor/lame.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+    const enc = new lamejs.Mp3Encoder(1, res.sampleRate, 192); const d = res.samples; const parts = []; const N = 1152;
+    const i16 = new Int16Array(d.length); for (let i = 0; i < d.length; i++) i16[i] = Math.max(-32768, Math.min(32767, Math.round(d[i] * 32767)));
+    for (let i = 0; i < i16.length; i += N) { const b = enc.encodeBuffer(i16.subarray(i, i + N)); if (b.length) parts.push(new Uint8Array(b)); }
+    const e = enc.flush(); if (e.length) parts.push(new Uint8Array(e));
+    return new Blob(parts, { type: 'audio/mpeg' });
+  }
+  $('#cg-make', main).onclick = async (e) => {
+    const out = $('#cg-out', main); e.target.disabled = true; e.target.textContent = 'Đang tạo…';
+    try {
+      cgRes = await CG.renderSongCount(song, { countBars: +$('#cg-bars', main).value, halfBar: $('#cg-half', main).checked, length: song.tracks?.backing?.dur || 0 });
+      out.innerHTML = `<table class="cg-tab"><tr><th>Ô</th><th>Đoạn</th><th>Đọc</th><th>Kiểu</th><th></th></tr>${cgRes.rows.map(r => `<tr class="${r.note ? 'w' : ''}"><td>${r.bar}</td><td>${esc(r.name)}</td><td>${esc(r.words.join(' ') || '—')}</td><td>${r.countin ? 'count-in “1 . 2 .”' : 'đếm 1 ô'}</td><td>${esc(r.note)}</td></tr>`).join('')}</table>
+        <div class="help">File ${fmtT(cgRes.duration)} · WAV 24-bit 48 kHz mono${song.tracks?.backing ? ' · dài bằng backing' : ''}. Ô 1 của chart rơi đúng ${song.offset || 0}s trong file.</div>
+        <div class="row-actions"><button class="btn small" data-cg="play">▶ Nghe thử</button><button class="btn small primary" data-cg="use">Dùng làm track Count</button><button class="btn small" data-cg="wav">⬇ WAV</button><button class="btn small" data-cg="mp3">⬇ MP3</button></div>`;
+    } catch (err) { out.innerHTML = `<div class="chk bad">${esc(err.message)}</div>`; cgRes = null; }
+    e.target.disabled = false; e.target.textContent = 'Tạo lại';
+  };
+  $('#cg-out', main).onclick = async (e) => {
+    const b = e.target.closest('[data-cg]'); if (!b || !cgRes) return; const a = b.dataset.cg;
+    if (a === 'play') {
+      if (cgAudio) { cgAudio.stop(); cgAudio = null; b.textContent = '▶ Nghe thử'; return; }
+      const c = unlockAudio(); const buf = c.createBuffer(1, cgRes.samples.length, cgRes.sampleRate); buf.copyToChannel(cgRes.samples, 0);
+      const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); cgAudio = src; b.textContent = '■ Dừng'; src.onended = () => { if (cgAudio === src) { cgAudio = null; b.textContent = '▶ Nghe thử'; } };
+    }
+    if (a === 'wav') dl(CG.wav24(cgRes.samples, cgRes.sampleRate), cgName('wav'));
+    if (a === 'mp3') { b.disabled = true; b.textContent = 'Đang nén…'; try { dl(await mp3Of(cgRes), cgName('mp3')); } catch (err) { toast('Không tạo được MP3: ' + err.message); } b.disabled = false; b.textContent = '⬇ MP3'; }
+    if (a === 'use') {
+      if (song.tracks?.count && !confirm('Thay track Count hiện tại bằng Count vừa tạo?')) return;
+      const file = new File([CG.wav24(cgRes.samples, cgRes.sampleRate)], cgName('wav'), { type: 'audio/wav' });
+      await uploadTrack('count', file, $('#tracks .slot[data-k="count"]', main)); toast('Đã gắn Count vào bài ✓');
+    }
+  };
   fetch('/api/media-check').then(r => r.json()).then(j => { mediaHere = j.files || {}; renderTracks(); }).catch(() => {});
   renderOutputPanel($('#aoutpanel', main), { tracks: song.tracks });
 

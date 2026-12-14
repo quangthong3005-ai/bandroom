@@ -326,3 +326,12 @@ body:not(.role-editor) .editor-only { display: none !important; }
 .mx3-out select { flex: 1; min-width: 0; height: 28px; font-size: 12.5px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .mx3-rt { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
 .mx3-hint { font-size: 11.5px; color: var(--mu); margin-top: 6px; max-width: 260px; }
+.cgbox { margin: 10px 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--s2); }
+.cg-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 6px; }
+.cg-opt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.cg-opt select { width: auto; height: 32px; }
+.cg-opt input[type=checkbox] { width: auto; }
+.cg-tab { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12.5px; background: #fff; border-radius: 8px; overflow: hidden; }
+.cg-tab th, .cg-tab td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.cg-tab th { font-size: 11px; color: var(--mu); text-transform: uppercase; letter-spacing: .04em; }
+.cg-tab tr.w td:last-child { color: var(--warn); }

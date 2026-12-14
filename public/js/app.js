@@ -6,6 +6,7 @@ import * as L from './live.js';
 import * as S from './sync.js';
 import * as C from './cloud.js';
 import { SheetVoice } from './score.js';
+import { speakBreak } from './countgen.js';
 import { renderMixer, level as mixLevel } from './mixer.js';
 import { renderSheets, releaseSheetUrls } from './sheet.js';
 
@@ -1416,6 +1417,7 @@ function scheduleBreak(m) {
   later(() => {
     chain.breakMm?.stop(); chain.breakMm = mm;
     mm.start(0, L.ctxTimeForServer(m.at));
+    if (item.voice !== false) speakBreak(getCtx(), mm.out, tl, (t) => mm.ctxOf(t)).catch(() => {}); // spoken "1 . 2 . 1 2 3 4" into the next song, same in-ear route as the click
     showBreak(item, next, mm, tl);
   }, m.at - L.serverNow() - 400);
 }
