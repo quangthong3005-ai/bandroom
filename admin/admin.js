@@ -156,7 +156,7 @@ function songEditor(song) {
   disposeMixer();
   const main = freshMain();
   main.innerHTML = `
-    <h2>${esc(song.title)}</h2><div class="help">ID: ${esc(song.id)} · thư mục public/content/songs/${esc(song.id)}/</div>
+    <div class="songhead"><h2>${esc(song.title)}</h2><button class="btn danger small owner-only" id="delsong2" title="Xoá bài khỏi thư viện">🗑 Xoá bài</button></div><div class="help">ID: ${esc(song.id)} · thư mục public/content/songs/${esc(song.id)}/</div>
     <div class="card"><h3>Thông tin</h3>
     <div class="grid">
       <label class="c3">Tên bài<input data-f="title" value="${esc(song.title)}"></label>
@@ -239,6 +239,7 @@ function songEditor(song) {
     if (nk) { song.key = nk; const ki = $('[data-f="key"]', main); if (ki) ki.value = nk; }
     song.updatedAt = new Date().toISOString(); save(); renderChartEditor(); renderList(); { const tn = $('.trnow b', main); if (tn) tn.textContent = nk || '—'; } toast(`Đã transpose ${n > 0 ? '+' : ''}${n} semitone${nk ? ' → key ' + nk : ''}`);
   });
+  const delBtn2 = $('#delsong2'); if (delBtn2) delBtn2.onclick = () => $('#delsong').click();
   $('#delsong').onclick = async () => {
     if (!confirm(`Xoá bài "${song.title}" cùng toàn bộ sheet & stems?`)) return;
     disposeMixer();

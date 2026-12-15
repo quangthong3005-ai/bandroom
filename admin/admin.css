@@ -417,3 +417,6 @@ select.cg-say { height: 30px; font-size: 13px; padding: 0 6px; max-width: 190px;
 .top .langsel { flex: none; width: auto; background: rgba(255,255,255,.12); color: inherit; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 6px 8px; font: inherit; font-weight: 600; }
 .top .langsel option { color: #111; }
 .trrow .trnow { padding: 0 6px; }
+
+.songhead { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.songhead h2 { margin: 0; }

@@ -1,6 +1,8 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"(hoặc xuống dòng) = sang ô nhịp kế tiếp để lời nằm đúng ô trên trang hợp âm": "(or a new line) = next bar, so lyrics sit under the right bar on the chords page",
+"e": {"🗑 Xoá bài": "🗑 Delete song",
+"Xoá bài khỏi thư viện": "Delete song from the library",
+"(hoặc xuống dòng) = sang ô nhịp kế tiếp để lời nằm đúng ô trên trang hợp âm": "(or a new line) = next bar, so lyrics sit under the right bar on the chords page",
 "hoặc xuống dòng = sang ô kế tiếp, để lời nằm đúng ô nhịp trên trang hợp âm.": "or a new line = next bar, so lyrics sit under the right bar on the chords page.",
 "Transpose cả bài": "Transpose whole song",
 "Đổi hẳn hợp âm + key gốc theo semitone (thành viên vẫn tự transpose riêng được)": "Permanently changes the chords + original key by semitones (members can still transpose on their own)",
