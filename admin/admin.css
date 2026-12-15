@@ -399,3 +399,14 @@ select.cg-say { height: 30px; font-size: 13px; padding: 0 6px; max-width: 190px;
 .mx3-dev b { color: var(--tx); font-size: 13px; }
 .mx3-names { height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line2); background: var(--s2); font-size: 12px; font-weight: 700; color: var(--tx); }
 .outp-sys { font-size: 14px; }
+/* score editor: copy / paste targets */
+.se-page { position: relative; }
+.se-hov { position: absolute; display: none; pointer-events: none; border-radius: 6px; border: 2px dashed rgba(var(--hl-rgb), .7); background: rgba(var(--hl-rgb), .06); z-index: 3; }
+.se-hov.note { border-style: solid; border-color: rgba(var(--hl-rgb), .55); }
+.se-hov.chord { border-color: #16A34A; background: rgba(22,163,74,.07); }
+.se-hov::after { content: attr(data-tip); position: absolute; left: 0; top: 100%; margin-top: 4px; white-space: nowrap; font: 700 11.5px/1 system-ui, sans-serif; color: #fff; background: rgba(15,39,71,.88); padding: 5px 7px; border-radius: 6px; }
+.se-mr i { position: absolute; pointer-events: none; background: rgba(var(--hl-rgb), .10); border: 2px solid rgba(var(--hl-rgb), .55); border-radius: 6px; z-index: 2; }
+.se-ctx { position: absolute; z-index: 20; min-width: 200px; background: var(--s1); border: 1px solid var(--line2); border-radius: 10px; box-shadow: var(--shadow-lg); padding: 4px; display: grid; }
+.se-ctx[hidden] { display: none; }
+.se-ctx button { text-align: left; padding: 8px 10px; border: 0; background: none; border-radius: 7px; font-size: 13.5px; font-weight: 650; color: var(--tx); cursor: pointer; }
+.se-ctx button:hover { background: var(--hlbg); }

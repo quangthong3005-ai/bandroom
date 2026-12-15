@@ -29,6 +29,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     });
   }
   const st = { score, sel: { m: 0, s: 0, i: 0 }, input: false, cur: { m: 0, s: 0, t: 0 }, dur: 'q', dots: 0, last: [], undo: [], redo: [], dirty: false, zoom: 1, layout: null, play: null, textMode: null, slash: true };
+  let hovT = null, lastXY = null; const CLIP = (window.__brClip ||= { v: null }); // copy/paste state (clipboard survives closing the editor)
 
   const root = document.createElement('div'); root.className = 'se'; root.tabIndex = -1;
   root.innerHTML = `
@@ -57,13 +58,13 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       <div class="g"><button class="pb big" data-a="undo" title="Hoàn tác (⌘Z)">↶</button><button class="pb big" data-a="redo" title="Làm lại (⇧⌘Z)">↷</button>
         <button class="pb" data-a="zout">−</button><button class="pb" data-a="zin">+</button></div>
     </div>
-    <div class="se-body"><div class="se-page"><div class="se-svg"></div><div class="se-hl"></div></div>
+    <div class="se-body"><div class="se-page"><div class="se-svg"></div><div class="se-hl"></div><div class="se-hov"></div><div class="se-mr"></div><div class="se-ctx" hidden></div></div>
       <div class="se-text"><span></span><input><button class="btn tiny" data-a="textok">OK</button></div>
       <div class="se-set"></div></div>
     <div class="se-bar"><span id="se-pos"></span><span class="sp"></span>
-      <span><span class="kbd">N</span> nhập nốt · <span class="kbd">A</span>–<span class="kbd">G</span> nốt · <span class="kbd">⇧</span>+chữ thêm vào hợp âm · <span class="kbd">2</span>–<span class="kbd">7</span> trường độ · <span class="kbd">.</span> chấm · <span class="kbd">/</span> tiết tấu · <span class="kbd">0</span> lặng · <span class="kbd">↑↓</span> nửa cung · <span class="kbd">⌘↑↓</span> quãng 8 · <span class="kbd">←→</span> di chuyển · <span class="kbd">Alt ↑↓</span> đổi khuông · <span class="kbd">Del</span> xoá · <span class="kbd">Space</span> phát</span></div>`;
+      <span><span class="kbd">N</span> nhập nốt · <span class="kbd">A</span>–<span class="kbd">G</span> nốt · <span class="kbd">⇧</span>+chữ thêm vào hợp âm · <span class="kbd">2</span>–<span class="kbd">7</span> trường độ · <span class="kbd">.</span> chấm · <span class="kbd">/</span> tiết tấu · <span class="kbd">⌘C</span><span class="kbd">⌘V</span> copy/dán ô · nốt · hợp âm (trỏ chuột vào) · <span class="kbd">0</span> lặng · <span class="kbd">↑↓</span> nửa cung · <span class="kbd">⌘↑↓</span> quãng 8 · <span class="kbd">←→</span> di chuyển · <span class="kbd">Alt ↑↓</span> đổi khuông · <span class="kbd">Del</span> xoá · <span class="kbd">Space</span> phát</span></div>`;
   document.body.appendChild(root);
-  const svgBox = $('.se-svg', root), page = $('.se-page', root), body = $('.se-body', root), hl = $('.se-hl', root), ph = Object.assign(document.createElement('i'), { className: 'se-ph' }), textBox = $('.se-text', root), setBox = $('.se-set', root);
+  const svgBox = $('.se-svg', root), page = $('.se-page', root), body = $('.se-body', root), hl = $('.se-hl', root), ph = Object.assign(document.createElement('i'), { className: 'se-ph' }), textBox = $('.se-text', root), setBox = $('.se-set', root), hov = $('.se-hov', root), mrBox = $('.se-mr', root), ctxMenu = $('.se-ctx', root);
   hl.appendChild(ph);
   const countCues = song ? songCueTimes(song) : []; // app Count from the chord chart; an uploaded Count file is used only when there is no chart
   renderMixer($('.se-mxin', root), ['click', countCues.length || song?.tracks?.count ? 'count' : null, song?.tracks?.backing ? 'backing' : null, 'sheet'].filter(Boolean), (k, v) => st.play?.setVol(k, v));
@@ -85,6 +86,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
   function render() {
     const w = Math.min(1100, body.clientWidth - 48) - 12;
     st.layout = SC.renderScore(VF, svgBox, S(), { width: w, scale: st.zoom, sel: st.input ? null : st.sel, cursor: st.input ? st.cur : null });
+    drawRange(); if (lastXY && hovT) showHover(hitAt(lastXY.x, lastXY.y));
     page.classList.toggle('input', st.input);
     $('[data-a="mode"]', root).classList.toggle('on', st.input);
     $$('[data-dur]', root).forEach(b => b.classList.toggle('on', b.dataset.dur === curDur()));
@@ -411,6 +413,104 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     root.focus();
   });
 
+  /* ---------- copy / paste: point at a bar, a note or a chord symbol → ⌘C, point at the target → ⌘V (or right-click) ---------- */
+  // clipboard survives closing the editor, so bars can go from one song to another
+  const xyOf = (ev) => { const r = svgBox.getBoundingClientRect(); return { x: (ev.clientX - r.left) / st.zoom, y: (ev.clientY - r.top) / st.zoom }; };
+  function hitAt(x, y) {
+    if (!st.layout) return null;
+    const cand = st.layout.staves.filter(v => x >= v.x && x <= v.x + v.w && y >= v.top - 52 && y <= v.top + v.spacing * 4 + 30);
+    if (!cand.length) return null;
+    const v = cand.reduce((a, b) => Math.abs(y - (a.top + a.spacing * 2)) < Math.abs(y - (b.top + b.spacing * 2)) ? a : b);
+    const meas = st.layout.measures.find(mm => mm.m === v.m);
+    const notes = st.layout.notes.filter(n => n.m === v.m && n.s === v.s);
+    const near = notes.length ? notes.reduce((a, b) => Math.abs(x - (a.x + a.w / 2)) < Math.abs(x - (b.x + b.w / 2)) ? a : b) : null;
+    const evs = SC.withStarts(S().measures[v.m].staves[v.s]);
+    const box = (n, top, h) => ({ x: n.x - 6, y: top, w: Math.max(n.w, 14) + 12, h });
+    if (near && Math.abs(x - (near.x + near.w / 2)) <= Math.max(14, near.w / 2 + 8)) {
+      const r = evs[near.i];
+      if (y < v.top - 4 && v.s === 0) return { type: 'chord', m: v.m, s: v.s, i: near.i, t: r?.start || 0, ch: r?.e.ch || '', box: box(near, v.top - 46, 40) };
+      if (y >= v.top - 4) return { type: 'note', m: v.m, s: v.s, i: near.i, t: r?.start || 0, box: box(near, v.top - 6, v.spacing * 4 + 12) };
+    }
+    return { type: 'measure', m: v.m, s: v.s, box: { x: meas.x, y: meas.y - 4, w: meas.w, h: meas.h + 8 } };
+  }
+  const place = (el, b) => Object.assign(el.style, { display: 'block', left: b.x * st.zoom + 6 + 'px', top: b.y * st.zoom + 8 + 'px', width: b.w * st.zoom + 'px', height: b.h * st.zoom + 'px' });
+  const LABEL = { measure: 'ô', note: 'nốt', chord: 'hợp âm' };
+  function showHover(t) { hovT = t; if (!t || st.input) { hov.style.display = 'none'; return; } hov.className = 'se-hov ' + t.type; hov.dataset.tip = tipFor(t); place(hov, t.box); }
+  const barNo = (m) => { const f = S().firstBar; const n = f != null ? m - f + 1 : m + (S().pickupTicks ? 0 : 1); return n >= 1 ? n : n === 0 ? 'lấy đà' : 'đếm vào'; };
+  function tipFor(t) {
+    const c = CLIP.v; const can = c && (c.type === t.type);
+    const what = t.type === 'measure' ? `ô ${barNo(t.m)}` : t.type === 'chord' ? (t.ch ? `hợp âm ${t.ch}` : 'chỗ đặt hợp âm') : 'nốt';
+    return `⌘C copy ${what}${can ? ` · ⌘V dán ${c.type === 'measure' ? (c.data.length > 1 ? c.data.length + ' ô' : 'ô') : c.type === 'chord' ? c.ch : 'nốt'}` : ''}`;
+  }
+  // bar range: shift-click bars to copy several at once
+  function drawRange() {
+    if (!st.mr || !st.layout) { mrBox.innerHTML = ''; return; }
+    const [a, b] = [Math.min(...st.mr), Math.max(...st.mr)];
+    mrBox.innerHTML = st.layout.measures.filter(mm => mm.m >= a && mm.m <= b).map(mm => `<i style="left:${mm.x * st.zoom + 6}px;top:${(mm.y - 4) * st.zoom + 8}px;width:${mm.w * st.zoom}px;height:${(mm.h + 8) * st.zoom}px"></i>`).join('');
+  }
+  function copyTarget(t) {
+    t = t || hovT || { type: 'note', ...st.sel, t: selStart() };
+    const sc = S();
+    if (t.type === 'measure') {
+      const [a, b] = st.mr && st.mr.includes(t.m) ? [Math.min(...st.mr), Math.max(...st.mr)] : [t.m, t.m];
+      CLIP.v = { type: 'measure', data: sc.measures.slice(a, b + 1).map(m => SC.clone(m.staves)), caps: sc.measures.slice(a, b + 1).map((_, k) => SC.measureCap(sc, a + k)) };
+      toast(a === b ? `Đã copy ô ${barNo(a)} — trỏ vào ô khác, ⌘V để dán` : `Đã copy ${b - a + 1} ô (${barNo(a)}–${barNo(b)})`);
+    } else if (t.type === 'chord') {
+      const e = evAt(t.m, t.s, t.i); if (!e?.ch) { toast('Chỗ này chưa có hợp âm'); return; }
+      CLIP.v = { type: 'chord', ch: e.ch }; toast(`Đã copy hợp âm ${e.ch}`);
+    } else {
+      const e = evAt(t.m, t.s, t.i); if (!e) return;
+      const c = SC.clone(e); delete c.ch; delete c.ly; delete c.txt; delete c.tie;
+      CLIP.v = { type: 'note', e: c }; toast('Đã copy ' + (c.r ? 'dấu lặng' : c.sl ? 'dấu tiết tấu' : 'nốt') + ' — trỏ vào nốt khác, ⌘V');
+    }
+    showHover(hovT);
+  }
+  function pasteTarget(t) {
+    const c = CLIP.v; if (!c) { toast('Chưa copy gì'); return; }
+    t = t || hovT || { type: c.type === 'measure' ? 'measure' : 'note', ...st.sel, t: selStart() };
+    const sc = S();
+    if (c.type === 'measure') {
+      const m0 = t.m; snapshot(); SC.ensureMeasures(sc, m0 + c.data.length);
+      let warn = false;
+      c.data.forEach((staves, k) => { const m = sc.measures[m0 + k]; if (Math.abs(SC.measureCap(sc, m0 + k) - c.caps[k]) > 1) warn = true;
+        m.staves = m.staves.map((old, si) => staves[si] ? SC.clone(staves[si]) : old); });
+      toast(`Đã dán ${c.data.length > 1 ? c.data.length + ' ô ' : ''}vào ô ${barNo(m0)}${warn ? ' — lưu ý: ô đích khác số phách' : ''}`);
+      selectAt(m0, st.sel.s, 0); render(); return;
+    }
+    if (t.type === 'measure') { // pasting a note/chord while pointing at a bar → its first note
+      const r = SC.withStarts(sc.measures[t.m].staves[t.s])[0]; t = { ...t, type: c.type === 'chord' ? 'chord' : 'note', i: 0, t: r?.start || 0 };
+    }
+    if (c.type === 'chord') { const e = evAt(t.m, t.s, t.i); if (!e) return; snapshot(); e.ch = c.ch; render(); toast(`Đã dán hợp âm ${c.ch}`); return; }
+    const old = evAt(t.m, t.s, t.i); if (!old) return; const keepCh = old.ch;
+    snapshot();
+    const len = SC.evTicks(c.e);
+    const pos = SC.writeSpan(sc, t.m, t.s, t.t, len, (pc, isLast) => ({ ...SC.clone(c.e), d: pc.d, dots: pc.dots, ...(c.e.r ? {} : { tie: !isLast }) }));
+    if (keepCh) { const r = SC.eventAt(sc, t.m, t.s, t.t); if (r) sc.measures[t.m].staves[t.s][r.i].ch = keepCh; }
+    selectAt(t.m, t.s, t.t); render(); toast('Đã dán nốt');
+  }
+  svgBox.addEventListener('mousemove', (ev) => { lastXY = xyOf(ev); showHover(hitAt(lastXY.x, lastXY.y)); });
+  svgBox.addEventListener('mouseleave', () => showHover(null));
+  svgBox.addEventListener('mousedown', (ev) => {
+    if (ev.button !== 0) return;
+    const p = xyOf(ev); const t = hitAt(p.x, p.y);
+    if (t?.type === 'measure' && !st.input) { st.mr = ev.shiftKey && st.mr ? [st.mr[0], t.m] : [t.m, t.m]; setTimeout(drawRange, 0); }
+    else if (!ev.shiftKey) { st.mr = null; drawRange(); }
+  }, true);
+  svgBox.addEventListener('contextmenu', (ev) => {
+    ev.preventDefault(); const p = xyOf(ev); const t = hitAt(p.x, p.y); if (!t) return;
+    const c = CLIP.v; const items = [];
+    const what = t.type === 'measure' ? `ô ${barNo(t.m)}` : t.type === 'chord' ? (t.ch ? `hợp âm ${t.ch}` : 'hợp âm') : 'nốt';
+    items.push(['copy', `Copy ${st.mr && t.type === 'measure' && st.mr[0] !== st.mr[1] && st.mr.includes(t.m) ? (Math.abs(st.mr[1] - st.mr[0]) + 1) + ' ô đã chọn' : what}`]);
+    if (c) items.push(['paste', `Dán ${c.type === 'measure' ? (c.data.length > 1 ? c.data.length + ' ô' : 'ô') : c.type === 'chord' ? 'hợp âm ' + c.ch : 'nốt'} vào đây`]);
+    if (t.type !== 'measure') { const mt = { ...t, type: 'measure' }; items.push(['copym', `Copy cả ô ${barNo(t.m)}`]); ctxMenu._m = mt; }
+    ctxMenu.innerHTML = items.map(([a, l]) => `<button data-cx="${a}">${l}</button>`).join('');
+    const r = page.getBoundingClientRect(); Object.assign(ctxMenu.style, { left: ev.clientX - r.left + 'px', top: ev.clientY - r.top + 'px' }); ctxMenu.hidden = false; ctxMenu._t = t;
+  });
+  ctxMenu.addEventListener('mousedown', (e) => e.stopPropagation());
+  ctxMenu.addEventListener('click', (e) => { const b = e.target.closest('[data-cx]'); if (!b) return; const a = b.dataset.cx; ctxMenu.hidden = true;
+    if (a === 'copy') copyTarget(ctxMenu._t); if (a === 'paste') pasteTarget(ctxMenu._t); if (a === 'copym') copyTarget(ctxMenu._m); root.focus(); });
+  document.addEventListener('mousedown', (e) => { if (!e.target.closest('.se-ctx')) ctxMenu.hidden = true; });
+
   /* ---------- keyboard ---------- */
   root.addEventListener('keydown', (e) => {
     if (e.target.closest('input, select, textarea') && !e.target.classList.contains('se')) { if (e.target.classList.contains('ttl') && e.key === 'Enter') root.focus(); return; }
@@ -419,6 +519,8 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     let handled = true;
     if (mod && k.toLowerCase() === 'z') e.shiftKey ? redo() : undo();
     else if (mod && k.toLowerCase() === 'y') redo();
+    else if (mod && k.toLowerCase() === 'c') copyTarget();
+    else if (mod && k.toLowerCase() === 'v') pasteTarget();
     else if (mod && k.toLowerCase() === 'k') openText('ch');
     else if (mod && k.toLowerCase() === 'l') openText('ly');
     else if (mod && k.toLowerCase() === 't') openText('txt');
