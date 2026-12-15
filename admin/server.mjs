@@ -11,6 +11,18 @@ import { promisify } from 'node:util';
 import { ROOT, PUB, CONTENT, MEDIA, readLibrary, writeLibrary, rebuild, slugify } from '../tools/library.mjs';
 import { attachLive } from './live-server.mjs';
 
+// Supervisor: the process started from Terminal keeps the window attached and re-launches the server
+// whenever it asks to restart (exit code 75 after an in-app update), so updates never leave Admin down.
+if (!process.env.BR_CHILD) {
+  const run = (first) => {
+    const c = spawn(process.execPath, [...process.execArgv, ...process.argv.slice(1).filter(a => first || a !== '--open')], { stdio: 'inherit', env: { ...process.env, BR_CHILD: '1', ...(first ? {} : { BR_RESTART: '1' }) } });
+    c.on('exit', (code) => { if (code === 75) { console.log('↻ Khởi động lại Admin với bản mới…'); setTimeout(() => run(false), 200); } else process.exit(code ?? 0); });
+  };
+  process.on('SIGINT', () => {}); process.on('SIGTERM', () => process.exit(0));
+  run(true);
+  await new Promise(() => {});
+}
+
 const run = promisify(execFile);
 const PORT = +process.env.PORT || 5174;
 const ADMIN = path.join(ROOT, 'admin');
@@ -314,9 +326,8 @@ async function api(req, res, url) {
     send(res, 200, { ok: true, log: log.join('\n') });
     // restart with the new code: a fresh process takes over the same port, this one exits
     setTimeout(() => {
-      server.close();
-      const child = spawn(process.execPath, process.argv.slice(1).filter(a => a !== '--open'), { cwd: process.cwd(), stdio: 'inherit', detached: true, env: { ...process.env, BR_RESTART: '1' } });
-      child.unref(); setTimeout(() => process.exit(0), 300);
+      server.close(); stopTunnel?.();
+      setTimeout(() => process.exit(75), 300); // the supervisor starts the new code on the same port
     }, 300);
     return;
   }
