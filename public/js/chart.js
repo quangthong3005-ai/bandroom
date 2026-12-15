@@ -30,6 +30,8 @@ export const CHART_CSS = `
 .cc-bar.pick{background:repeating-linear-gradient(135deg,#F4F7FB 0 6px,#fff 6px 12px)}
 .cc-pick{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr));border-left:2px solid var(--cc-ink)}
 .cc-bar.cur{background:var(--cc-hlbg)}
+.cc-bar .ly{flex-basis:100%;order:9;padding:0 6px 4px 8px;font-size:13px;line-height:1.25;font-weight:500;color:var(--cc-mu);white-space:normal;overflow-wrap:anywhere}
+.cc-bar.haslyr{align-content:space-between;min-height:64px}
 .cc-seg.on{color:var(--cc-hl)}
 .cc-ph{position:absolute;top:0;bottom:0;left:0;width:3px;will-change:transform;background:var(--cc-hl);border-radius:2px;pointer-events:none;box-shadow:0 0 0 2px rgba(31,111,235,.18)}
 .cc-empty{color:var(--cc-mu);padding:18px 4px}
@@ -72,7 +74,8 @@ export function renderChart(el, song, opts = {}) {
     const inner = segs.length ? segs.map((sg, i) => `<div class="cc-seg ${sg.isStart ? '' : 'cont'}" style="--w:${((sg.to - sg.from) / b.dur).toFixed(3)}" data-ct="${sg.ch.t}">${sg.isStart ? `<span class="tx">${chordHtml(tr(sg.c))}</span>` : (segs.length === 1 ? '%' : '·')}</div>`).join('')
       : `<div class="cc-seg cont" style="--w:1"></div>`;
     const odd = !b.pickup && b.beats < b.full ? `<span class="odd">${b.beats}/${b.unit}</span>` : '';
-    return `<div class="cc-bar ${cls}" data-bar="${b.n}" data-from="${b.t}" data-to="${b.t + b.dur}">${b.n > 0 ? `<span class="n">${b.n}</span>` : '<span class="n">lấy đà</span>'}${odd}${inner}</div>`;
+    const ly = opts.lyrics?.[b.n];
+    return `<div class="cc-bar ${cls}${ly ? ' haslyr' : ''}" data-bar="${b.n}" data-from="${b.t}" data-to="${b.t + b.dur}">${b.n > 0 ? `<span class="n">${b.n}</span>` : '<span class="n">lấy đà</span>'}${odd}${inner}${ly ? `<div class="ly">${String(ly).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</div>` : ''}</div>`;
   };
   const changes = [];
   for (const s of tl.sections) if (s.tempoChange || s.meterChange) changes.push(s);

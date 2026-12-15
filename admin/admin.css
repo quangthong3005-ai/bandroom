@@ -410,3 +410,6 @@ select.cg-say { height: 30px; font-size: 13px; padding: 0 6px; max-width: 190px;
 .se-ctx[hidden] { display: none; }
 .se-ctx button { text-align: left; padding: 8px 10px; border: 0; background: none; border-radius: 7px; font-size: 13.5px; font-weight: 650; color: var(--tx); cursor: pointer; }
 .se-ctx button:hover { background: var(--hlbg); }
+.lyr-ed { font: 500 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 160px; }
+.trrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.trrow .help { flex: 1 1 200px; }

@@ -1,9 +1,10 @@
 import { StemPlayer, unlockAudio, GridMetronome, getCtx, TapTempo, parseRate } from '/app/js/audio.js';
 import { renderOutputPanel } from '/app/js/outputs.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
-import { chartLayout, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart } from '/app/js/theory.js';
+import { chartLayout, transposeChord, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
 import * as CG from '/app/js/countgen.js';
+import { lyricBars } from '/app/js/lyrics.js';
 import * as SC from '/app/js/score.js';
 const $ = (s, e = document) => e.querySelector(s);
 const $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -165,6 +166,8 @@ function songEditor(song) {
       <label class="c1 owner-only" title="Thời điểm (giây) của phách 1 ô 1 (đầu intro) trong file backing">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
       <label class="c2">Thời lượng (khi chưa có backing)<input data-f="durationManual" placeholder="m:ss" value="${song.durationManual ? fmtT(song.durationManual) : ''}"></label>
       <label class="c6">Ghi chú hiện trên sheet<input data-f="notes" value="${esc(song.notes)}" placeholder="VD: Capo 2 · intro piano solo"></label>
+      <label class="c6">Lời bài hát <span class="help">[Verse] để chia đoạn · dấu <b>|</b> (hoặc xuống dòng) = sang ô nhịp kế tiếp để lời nằm đúng ô trên hợp âm/sheet</span><textarea data-f="lyrics" rows="8" class="lyr-ed" placeholder="[Verse 1]\nHolding me back | gravity's holding me back\nI want you to | hold out the palm of your hand">${esc(song.lyrics || '')}</textarea></label>
+      <div class="c6 trrow"><b>Đổi tone cả bài</b><span class="help">Chuyển hợp âm + tone gốc (thành viên vẫn tự chuyển tone riêng được)</span><button class="btn small" data-trall="-1">−½ cung</button><button class="btn small" data-trall="1">+½ cung</button></div>
     </div>
     <div class="row-actions"><button class="btn danger owner-only" id="delsong">Xoá bài</button><span class="saved"></span></div></div>
 
@@ -219,8 +222,19 @@ function songEditor(song) {
     if (f === 'durationManual') { const m = /^(\d+):(\d{1,2})$/.exec(v.trim()); v = m ? +m[1] * 60 + +m[2] : 0; }
     song[f] = v; song.updatedAt = new Date().toISOString();
     if (f === 'title') $('h2', main).textContent = v;
+    if (f === 'lyrics') { clearTimeout(main._lyT); main._lyT = setTimeout(() => renderChartEditor(), 400); }
     if (['timeSig', 'bpm', 'offset', 'preroll'].includes(f)) { renderChartEditor(); if (adminPlayer) adminPlayer.setSongInfo(song); }
     save();
+  });
+  main.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-trall]'); if (!b) return; const n = +b.dataset.trall;
+    const ch = song.chart; if (!ch?.sections?.length && !song.key) return;
+    const nk = song.key ? transposeChord(song.key, n) : '';
+    const tr = (c) => transposeChord(c, n, nk || undefined);
+    for (const sec of ch?.sections || []) for (const c of sec.chords || []) if (c.c) c.c = tr(c.c);
+    if (ch?.pickupChords) ch.pickupChords = ch.pickupChords.map(c => typeof c === 'string' ? tr(c) : (c?.c ? { ...c, c: tr(c.c) } : c));
+    if (nk) { song.key = nk; const ki = $('[data-f="key"]', main); if (ki) ki.value = nk; }
+    song.updatedAt = new Date().toISOString(); save(); renderChartEditor(); renderList(); toast(`Đã chuyển cả bài sang ${nk || (n > 0 ? '+' : '') + n}`);
   });
   $('#delsong').onclick = async () => {
     if (!confirm(`Xoá bài "${song.title}" cùng toàn bộ sheet & stems?`)) return;
@@ -247,7 +261,7 @@ function songEditor(song) {
   }
   function renderPreview() {
     syncPreroll();
-    preview = renderChart($('#chprev', main), song, { onBarClick: (bar, fromT) => {
+    preview = renderChart($('#chprev', main), song, { lyrics: lyricBars(song), onBarClick: (bar, fromT) => {
       if (adminPlayer?.duration && (adminPlayer.playing || !adminMm)) { adminPlayer.seek(Math.max(0, (+song.offset || 0) + fromT)); return; }
       amStart(fromT);
     } });
@@ -427,7 +441,7 @@ function songEditor(song) {
     renderChartEditor();
   };
   $('#chpdf', main).onclick = () => {
-    const tmp = document.createElement('div'); renderChart(tmp, song, { header: true });
+    const tmp = document.createElement('div'); renderChart(tmp, song, { header: true, lyrics: lyricBars(song) });
     const w = window.open('', '_blank'); w.document.write(chartPrintHtml(song, tmp.innerHTML)); w.document.close();
   };
   renderChartEditor();
@@ -877,7 +891,7 @@ function openInbox() {
     const im = e.target.closest('[data-imp]'), rm = e.target.closest('[data-rm]');
     if (im) {
       const x = inbox.find(r => r.id === im.dataset.imp); if (!x) return;
-      const FIELDS = ['title', 'artist', 'key', 'bpm', 'timeSig', 'notes', 'chart', 'countIn', 'durationManual'];
+      const FIELDS = ['title', 'artist', 'key', 'bpm', 'timeSig', 'notes', 'lyrics', 'chart', 'countIn', 'durationManual'];
       let s = lib.songs.find(y => y.id === x.id);
       if (s && !confirm(`Ghi đè thông tin + hợp âm của bài "${s.title}" bằng bản của ${x.author || 'thành viên'}?`)) return;
       if (!s) { s = { id: x.id, sheets: [], stems: [], markers: [], offset: 0 }; lib.songs.push(s); }

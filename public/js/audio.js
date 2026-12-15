@@ -25,6 +25,7 @@ export function routeFor(name) {
 }
 
 export function getCtx() {
+  if (ctx && ctx.state === 'closed') { ctx = null; router = null; }
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     const lowMem = localStorage.getItem('br.lowmem') === '1';
@@ -37,8 +38,34 @@ export function getCtx() {
     // iOS: play through the silent switch (Safari 17+)
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {}); // 'suspended' or iOS 'interrupted' (call, Siri, another app, screen lock)
   return ctx;
+}
+// Self-heal: an AudioContext can come back from the background "running" but frozen (iOS), or stay interrupted.
+// After a start, check the clock really moves; if not, throw the context away and let the views rebuild (no app reset needed).
+let healing = null;
+export function checkAudioAlive() {
+  const c = ctx; if (!c || healing) return;
+  const t0 = c.currentTime, w0 = performance.now();
+  healing = setTimeout(() => {
+    healing = null;
+    if (ctx !== c) return;
+    const moved = c.currentTime - t0, wall = (performance.now() - w0) / 1000;
+    if (c.state === 'running' && moved > wall * 0.5) return;
+    c.resume().catch(() => {}).finally(() => setTimeout(() => {
+      if (ctx !== c || (c.state === 'running' && c.currentTime - t0 > 0.2)) return;
+      try { c.close(); } catch {}
+      ctx = null; router = null; unlocked = false;
+      window.dispatchEvent(new Event('br-ctx-reset'));
+    }, 250));
+  }, 700);
+}
+if (typeof document !== 'undefined') {
+  const wake = () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); if (keepAlive?.paused && unlocked) keepAlive.play().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  window.addEventListener('pageshow', wake);
+  document.addEventListener('pointerdown', wake, { capture: true, passive: true });
+  document.addEventListener('keydown', wake, { capture: true });
 }
 
 let router = null;
@@ -82,18 +109,22 @@ export function stereoOut() {
 }
 
 // Must be called from a user gesture. Also plays a silent <audio> so older iOS routes Web Audio as "playback".
+let keepAlive = null;
 export function unlockAudio() {
   const c = getCtx();
-  if (unlocked) return c;
+  if (c.state !== 'running') c.resume().catch(() => {});
+  if (keepAlive?.paused) keepAlive.play().catch(() => {}); // iOS pauses the keep-alive element after an interruption
+  if (unlocked) { checkAudioAlive(); return c; }
   unlocked = true;
   try {
     const b = c.createBuffer(1, 1, c.sampleRate);
     const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0);
   } catch {}
   try {
-    const a = new Audio(silentWavUrl()); a.loop = true; a.volume = 0.01;
-    a.setAttribute('playsinline', ''); a.play().catch(() => {});
+    if (!keepAlive) { keepAlive = new Audio(silentWavUrl()); keepAlive.loop = true; keepAlive.volume = 0.01; keepAlive.setAttribute('playsinline', ''); }
+    keepAlive.play().catch(() => {});
   } catch {}
+  checkAudioAlive();
   return c;
 }
 

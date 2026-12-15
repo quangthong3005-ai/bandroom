@@ -3,7 +3,7 @@
 import * as S from './sync.js';
 
 const K = { code: 'br.cloud.code', name: 'br.cloud.name', drafts: 'br.drafts', queue: 'br.cloud.queue', list: 'br.cloud.list' };
-export const EDIT_FIELDS = ['id', 'title', 'artist', 'key', 'bpm', 'timeSig', 'notes', 'chart', 'countIn', 'durationManual', 'createdBy', 'updatedAt'];
+export const EDIT_FIELDS = ['id', 'title', 'artist', 'key', 'bpm', 'timeSig', 'notes', 'lyrics', 'chart', 'countIn', 'durationManual', 'createdBy', 'updatedAt'];
 const MERGE_FIELDS = EDIT_FIELDS.filter(f => !['id', 'updatedAt'].includes(f));
 export const FIELD_LABEL = { title: 'tên bài', artist: 'ca sĩ', key: 'tone', bpm: 'BPM', timeSig: 'nhịp', notes: 'ghi chú', chart: 'hợp âm', countIn: 'đếm vào', createdBy: 'người tạo' };
 const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };

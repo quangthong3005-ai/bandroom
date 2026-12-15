@@ -1,7 +1,7 @@
 // Sheet rendering: chord chart (native), notation scores (VexFlow), images, PDF (pdf.js). Returns playhead controllers.
 import { getBlob, getArrayBuffer, getFileResponse } from './sync.js';
 import { renderChart } from './chart.js';
-import { loadVexFlow, renderScore, measureCap, timeSigOf, xAtTick } from './score.js';
+import { loadVexFlow, renderScore, measureCap, timeSigOf, xAtTick, transposeScore, applyLyrics } from './score.js';
 import { buildTimeline, barAt } from './theory.js';
 
 let pdfjsReady = null;
@@ -78,7 +78,9 @@ export async function renderSheets(el, song, opts = {}) {
     try {
       if (type === 'score') {
         const r = await getFileResponse(sh.file); if (!r) throw new Error('missing');
-        const score = await r.json();
+        let score = await r.json();
+        if (opts.chart?.semis) score = transposeScore(score, opts.chart.semis, opts.chart.targetKey);
+        if (opts.lyrics) score = applyLyrics(score, song, opts.lyrics);
         const VF = await loadVexFlow();
         if (el._tok !== token) return ctrls;
         const box = document.createElement('div'); box.className = 'score-box'; el.appendChild(box);

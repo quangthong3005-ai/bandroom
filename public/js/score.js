@@ -1,5 +1,5 @@
 import { stereoOut, scheduleClick, getCtx, stereoGain, connectRoute, routeFor, routingOn } from './audio.js';
-import { buildTimeline } from './theory.js';
+import { buildTimeline, transposeChord } from './theory.js';
 import { playCue } from './countgen.js';
 // BandRoom notation engine: score model + editing ops + VexFlow rendering + playback + MusicXML export.
 // Shared by the admin editor (read/write) and the member app (read-only with playhead).
@@ -135,6 +135,40 @@ export function shiftSemitone(k, dir, fifths) {
   if (a > 1) { const p = fromDia(dia(k) + 1); const target = midiOf(k) + 1; a = target - midiOf({ ...p, a: 0 }); return { ...p, a }; }
   if (a < -1) { const p = fromDia(dia(k) - 1); const target = midiOf(k) - 1; a = target - midiOf({ ...p, a: 0 }); return { ...p, a }; }
   return { ...k, a };
+}
+
+// spell a MIDI pitch in a key: prefer the key signature's note, then a natural, then ♯ in sharp keys / ♭ in flat keys
+export function spellMidi(midi, fifths, refOct) {
+  const opts = [];
+  for (const st of STEPS) for (const a of [-1, 0, 1]) { const pc = ((STEP_PC[st] + a) % 12 + 12) % 12; if (pc !== ((midi % 12) + 12) % 12) continue;
+    const o = Math.floor((midi - STEP_PC[st] - a) / 12) - 1; const score = (keyAlter(fifths, st) === a ? 0 : a === 0 ? 1 : (a > 0) === (fifths >= 0) ? 2 : 3); opts.push({ s: st, o, a, score }); }
+  opts.sort((x, y) => x.score - y.score); const b = opts[0]; return { s: b.s, o: b.o, a: b.a };
+}
+const FIFTHS_OF_SEMI = (f, n) => { let x = ((f + n * 7) % 12 + 12) % 12; if (x > 6) x -= 12; return x; }; // −6 … +6
+// whole score up/down n semitones (notes respelled in the new key, chord symbols transposed, rhythm slashes untouched)
+export function transposeScore(score, n, targetKey) {
+  if (!n) return score;
+  const sc = clone(score); const f = targetKey ? keyFifthsOf(targetKey) : FIFTHS_OF_SEMI(sc.keyFifths || 0, n);
+  sc.keyFifths = f;
+  for (const m of sc.measures) for (const evs of m.staves) for (const e of evs) {
+    if (e.ch) e.ch = transposeChord(e.ch, n, targetKey);
+    if (!e.r && !e.sl && e.keys) e.keys = e.keys.map(k => spellMidi(midiOf(k) + n, f));
+  }
+  return sc;
+}
+
+// put lyrics (bar → words) under the notes of each bar: one word per note, the rest on the last note; hand-entered lyrics win
+export function applyLyrics(score, song, bars) {
+  if (!bars || !Object.keys(bars).length) return score;
+  const sc = clone(score); const f = sc.firstBar ?? (sc.pickupTicks ? 1 : 0);
+  if (sc.measures.some(m => m.staves[0]?.some(e => e.ly))) return score;
+  for (const [n, text] of Object.entries(bars)) {
+    const m = sc.measures[f + +n - 1]; if (!m) continue;
+    const evs = (m.staves[0] || []).filter(e => !e.r); if (!evs.length) continue;
+    const words = String(text).split(/\s+/).filter(Boolean);
+    evs.forEach((e, i) => { const w = i < evs.length - 1 ? words[i] : words.slice(i).join(' '); if (w) e.ly = w; });
+  }
+  return sc;
 }
 
 // Rebar the whole score (after time signature / pickup change)

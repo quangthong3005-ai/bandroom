@@ -1,8 +1,8 @@
 // App-shell service worker. Content (sheets/stems) is cached separately by the app in 'bandroom-content-v1'.
-const VERSION = 'shell-v40';
+const VERSION = 'shell-v41';
 const SHELL = [
   './', 'index.html', 'app.css', 'config.js', 'manifest.webmanifest',
-  'js/app.js', 'js/audio.js', 'js/sync.js', 'js/sheet.js', 'js/theory.js', 'js/chart.js', 'js/score.js', 'js/live.js', 'js/outputs.js', 'js/cloud.js', 'js/mixer.js', 'js/countgen.js', 'vendor/qrcode.js', 'vendor/peerjs.min.js', 'vendor/nosleep.min.js',
+  'js/app.js', 'js/audio.js', 'js/sync.js', 'js/sheet.js', 'js/theory.js', 'js/chart.js', 'js/score.js', 'js/live.js', 'js/outputs.js', 'js/cloud.js', 'js/mixer.js', 'js/countgen.js', 'js/lyrics.js', 'vendor/qrcode.js', 'vendor/peerjs.min.js', 'vendor/nosleep.min.js',
   'vendor/vexflow/vexflow-bravura.js',
   'vendor/pdfjs/pdf.min.js', 'vendor/pdfjs/pdf.worker.min.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

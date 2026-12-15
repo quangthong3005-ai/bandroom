@@ -648,3 +648,49 @@ html .sheet.dark .cc { --cc-ink: #E8EAF2; --cc-line: #2A2F40; --cc-mu: #8C93A8; 
 .mx3-dev b { color: var(--tx); font-size: 13px; }
 .mx3-names { height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line2); background: var(--s2); font-size: 12px; font-weight: 700; color: var(--tx); }
 .outp-sys { font-size: 14px; }
+/* transpose chip */
+.trchip { gap: 4px; }
+.trchip button { min-width: 30px; height: 30px; border-radius: 8px; background: var(--s1); border: 1px solid var(--line2); color: var(--hl); font-size: 17px; font-weight: 800; line-height: 1; }
+.trchip b { min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+.trchip .trreset { font-size: 15px; }
+.icon-btn.lyon { width: auto; padding: 0 10px; font-weight: 800; font-size: 13px; }
+/* lyrics page */
+.lyr { --lyfs: 20px; padding: 6px 4px 40px; font-size: var(--lyfs); line-height: 1.55; color: var(--tx); }
+.lyr-tools { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 4px; }
+.lyr-tools .icon-btn { width: auto; padding: 0 10px; font-weight: 800; font-size: 14px; background: var(--s1); border: 1px solid var(--line); }
+.lyr-sec { margin: 10px 0 18px; padding: 8px 12px; border-left: 3px solid transparent; border-radius: 10px; transition: background-color .2s, border-color .2s; }
+.lyr-sec h3 { margin: 0 0 4px; font-size: .62em; text-transform: uppercase; letter-spacing: .08em; color: var(--hl); }
+.lyr-sec p { margin: 0; font-weight: 600; }
+.lyr-sec p.gap { height: .6em; }
+.lyr-sec.cur { background: var(--hlbg); border-left-color: var(--ac); }
+.sheet.dark .lyr { color: #E8EAF2; }
+/* member chord editor (Admin-style) */
+.ed-ch-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.ed-mode { flex: none; }
+.gpick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--mu); }
+.gpick label, .gsec-m label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 750; color: var(--mu); }
+.gpick select, .gsec-m select, .gsec-m input, .gpc { height: 36px; border: 1px solid var(--line2); border-radius: 9px; background: var(--field); color: var(--tx); font-size: 15px; padding: 0 8px; }
+.gsec-m input { width: 84px; }
+.gpc { flex: 1; min-width: 140px; }
+.gsec { border: 1px solid var(--line); border-radius: 12px; padding: 8px; margin: 8px 0; background: var(--s2); }
+.gsec-h { display: flex; align-items: center; gap: 8px; }
+.gname { flex: 1; min-width: 0; height: 38px; border: 1px solid var(--line2); border-radius: 9px; padding: 0 10px; font-size: 16px; font-weight: 800; background: var(--field); color: var(--tx); }
+.gbars { font-size: 12px; color: var(--mu); white-space: nowrap; }
+.gacts { display: flex; gap: 2px; }
+.gacts button { width: 32px; height: 32px; border-radius: 8px; background: var(--s1); border: 1px solid var(--line); color: var(--tx); font-size: 14px; }
+.gsec-m { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.gch { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.gcell { background: var(--s1); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: grid; gap: 4px; }
+.gcell input { width: 100%; height: 38px; border: 0; border-bottom: 1px solid var(--line); background: none; font-size: 20px; font-weight: 800; color: var(--tx); padding: 0 4px; }
+.gcell input:focus { border-bottom-color: var(--hl); }
+.gbeat { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+.gbeat button { width: 28px; height: 28px; border-radius: 7px; background: var(--s2); color: var(--hl); font-weight: 800; font-size: 15px; }
+.gbeat button[data-gb="x"] { color: var(--mu); font-size: 12px; }
+.gbeat b { font-size: 12.5px; color: var(--mu); }
+.gadd { border: 1.5px dashed var(--line2); border-radius: 10px; min-height: 74px; color: var(--hl); font-weight: 800; background: none; }
+.gnew { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 12.5px; color: var(--mu); font-weight: 700; }
+.gnew button { height: 32px; padding: 0 10px; border-radius: 9px; background: var(--hlbg); color: var(--hl); font-weight: 750; font-size: 13px; }
+#ed-lyrics { margin-top: 8px; font: 500 15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; height: auto; padding: 10px 12px; }
+
+.viewseg button { white-space: nowrap; }
+.icon-btn.lyon:not(.on) { opacity: .55; text-decoration: line-through; }
