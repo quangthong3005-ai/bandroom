@@ -6,6 +6,9 @@ import { openScoreEditor } from './score-editor.js';
 import * as CG from '/app/js/countgen.js';
 import { lyricBars } from '/app/js/lyrics.js';
 import * as SC from '/app/js/score.js';
+import { startI18n, getLang, setLang, LANGS } from '/app/js/i18n.js';
+startI18n();
+{ const ls = document.getElementById('lang'); if (ls) { ls.value = getLang(); ls.onchange = () => setLang(ls.value); } }
 const $ = (s, e = document) => e.querySelector(s);
 const $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -158,7 +161,7 @@ function songEditor(song) {
     <div class="grid">
       <label class="c3">Tên bài<input data-f="title" value="${esc(song.title)}"></label>
       <label class="c3">Ca sĩ / nghệ sĩ gốc<input data-f="artist" value="${esc(song.artist)}"></label>
-      <label class="c1">Tone<input data-f="key" value="${esc(song.key)}" placeholder="Am"></label>
+      <label class="c1">Key<input data-f="key" value="${esc(song.key)}" placeholder="Am"></label>
       <label class="c1">BPM<input data-f="bpm" type="number" step="0.01" value="${song.bpm || ''}"></label>
       <label class="c1">Nhịp<select data-f="timeSig">${['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'].map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="c1" title="Số ô đếm vào mặc định khi thành viên tập bài này (mỗi thành viên tự đổi được trên máy mình). Buổi diễn dùng phần đếm vào của setlist.">Đếm vào khi tập (ô)<input data-f="countIn" type="number" min="0" max="16" step="1" value="${song.countIn || 0}"></label>
@@ -166,8 +169,8 @@ function songEditor(song) {
       <label class="c1 owner-only" title="Thời điểm (giây) của phách 1 ô 1 (đầu intro) trong file backing">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
       <label class="c2">Thời lượng (khi chưa có backing)<input data-f="durationManual" placeholder="m:ss" value="${song.durationManual ? fmtT(song.durationManual) : ''}"></label>
       <label class="c6">Ghi chú hiện trên sheet<input data-f="notes" value="${esc(song.notes)}" placeholder="VD: Capo 2 · intro piano solo"></label>
-      <label class="c6">Lời bài hát <span class="help">[Verse] để chia đoạn · dấu <b>|</b> (hoặc xuống dòng) = sang ô nhịp kế tiếp để lời nằm đúng ô trên hợp âm/sheet</span><textarea data-f="lyrics" rows="8" class="lyr-ed" placeholder="[Verse 1]\nHolding me back | gravity's holding me back\nI want you to | hold out the palm of your hand">${esc(song.lyrics || '')}</textarea></label>
-      <div class="c6 trrow"><b>Đổi tone cả bài</b><span class="help">Chuyển hợp âm + tone gốc (thành viên vẫn tự chuyển tone riêng được)</span><button class="btn small" data-trall="-1">−½ cung</button><button class="btn small" data-trall="1">+½ cung</button></div>
+      <label class="c6">Lời bài hát <span class="help">[Verse] để chia đoạn · dấu <b>|</b> (hoặc xuống dòng) = sang ô nhịp kế tiếp để lời nằm đúng ô trên trang hợp âm</span><textarea data-f="lyrics" rows="8" class="lyr-ed" placeholder="[Verse 1]\nHolding me back | gravity's holding me back\nI want you to | hold out the palm of your hand">${esc(song.lyrics || '')}</textarea></label>
+      <div class="c6 trrow"><b>Transpose cả bài</b><span class="help">Đổi hẳn hợp âm + key gốc theo semitone (thành viên vẫn tự transpose riêng được)</span><button class="btn small" data-trall="-1">−1 semitone</button><span class="trnow">Key <b>${esc(song.key || '—')}</b></span><button class="btn small" data-trall="1">+1 semitone</button></div>
     </div>
     <div class="row-actions"><button class="btn danger owner-only" id="delsong">Xoá bài</button><span class="saved"></span></div></div>
 
@@ -234,7 +237,7 @@ function songEditor(song) {
     for (const sec of ch?.sections || []) for (const c of sec.chords || []) if (c.c) c.c = tr(c.c);
     if (ch?.pickupChords) ch.pickupChords = ch.pickupChords.map(c => typeof c === 'string' ? tr(c) : (c?.c ? { ...c, c: tr(c.c) } : c));
     if (nk) { song.key = nk; const ki = $('[data-f="key"]', main); if (ki) ki.value = nk; }
-    song.updatedAt = new Date().toISOString(); save(); renderChartEditor(); renderList(); toast(`Đã chuyển cả bài sang ${nk || (n > 0 ? '+' : '') + n}`);
+    song.updatedAt = new Date().toISOString(); save(); renderChartEditor(); renderList(); { const tn = $('.trnow b', main); if (tn) tn.textContent = nk || '—'; } toast(`Đã transpose ${n > 0 ? '+' : ''}${n} semitone${nk ? ' → key ' + nk : ''}`);
   });
   $('#delsong').onclick = async () => {
     if (!confirm(`Xoá bài "${song.title}" cùng toàn bộ sheet & stems?`)) return;
@@ -701,7 +704,7 @@ function setlistEditor(sl) {
         <div class="total" id="total"></div>
         <div class="items" id="items"></div>
         <div class="row-actions"><button class="btn small" id="addbrk">+ Thêm đoạn nghỉ</button></div>
-        <div class="help">Kéo ⋮⋮ để sắp xếp. "Tone" để trống = dùng tone gốc của bài. Ghi chú hiện to trên màn hình thành viên khi diễn.</div>
+        <div class="help">Kéo ⋮⋮ để sắp xếp. "Key" để trống = dùng key gốc của bài. Ghi chú hiện to trên màn hình thành viên khi diễn.</div>
       </div>
       <div class="picker"><input id="pf" placeholder="Tìm bài để thêm…"><div id="plist" style="margin-top:8px"></div></div>
     </div>`;
@@ -747,7 +750,7 @@ function setlistEditor(sl) {
       const tm = s ? tempoMarkers(s) : [];
       return `<div class="it" draggable="true" data-i="${i}"><span class="handle">⋮⋮</span><span class="n">${++n}</span>
         <b>${esc(s?.title || '(bài đã xoá)')}<small>${esc(s?.key || '?')} · ${tm.map((x, k) => (k ? `ô ${x.bar}: ` : '') + x.bpm + ' ' + x.timeSig).join(' → ') || '? BPM'} · ${fmtT(s?.duration || (tlS && !tlS.noTempo ? tlS.end : 0))}</small></b>
-        <input data-k="key" value="${esc(it.key)}" placeholder="${esc(s?.key || 'Tone')}" title="Đổi tone cho buổi này">
+        <input data-k="key" value="${esc(it.key)}" placeholder="${esc(s?.key || 'Key')}" title="Transpose cho buổi này">
         <input data-k="note" value="${esc(it.note)}" placeholder="Ghi chú (VD: nối liền bài sau)">
         <button class="x" data-rm="${i}">×</button></div>`;
     }).join('') || '<div class="placeholder">Bấm bài bên phải để thêm vào setlist</div>';

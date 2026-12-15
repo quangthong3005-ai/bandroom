@@ -413,3 +413,7 @@ select.cg-say { height: 30px; font-size: 13px; padding: 0 6px; max-width: 190px;
 .lyr-ed { font: 500 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 160px; }
 .trrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .trrow .help { flex: 1 1 200px; }
+
+.top .langsel { flex: none; width: auto; background: rgba(255,255,255,.12); color: inherit; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 6px 8px; font: inherit; font-weight: 600; }
+.top .langsel option { color: #111; }
+.trrow .trnow { padding: 0 6px; }

@@ -1,0 +1,1196 @@
+// English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
+export default {
+"e": {"(hoặc xuống dòng) = sang ô nhịp kế tiếp để lời nằm đúng ô trên trang hợp âm": "(or a new line) = next bar, so lyrics sit under the right bar on the chords page",
+"hoặc xuống dòng = sang ô kế tiếp, để lời nằm đúng ô nhịp trên trang hợp âm.": "or a new line = next bar, so lyrics sit under the right bar on the chords page.",
+"Transpose cả bài": "Transpose whole song",
+"Đổi hẳn hợp âm + key gốc theo semitone (thành viên vẫn tự transpose riêng được)": "Permanently changes the chords + original key by semitones (members can still transpose on their own)",
+"−1 semitone": "−1 semitone",
+"ph": "bt",
+"Sửa hợp âm": "Edit chords",
+"Tiếng Việt giữ nguyên thuật ngữ tiếng Anh (Key, Count-in, Click…)": "Vietnamese keeps English music terms (Key, Count-in, Click…)",
+"nhanh": "faster",
+"🔒 theo Leader": "🔒 following Leader",
+"Theo Count": "Follow Count",
+"Theo Backing": "Follow Backing",
+"Theo Click": "Follow Click",
+"Ra": "Out",
+"Chia click": "Click subdivision",
+"Nghe sheet": "Hear sheet",
+"Xem app ↗": "View app ↗",
+"Publish cho band": "Publish to band",
+
+"\" — nhớ Publish": "\" — remember to Publish",
+"% lặp ô": "% repeat bar",
+"(Bluetooth trễ 150–300 ms).": "(Bluetooth adds 150–300 ms).",
+"(bài đã xoá)": "(song deleted)",
+"(gói Free).": "(Free plan).",
+"(hoặc xuống dòng) = sang ô nhịp kế tiếp để lời nằm đúng ô trên hợp âm/sheet": "(or a new line) = next bar, so lyrics sit under the right bar on the chords/sheet",
+"(mặc định)": "(default)",
+"(theo bài)": "(song default)",
+"+ Hợp âm": "+ Chord",
+"+ Khoá Fa": "+ Bass clef",
+"+ Khoá Sol": "+ Treble clef",
+"+ Piano (2 khuông)": "+ Piano (2 staves)",
+"+ Thêm": "+ Add",
+"+ Thêm đoạn nghỉ": "+ Add break",
+"+ Ô": "+ Bar",
+"+chữ thêm vào hợp âm ·": "+text added to the chord ·",
+", không đưa lên GitHub. Thành viên chỉ nhận sheet + thanh chạy.": ", not uploaded to GitHub. Members only get the sheet + playhead.",
+". Mỗi hợp âm = 1 ô.": ". Each chord = 1 bar.",
+". Nếu đây là Mac của Leader: tắt Admin (Ctrl+C trong Terminal) rồi chạy lại npm run admin.": ". If this is the Leader's Mac: quit Admin (Ctrl+C in Terminal) and run npm run admin again.",
+"0 = nghỉ tự do (không đếm, không chạy liền)": "0 = free break (no count, no auto-advance)",
+"0 ô": "0 bars",
+"1 hợp âm = 1 ô": "1 chord = 1 bar",
+"1 ô": "1 bar",
+"2 ô": "2 bars",
+": đoạn nào đổi nhịp/tempo thì chọn ở dòng Marker của đoạn đó — áp dụng từ đoạn đó trở đi. BPM tính theo phách của nhịp (6/8, 7/8 → BPM của nốt móc đơn).": ": if a section changes meter/tempo, set it on that section's Marker row — it applies from that section on. BPM follows the meter's beat (6/8, 7/8 → eighth-note BPM).",
+":2 phách": ":2 beats",
+"= 2 phách,": "= 2 beats,",
+"= lặp hợp âm trước 1 ô.": "= repeat previous chord for 1 bar.",
+"= lặp ô trước,": "= repeat previous bar,",
+"= nửa phách (chia tới 0.25),": "= half a beat (down to 0.25),",
+"= từ đoạn này đổi sang 6/8, 150 BPM.": "= from this section switch to 6/8, 150 BPM.",
+"= ô lấy đà 1 phách.": "= 1-beat pickup.",
+"= đoạn 8 ô không ghi hợp âm. Marker:": "= 8-bar section without chords. Marker:",
+"= đoạn không hợp âm,": "= section without chords,",
+"= đưa vào thư viện (ghi đè thông tin + hợp âm nếu bài đã có), sau đó bấm Publish để cả band nhận.": "= add to the library (overwrites info + chords if the song exists), then press Publish so the band gets it.",
+"= đổi nhịp/tempo.": "= meter/tempo change.",
+"Admin chưa bật kho bài online": "Admin hasn't enabled the online song store",
+"Admin chưa chạy lại — hãy mở lại BandRoom Admin.command": "Admin hasn't restarted — reopen BandRoom Admin.command",
+"Admin gửi cho bạn": "Admin sent you",
+"Admin hoặc thành viên có quyền soạn có thể thêm lời.": "Admin or members with edit rights can add lyrics.",
+"App chưa có mã buổi diễn — Leader mở Admin rồi Publish, sau đó đồng bộ lại app.": "The app has no show code yet — the Leader opens Admin and Publishes, then sync the app again.",
+"App tự chuyển tới bài Leader chọn. Chia click (×2 ×3 ÷2 ÷3) chỉnh ở khung metronome trên trang bài.": "The app jumps to the song the Leader picks. Click subdivision (×2 ×3 ÷2 ÷3) is set in the metronome panel on the song page.",
+"App đã tự đọc Count (tên đoạn + 1 2 3 4) khi phát, không cần gắn file. Chỉ tạo file khi muốn dùng ngoài app.": "The app speaks the Count (section name + 1 2 3 4) while playing — no file needed. Only make a file to use outside the app.",
+"BPM bài": "Song BPM",
+"Backing là file nén — nên dùng WAV 24-bit để chất lượng cao nhất.": "The backing is a compressed file — use 24-bit WAV for best quality.",
+"Backing track chưa tải về máy. Hãy online và đồng bộ (bật \"Tải backing track\" trong Cài đặt).": "Backing track not downloaded yet. Go online and sync (enable \"Download backing tracks\" in Settings).",
+"Bài chưa có BPM": "Song has no BPM",
+"Bài chưa có chord chart theo ô nhịp + BPM": "Song has no bar-based chord chart + BPM",
+"Bài chưa có trên máy — hãy đồng bộ": "Song isn't on this device yet — sync first",
+"Bài chờ duyệt": "Pending song",
+"Bài cuối": "Last song",
+"Bài cần chord chart chia đoạn + BPM để tạo Count": "Song needs a sectioned chord chart + BPM to make a Count",
+"Bài hát": "Songs",
+"Bài mới": "New song",
+"Bài mới — cả band thấy trong “Chờ duyệt” sau khi gửi": "New song — the band sees it in “Pending” after you send it",
+"Bài này chưa có lời.": "This song has no lyrics yet.",
+"Bài này chưa có sheet.": "This song has no sheet yet.",
+"Bài sau": "Next song",
+"Bài sau (→)": "Next song (→)",
+"Bài thành viên tạo hoặc cùng sửa trên điện thoại.": "Songs members created or edited together on their phones.",
+"Bài trước": "Previous song",
+"Bài trước (←)": "Previous song (←)",
+"Bài đã bị xoá": "Song was deleted",
+"Bình": "Normal",
+"Bôi đen đoạn SQL bên dưới rồi copy": "Select the SQL below and copy it",
+"Bù trễ máy này:": "Latency offset for this device:",
+"Bản mix ra FOH": "FOH mix",
+"Bản nhạc": "Score",
+"Bản nhạc chưa lưu. Đóng không lưu?": "Score not saved. Close without saving?",
+"Bản nhạc mới": "New score",
+"Bấm \"Tạo đoạn SQL\" và chạy nó trong Supabase trước": "Press \"Create SQL\" and run it in Supabase first",
+"Bấm OK để copy đoạn SQL; dán vào Supabase SQL Editor → Run. Mã cũ hết hiệu lực sau khi chạy.": "Press OK to copy the SQL; paste into Supabase SQL Editor → Run. The old code stops working after you run it.",
+"Bấm bài bên phải để thêm vào setlist": "Click a song on the right to add it to the setlist",
+"Bấm vào ô nhịp trong khung xem trước chord chart để tua tới đó. Thanh xanh chạy theo audio — dùng để kiểm tra \"Ô 1 bắt đầu lúc\".": "Click a bar in the chord chart preview to jump there. The blue bar follows the audio — use it to check \"Bar 1 starts at\".",
+"Bấm ▶ hoặc bấm vào một ô bên dưới": "Press ▶ or click a bar below",
+"Bấm ▶ để cả band vào": "Press ▶ to bring the band in",
+"Bật": "On",
+"Bật chia sẻ — tạo link mời": "Enable sharing — create invite link",
+"Bật metronome": "Turn on metronome",
+"Bắt đầu sau": "Start after",
+"Bắt đầu từ": "Start from",
+"Bắt đầu từ bài này": "Start from this song",
+"Bỏ phần của tôi, xem bản mới": "Discard my changes, view the new version",
+"Bỏ đếm vào": "Remove count-in",
+"Bớt": "Less",
+"Bớt phách": "Fewer beats",
+"CHỜ LEADER": "WAITING FOR LEADER",
+"Ca sĩ / nghệ sĩ": "Singer / artist",
+"Ca sĩ / nghệ sĩ gốc": "Original singer / artist",
+"Card nhiều cổng (vd Midas): Backing ra FOH, Count + click ra in-ear — dùng trên máy leader": "Multi-output interface (e.g. Midas): Backing to FOH, Count + click to in-ears — use on the leader's machine",
+"Chia kênh ra nhiều cổng": "Split channels to multiple outputs",
+"Chia phách": "Subdivision",
+"Chuyển hợp âm + tone gốc (thành viên vẫn tự chuyển tone riêng được)": "Changes the chords + original key (members can still transpose on their own)",
+"Chèn ô": "Insert bar",
+"Chèn ô trước ô đang chọn": "Insert a bar before the selected one",
+"Chưa chọn": "Not selected",
+"Chưa copy gì": "Nothing copied",
+"Chưa có ai kết nối": "Nobody connected yet",
+"Chưa có backing track.": "No backing track yet.",
+"Chưa có bài": "No songs",
+"Chưa có bài nào.": "No songs yet.",
+"Chưa có chart theo ô nhịp + BPM nên chưa kiểm tra được độ dài.": "No bar-based chart + BPM, so the length can't be checked yet.",
+"Chưa có dữ liệu": "No data yet",
+"Chưa có hợp âm.": "No chords yet.",
+"Chưa có mã buổi diễn — Leader cần Publish thư viện từ Admin.": "No show code yet — the Leader needs to Publish the library from Admin.",
+"Chưa có setlist": "No setlists yet",
+"Chưa có đoạn nào — chọn bên dưới để bắt đầu.": "No sections yet — pick one below to start.",
+"Chưa gửi": "Not sent",
+"Chưa kết nối được:": "Couldn't connect:",
+"Chưa đặt tên": "Untitled",
+"Chưa đồng bộ": "Not synced",
+"Chạm một ô để chạy từ ô đó": "Tap a bar to play from there",
+"Chạm tên bài: đưa cả band tới bài đó, chưa phát. ▶ bên phải: bắt đầu từ bài đó. Đang diễn: dùng thanh điều khiển ở cuối trang bài (Space = ▶/■, ← → = chuyển bài).": "Tap a song name: move the band to it without playing. ▶ on the right: start from that song. During the show: use the control bar at the bottom of the song page (Space = ▶/■, ← → = change song).",
+"Chạm để bật âm thanh và vào buổi diễn": "Tap to enable audio and join the show",
+"Chạy liền": "Auto-advance",
+"Chạy liền setlist": "Auto-advance setlist",
+"Chạy liền: hết bài → đoạn nghỉ → bài sau tự vào": "Auto-advance: end of song → break → next song starts automatically",
+"Chạy metronome": "Run metronome",
+"Chạy metronome theo marker nhịp/tempo của bài": "Run the metronome following the song's meter/tempo markers",
+"Chạy từ": "Play from",
+"Chấm dôi (.)": "Dot (.)",
+"Chấm tròn nhấp nháy theo phách": "Dot flashing on the beat",
+"Chế độ nhập nốt (N)": "Note input mode (N)",
+"Chỉ click": "Click only",
+"Chỉ điền nếu chính file backing đã có sẵn N ô click/đếm trước intro. App tự cộng vào 'Ô 1 bắt đầu lúc'. Không có thì để 0.": "Only fill this if the backing file itself already has N bars of click/count before the intro. The app adds it to 'Bar 1 starts at'. Otherwise leave 0.",
+"Chỉnh tempo": "Adjust tempo",
+"Chọn file": "Choose file",
+"Chọn hoặc thêm một bài hát / setlist ở cột trái.": "Pick or add a song / setlist in the left column.",
+"Chọn một nốt (không phải dấu lặng) để thêm lời": "Select a note (not a rest) to add lyrics",
+"Chỗ này chưa có hợp âm": "No chord here yet",
+"Chờ Leader bấm ▶": "Waiting for the Leader to press ▶",
+"Chờ duyệt": "Pending",
+"Chữ": "Text",
+"Chữ (Ctrl/⌘+T)": "Text (Ctrl/⌘+T)",
+"Chữ lớn hơn": "Bigger text",
+"Chữ nhỏ hơn": "Smaller text",
+"Click chia 3 (chùm ba)": "Triplet click",
+"Click của app": "App click",
+"Click của app chỉ dùng khi bài chưa có Count, và cho đoạn nghỉ giữa các bài.": "The app click is only used when the song has no Count, and for breaks between songs.",
+"Click gấp đôi (móc đơn)": "Double click (eighths)",
+"Click mỗi 2 phách": "Click every 2 beats",
+"Click mỗi 3 phách — 6/8, 12/8 theo nốt đen chấm": "Click every 3 beats — 6/8, 12/8 on dotted quarters",
+"Click trên máy này": "Click on this device",
+"Click độc lập": "Independent click",
+"Copy đoạn này:": "Copy this:",
+"Count (tuỳ chọn)": "Count (optional)",
+"Count (đếm + click)": "Count (count + click)",
+"Count do app lo: tự đọc tên đoạn + đếm và phát click ra cổng in-ear, theo chord chart.": "Count by the app: speaks section names + counts and plays click to the in-ear output, following the chord chart.",
+"Count do app tạo từ chord chart": "Count generated by the app from the chord chart",
+"Count và Backing cùng độ dài.": "Count and Backing are the same length.",
+"Cài app lên màn hình chính": "Install the app on your home screen",
+"Cài đặt": "Settings",
+"Cài đặt bản nhạc": "Score settings",
+"Cài đặt ứng dụng / Thêm vào màn hình chính": "Install app / Add to Home Screen",
+"Có bản cập nhật app — chạm để tải lại": "App update available — tap to reload",
+"Có mã mời của Admin thì bạn tạo bài, sửa thông tin và hợp âm ngay trên điện thoại. Bài gửi về Admin duyệt rồi mới tới cả band.": "With the Admin's invite code you can create songs and edit info and chords right on your phone. Songs go to Admin for approval before reaching the band.",
+"Cùng Wi-Fi với Mac": "Same Wi-Fi as the Mac",
+"Căn click với nhạc — Ô 1 bắt đầu lúc:": "Align click with the music — Bar 1 starts at:",
+"Cả band chạy chung một đồng hồ": "The whole band runs on one clock",
+"Cấu hình lại": "Reconfigure",
+"Cấu trúc & hợp âm (theo ô nhịp)": "Structure & chords (by bar)",
+"Cần có mạng để kiểm tra mã": "Internet needed to check the code",
+"Cần link mời của Admin.": "You need the Admin's invite link.",
+"Cần mã mời của Admin — nhập trong": "You need the Admin's invite code — enter it in",
+"Cập nhật BandRoom lên bản mới nhất? Admin sẽ tự khởi động lại (thư viện đang sửa được giữ nguyên).": "Update BandRoom to the latest version? Admin will restart itself (the library you're editing is kept).",
+"Danh sách buổi diễn": "Shows",
+"Danh sách bài": "Song list",
+"Duyệt & nhập": "Review & import",
+"Dài": "Long",
+"Dùng IP Mac hiện tại": "Use the Mac's current IP",
+"Dùng cho máy yếu/cũ nếu app bị tải lại khi phát stems": "For older/weak devices if the app reloads while playing stems",
+"Dùng làm track Count": "Use as Count track",
+"Dùng tai nghe": "Use headphones",
+"Dấu lặng": "Rest",
+"Dấu lặng (0)": "Rest (0)",
+"Dấu nối (T hoặc +)": "Tie (T or +)",
+"Dừng nhạc đúng phách 1 của ô 1 rồi bấm": "Stop the music exactly on beat 1 of bar 1, then press",
+"Dừng trước, rồi chọn ô để cả band vào từ ô đó": "Stop first, then pick a bar to bring the whole band in from there",
+"Dự phòng không có internet": "Offline fallback",
+"Ghi chú (VD: nối liền bài sau)": "Note (e.g. segue into next song)",
+"Ghi chú chung": "General notes",
+"Ghi chú của tôi": "My notes",
+"Ghi chú hiện trên sheet": "Notes shown on the sheet",
+"Giao diện": "Appearance",
+"Giáng": "Flat",
+"Giải phóng bộ nhớ; lần sau online sẽ tải lại": "Free up storage; it downloads again next time you're online",
+"Giảm": "Decrease",
+"Giờ": "Hours",
+"Gõ hợp âm rồi Enter — VD: C G Am F · Am:2 G:2 · %": "Type chords then Enter — e.g. C G Am F · Am:2 G:2 · %",
+"Gõ hợp âm ở trên để xem trước.": "Type chords above to preview.",
+"Gõ nhanh": "Quick entry",
+"Gõ theo nhịp (hoặc phím T)": "Tap the beat (or the T key)",
+"Gõ tiếp…": "Keep tapping…",
+"Gõ ≥ 4 lần · phím T": "Tap ≥ 4 times · T key",
+"Hiện lời": "Show lyrics",
+"Hiện lời dưới ô nhịp": "Show lyrics under the bars",
+"Hiện tên": "Show names",
+"Hiện tên thiết bị": "Show device names",
+"Hiện/ẩn lời dưới ô nhịp": "Show/hide lyrics under the bars",
+"Hoàn tác (⌘Z)": "Undo (⌘Z)",
+"Hoá biểu": "Key signature",
+"Huỷ": "Cancel",
+"Hôm nay": "Today",
+"Hạ 1 semitone": "Down 1 semitone",
+"Hết bài → bài sau tự vào đúng phách (kèm đoạn nghỉ nếu có). Bấm ▶ ở bài đầu.": "End of song → next song starts on the beat (with a break if set). Press ▶ on the first song.",
+"Hết setlist 🎉": "End of setlist 🎉",
+"Hợp âm": "Chords",
+"Hợp âm lấy đà (tuỳ chọn)": "Pickup chords (optional)",
+"Hợp âm trong ô lấy đà (tuỳ chọn)": "Chords in the pickup bar (optional)",
+"Hợp âm trên nốt (Ctrl/⌘+K)": "Chord above note (Ctrl/⌘+K)",
+"Kho bài online (thành viên soạn trên điện thoại)": "Online song store (members edit on their phones)",
+"Khoá Fa": "Bass clef",
+"Khoá Sol": "Treble clef",
+"Khoá Đô": "Alto clef",
+"Khuông nhạc": "Staff",
+"Khác": "Other",
+"Khác…": "Other…",
+"Không": "No",
+"Không bắt buộc — app tự đọc Count từ chord chart": "Optional — the app speaks the Count from the chord chart",
+"Không có": "None",
+"Không có file trên máy này — hãy chọn lại": "File isn't on this device — choose it again",
+"Không có internet để vào buổi diễn (cần 4G hoặc Wi-Fi có mạng).": "No internet to join the show (needs 4G or Wi-Fi with internet).",
+"Không có internet? Vào qua Wi-Fi của band": "No internet? Join via the band's Wi-Fi",
+"Không có kết quả": "No results",
+"Không cập nhật được:": "Couldn't update:",
+"Không kết nối được internet để mở buổi diễn.": "Couldn't reach the internet to open the show.",
+"Không mở được sheet:": "Couldn't open the sheet:",
+"Không nạp được backing track.": "Couldn't load the backing track.",
+"Không thấy server Live Sync ở": "Live Sync server not found at",
+"Không thấy địa chỉ Wi-Fi của Mac — hãy bật Wi-Fi/hotspot.": "Can't find the Mac's Wi-Fi address — turn on Wi-Fi/hotspot.",
+"Không tìm thấy": "Not found",
+"Không tìm thấy bài": "Song not found",
+"Không tìm thấy bài này — thử Đồng bộ.": "Can't find this song — try Sync.",
+"Không tạo được MP3:": "Couldn't create MP3:",
+"Không tải được thư viện (": "Couldn't load the library (",
+"Không tải được thư viện kết nối": "Couldn't load the connection library",
+"Không đếm": "No count",
+"Không đếm vào": "No count-in",
+"Không đếm vào khi tập bài này": "No count-in when practicing this song",
+"Kiểm tra lại URL và anon key": "Check the URL and anon key",
+"Kiểu": "Type",
+"Kéo thả sheet PDF / PNG / JPG vào đây hoặc bấm để chọn": "Drop sheet PDF / PNG / JPG here or click to choose",
+"Kéo ⋮⋮ để sắp xếp. \"Tone\" để trống = dùng tone gốc của bài. Ghi chú hiện to trên màn hình thành viên khi diễn.": "Drag ⋮⋮ to reorder. Leave \"Key\" empty = use the song's original key. Notes show large on members' screens during the show.",
+"Ký hiệu tiết tấu (/) — chỉ thể hiện nhịp, không cần cao độ. Gõ A–G lên một dấu tiết tấu để đổi thành nốt cụ thể.": "Rhythm slash (/) — rhythm only, no pitch. Type A–G on a slash to turn it into a specific note.",
+"Kết nối mạng rồi bấm đồng bộ để tải setlist, sheet và backing track về máy.": "Get online, then press sync to download setlists, sheets and backing tracks.",
+"Kết thúc": "End",
+"Kết thúc buổi diễn? Máy thành viên sẽ thoát khỏi buổi diễn.": "End the show? Members' devices will leave the show.",
+"Leader chưa mở buổi diễn. Đợi Leader bấm \"Làm Leader\" — app sẽ tự thử lại.": "The Leader hasn't opened the show. Wait for the Leader to press \"Be Leader\" — the app retries automatically.",
+"Leader mở buổi diễn trước, sau đó bạn bấm vào. Dùng 4G hoặc Wi-Fi có internet.": "The Leader opens the show first, then you join. Use 4G or Wi-Fi with internet.",
+"Leader thấy bạn chơi gì khi vào buổi diễn": "The Leader sees what you play when you join the show",
+"Leader đã kết thúc buổi diễn": "The Leader ended the show",
+"Link cũ hết hiệu lực": "Old link no longer works",
+"Link internet chỉ chạy khi Mac đang mở Admin.": "The internet link only works while the Mac has Admin open.",
+"Live — buổi diễn": "Live — show",
+"Làm lại (⇧⌘Z)": "Redo (⇧⌘Z)",
+"Làm tròn": "Round",
+"Lên": "Up",
+"Lùi 5 giây": "Back 5 seconds",
+"Lưu": "Save",
+"Lưu & gửi": "Save & send",
+"Lưu & kiểm tra": "Save & check",
+"Lưu vào bài": "Save to song",
+"Lấy hợp âm từ chord chart của bài": "Take chords from the song's chord chart",
+"Lấy đà": "Pickup",
+"Lần cuối:": "Last:",
+"Lặng": "Rest",
+"Lặp": "Loop",
+"Lặp đoạn cần có hợp âm theo đoạn": "Loop needs chords per section",
+"Lặp đoạn:": "Loop section:",
+"Lỗi cập nhật:": "Update error:",
+"Lỗi kết nối kho bài (": "Song store connection error (",
+"Lỗi kết nối:": "Connection error:",
+"Lỗi lưu:": "Save error:",
+"Lỗi tải": "Load error",
+"Lỗi:": "Error:",
+"Lời": "Lyrics",
+"Lời bài hát": "Lyrics",
+"Lời bài hát (Ctrl/⌘+L)": "Lyrics (Ctrl/⌘+L)",
+"M = tắt tiếng · S = chỉ nghe phần đó (solo). Mix được lưu riêng trên máy bạn.": "M = mute · S = solo. Your mix is saved on your device only.",
+"Mac chưa có mạng Wi-Fi/LAN.": "The Mac has no Wi-Fi/LAN network.",
+"Mac chưa kết nối Wi-Fi/LAN nào": "The Mac isn't connected to any Wi-Fi/LAN",
+"Menu trình duyệt ⋮ →": "Browser menu ⋮ →",
+"Metronome sẽ chạy từ": "Metronome will run from",
+"Metronome sẽ chạy từ ô": "Metronome will run from bar",
+"Máy này có 2 cổng ra — cắm card nhiều kênh để chia từng kênh ra cổng riêng.": "This device has 2 outputs — connect a multichannel interface to split each channel to its own output.",
+"Máy này là Leader": "This device is the Leader",
+"Mã buổi diễn:": "Show code:",
+"Mã không đúng": "Wrong code",
+"Mã mời": "Invite code",
+"Mã mời cho thành viên:": "Invite code for members:",
+"Mã mời mới:": "New invite code:",
+"Móc ba": "32nd note",
+"Móc kép": "16th note",
+"Móc đơn": "8th note",
+"Mất kết nối…": "Connection lost…",
+"Mỗi bài 2 file, xuất từ cùng một điểm bắt đầu. File gốc giữ nguyên (không nén, không đổi sample rate), chỉ lưu trên Mac này ở thư mục": "Each song has 2 files exported from the same start point. Originals are kept as-is (no compression, no sample-rate change), stored only on this Mac in the folder",
+"Mỗi đoạn mở bằng": "Each section starts with",
+"Mỗi đoạn mở đầu bằng": "Each section starts with",
+"Mời người soạn bài": "Invite song editors",
+"Mở": "Open",
+"Mở Live (Leader)": "Open Live (Leader)",
+"Mở buổi diễn (online)": "Open show (online)",
+"Mở buổi diễn qua mạng nội bộ (không cần internet)": "Open show over the local network (no internet needed)",
+"Mở được bằng MuseScore, Sibelius, Finale…": "Opens in MuseScore, Sibelius, Finale…",
+"Nghe click qua tai nghe điện thoại. Tắt nếu chỉ cần xem sheet + thanh chạy": "Hear the click through your phone's headphones. Turn off if you only need the sheet + playhead",
+"Nghe máy mình": "If my device sounds",
+"Nghe thử & căn \"Ô 1 bắt đầu lúc\"": "Preview & align \"Bar 1 starts at\"",
+"Nghỉ": "Break",
+"Nghỉ tự do": "Free break",
+"Ngày": "Days",
+"Ngày mai": "Tomorrow",
+"Người có link được tạo bài, sửa thông tin và hợp âm. Không xoá, không publish, không xuất PDF, không sửa sheet, không tải file.": "People with the link can create songs and edit info and chords. No deleting, publishing, PDF export, sheet editing or file uploads.",
+"Người soạn bài · chỉ tạo bài, sửa thông tin & hợp âm": "Song editor · only creates songs, edits info & chords",
+"Nháy theo nhịp": "Flash on the beat",
+"Nhân bản": "Duplicate",
+"Nhân bản đoạn": "Duplicate section",
+"Nhân đôi": "Double",
+"Nhấn phách 1": "Accent beat 1",
+"Nhấn phách 1:": "Accent beat 1:",
+"Nhập BPM trước (hoặc bấm Tap theo bài)": "Enter BPM first (or Tap along with the song)",
+"Nhập lại": "Re-enter",
+"Nhập nhanh bằng chữ": "Quick text entry",
+"Nhập tên bài": "Enter song title",
+"Nhập tên của bạn": "Enter your name",
+"Nhịp": "Meter",
+"Nâng 1 semitone": "Up 1 semitone",
+"Nền đen hoàn toàn cho hợp âm và sheet khi diễn": "Pure black background for chords and sheet during the show",
+"Nốt": "Note",
+"Nốt tròn": "Whole note",
+"Nốt trắng": "Half note",
+"Nốt đen": "Quarter note",
+"Offline · dùng dữ liệu đã tải": "Offline · using downloaded data",
+"Phát": "Play",
+"Phát / dừng cả band (Space)": "Play / stop the whole band (Space)",
+"Phát Backing ra FOH, Count + click ra in-ear (bật định tuyến cổng ra bên dưới) và điều khiển cả band.": "Plays Backing to FOH, Count + click to in-ears (enable output routing below) and controls the whole band.",
+"Phát backing/click trên máy này": "Play backing/click on this device",
+"Phát ra": "Output",
+"Phát tiếng bíp thử ra cổng này": "Play a test beep on this output",
+"Phát từ ô đang chọn (Space)": "Play from the selected bar (Space)",
+"Phóng to": "Zoom in",
+"Phần tôi chơi": "My part",
+"Publish thư viện hiện tại cho cả band? (git commit + push)": "Publish the current library to the whole band? (git commit + push)",
+"Qua internet (mọi nơi)": "Over the internet (anywhere)",
+"Rời": "Leave",
+"Safari → nút Chia sẻ": "Safari → Share button",
+"Setlist chưa có bài": "Setlist has no songs",
+"Setlist trống": "Empty setlist",
+"Sheet & bản nhạc": "Sheets & scores",
+"Sheet chưa tải về máy — cần online để đồng bộ.": "Sheet not downloaded — go online to sync.",
+"Sheet đen tuyền": "Pitch-black sheet",
+"Soạn bài": "Write song",
+"Soạn bài cùng band": "Write songs with the band",
+"Soạn bản nhạc mới": "Write a new score",
+"Sáng": "Light",
+"Sáng dễ nhìn ban ngày · Tối đỡ chói khi diễn": "Light is easy to read in daylight · Dark is easier on the eyes on stage",
+"Sắp diễn": "Upcoming",
+"SẴN SÀNG": "READY",
+"Sẵn sàng": "Ready",
+"Số nguyên": "Whole number",
+"Số phách": "Beats",
+"Số ô": "Bars",
+"Số ô đếm vào khi tập (chỉ trên máy này)": "Count-in bars when practicing (this device only)",
+"Số ô đếm vào mặc định khi thành viên tập bài này (mỗi thành viên tự đổi được trên máy mình). Buổi diễn dùng phần đếm vào của setlist.": "Default count-in bars when members practice this song (each member can change it on their device). Shows use the setlist's count-in.",
+"Số ô đếm vào ở đầu sheet (0 = không có):": "Count-in bars at the start of the sheet (0 = none):",
+"Sửa": "Edit",
+"Sửa bài": "Edit song",
+"Sửa bài đã có": "Edit existing song",
+"Sửa bài đã duyệt — gửi Admin duyệt lại": "Edit approved song — send to Admin for re-approval",
+"Tempo bài": "Song tempo",
+"Tempo ngoài khoảng 20–400": "Tempo out of range 20–400",
+"Thay track Count hiện tại bằng Count vừa tạo?": "Replace the current Count track with the new Count?",
+"Theo cài đặt hệ thống": "System default",
+"Theo hệ thống": "System",
+"Theo hệ thống (loa/tai nghe đang chọn của máy)": "System (current speaker/headphones)",
+"Theo máy": "Device",
+"Theo ô nhịp": "By bar",
+"Thiết bị": "Device",
+"Thiếu file backing trên máy": "Missing backing file on this device",
+"Thoát": "Exit",
+"Thu nhỏ": "Zoom out",
+"Thành viên": "Member",
+"Thành viên có mã mời được tạo bài, sửa thông tin & hợp âm ngay trên điện thoại, ở đâu cũng được, kể cả khi Mac tắt. Bài vào đây chờ bạn nhập vào thư viện.": "Members with the invite code can create songs and edit info & chords on their phones, anywhere, even with the Mac off. Songs land here waiting for you to import them into the library.",
+"Thành viên khác": "Other members",
+"Thành viên mở app → tab Live →": "Members open the app → Live tab →",
+"Thành viên quét mã bên dưới (cùng Wi-Fi với Mac).": "Members scan the code below (same Wi-Fi as the Mac).",
+"Thành viên quét mã để vào": "Members scan the code to join",
+"Thành viên vào bằng app (online) với mã này — tự có sau khi Publish.": "Members join via the app (online) with this code — available after Publish.",
+"Thành viên: app → Cài đặt →": "Members: app → Settings →",
+"Thêm": "Add",
+"Thêm chord chart (chia đoạn) để app tự đọc Count; hiện chỉ có click.": "Add a chord chart (with sections) so the app can speak the Count; only click for now.",
+"Thêm hợp âm: mặc định": "Add chord: default",
+"Thêm phách": "More beats",
+"Thêm vào MH chính": "Add to Home Screen",
+"Thêm ô nhịp cuối (Ctrl/⌘+B)": "Add a bar at the end (Ctrl/⌘+B)",
+"Thêm đoạn:": "Add section:",
+"Thông tin": "Info",
+"Thăng": "Sharp",
+"Thời lượng (khi chưa có backing)": "Duration (when there's no backing)",
+"Thời điểm (giây) của phách 1 ô 1 (đầu intro) trong file backing": "Time (seconds) of beat 1, bar 1 (start of intro) in the backing file",
+"Thứ tự diễn": "Show order",
+"Thứ tự hiện trong app: chord chart (nếu có) → các sheet theo thứ tự ở đây. Bản nhạc soạn trong BandRoom có thanh chạy theo backing track.": "Order in the app: chord chart (if any) → the sheets in this order. Scores written in BandRoom have a playhead that follows the backing track.",
+"Thử": "Test",
+"Thử trên điện thoại cùng Wi-Fi:": "Try on a phone on the same Wi-Fi:",
+"Tiếng sheet": "Sheet sound",
+"Tiếp theo": "Next",
+"Tiếp:": "Next:",
+"Tiết kiệm RAM": "Save RAM",
+"Tiết tấu": "Rhythm",
+"Transpose theo semitone (chỉ trên máy này)": "Transpose by semitone (this device only)",
+"Trình duyệt này không chọn được card (dùng Chrome)": "This browser can't choose an interface (use Chrome)",
+"Trước": "Previous",
+"Tuỳ chỉnh": "Custom",
+"Tác giả / nghệ sĩ": "Composer / artist",
+"Tên (VD: Piano, Sax)": "Name (e.g. Piano, Sax)",
+"Tên band": "Band name",
+"Tên buổi diễn": "Show name",
+"Tên bài": "Song title",
+"Tên bài hát?": "Song title?",
+"Tên bản nhạc": "Score title",
+"Tên của bạn": "Your name",
+"Tên setlist / buổi diễn?": "Setlist / show name?",
+"Tên setlist mới?": "New setlist name?",
+"Tên đoạn": "Section name",
+"Tên đoạn nghỉ (VD: Chuyển bài, MC nói)": "Break name (e.g. Changeover, MC talk)",
+"Tìm bài để thêm…": "Search songs to add…",
+"Tìm bài, ca sĩ, tone…": "Search songs, artists, key…",
+"Tìm…": "Search…",
+"Tăng": "Increase",
+"Tạo link qua internet": "Create internet link",
+"Tạo lại": "Regenerate",
+"Tạo đoạn SQL": "Create SQL",
+"Tạo:": "Created:",
+"Tải backing track về máy": "Download backing tracks",
+"Tải lại trang": "Reload page",
+"Tập với stems": "Practice with stems",
+"Tắt": "Off",
+"Tắt chia sẻ": "Disable sharing",
+"Tắt chia sẻ? Người đang có link sẽ không vào được nữa.": "Disable sharing? People with the link won't be able to get in anymore.",
+"Tắt link internet": "Disable internet link",
+"Tắt nếu chỉ muốn xem sheet + thanh chạy": "Turn off if you only want the sheet + playhead",
+"Tắt nếu máy ít dung lượng — chỉ tải sheet": "Turn off if storage is low — only sheets are downloaded",
+"Tốc độ click": "Click rate",
+"Tốc độ tập": "Practice speed",
+"Tối (sân khấu)": "Dark (stage)",
+"Tới 5 giây": "Forward 5 seconds",
+"Từ ô 1": "From bar 1",
+"Từ ô lấy đà": "From the pickup",
+"Tự tắt phần của tôi": "Mute my part",
+"Tự động": "Auto",
+"Tự động:": "Auto:",
+"VD: vào chorus 2 đổi tiếng clean…": "e.g. switch to clean tone at chorus 2…",
+"Vào": "Join",
+"Vào buổi diễn": "Join show",
+"Vào qua mạng nội bộ (không cần internet)": "Join over the local network (no internet needed)",
+"Về key gốc": "Back to original key",
+"Về đầu": "To start",
+"Xem trước": "Preview",
+"Xem trước / xuất file": "Preview / export file",
+"Xong — vào tab Bài hát → ＋ Tạo bài": "Done — go to Songs → ＋ New song",
+"Xoá": "Delete",
+"Xoá bài": "Delete song",
+"Xoá bài này khỏi kho online? (Không ảnh hưởng thư viện)": "Delete this song from the online store? (The library isn't affected)",
+"Xoá dữ liệu offline": "Clear offline data",
+"Xoá hợp âm": "Delete chord",
+"Xoá khỏi kho": "Remove from store",
+"Xoá setlist": "Delete setlist",
+"Xoá setlist này?": "Delete this setlist?",
+"Xoá sheet này?": "Delete this sheet?",
+"Xoá stems cũ": "Delete old stems",
+"Xoá toàn bộ sheet & backing track đã tải?": "Delete all downloaded sheets & backing tracks?",
+"Xoá ô": "Delete bar",
+"Xoá ô đang chọn": "Delete the selected bar",
+"Xoá đoạn": "Delete section",
+"Xuất PDF hợp âm": "Export chord PDF",
+"Xuất sang sheet": "Export to sheet",
+"Xuống": "Down",
+"[Lấy đà 1] G": "[Pickup 1] G",
+"[Solo 8 ô]": "[Solo 8 bars]",
+"[Tên đoạn]": "[Section name]",
+"[Tên]": "[Name]",
+"[Verse] để chia đoạn · dấu": "[Verse] to split sections · the",
+"backing gốc lưu trong media/": "original backings stored in media/",
+"bài": "songs",
+"bài mới": "new songs",
+"bài · tổng thời lượng (gồm đoạn nghỉ có đếm ô)": "songs · total length (including counted breaks)",
+"bật": "on",
+"ca sĩ": "artist",
+"chưa có afconvert/ffmpeg — AIFF sẽ không tự đổi sang WAV": "no afconvert/ffmpeg — AIFF won't be converted to WAV automatically",
+"chưa có ngày": "no date",
+"chưa lưu": "unsaved",
+"chưa tải": "not downloaded",
+"chấm": "dot",
+"chấm ·": "dot ·",
+"chậm": "slower",
+"chỗ đặt hợp âm": "chord slot",
+"copy/dán ô · nốt · hợp âm (trỏ chuột vào) ·": "copy/paste bars · notes · chords (hover) ·",
+"còn": "left",
+"có dây": "wired",
+"của": "of",
+"của bài này?": "for this song?",
+"của setlist": "of the setlist",
+"di chuyển ·": "move ·",
+"dài": "longer",
+"dán vào đây:": "paste here:",
+"dấu lặng": "rest",
+"dấu tiết tấu": "rhythm slash",
+"ghi chú": "note",
+"giây": "seconds",
+"giữ": "hold",
+"hoặc xuống dòng = sang ô kế tiếp, để lời nằm đúng ô nhịp trên hợp âm và sheet.": "or a new line = next bar, so lyrics sit under the right bar on the chords and sheet.",
+"hơn band → kéo sang +,": "than the band → drag to +,",
+"hơn → kéo sang −": "→ drag to −",
+"hết bài": "end of song",
+"hợp âm": "chord",
+"không có quyền": "no permission",
+"không tên": "untitled",
+"không đếm vào (bấm \"＋ Thêm đếm vào\" để thêm)": "no count-in (press \"＋ Add count-in\" to add one)",
+"kênh": "channel",
+"lấy đà": "pickup",
+"lặng ·": "rest ·",
+"mạng nội bộ": "local network",
+"nghỉ tự do trước": "free break before",
+"người": "person",
+"người tạo": "creator",
+"ngắn": "shorter",
+"như hợp âm. Dấu": "like chords. The",
+"nhập nốt ·": "note input ·",
+"nhịp": "meter",
+"nốt": "note",
+"nốt ·": "note ·",
+"nửa cung ·": "semitone ·",
+"phát": "play",
+"quãng 8 ·": "octave ·",
+"rồi": "then",
+"stems cũ": "old stems",
+"stems cũ? Thành viên sẽ không còn tập với stems của bài này.": "old stems? Members won't be able to practice with this song's stems anymore.",
+"sửa bài đã có": "edit existing song",
+"theo bài": "song default",
+"theo bài (": "song default (",
+"theo nhịp của đoạn; chỉnh bằng −/+ hoặc gõ số phách (bước 0.25). Vạch xanh đậm = vạch nhịp.": "follows the section's meter; adjust with −/+ or type the beats (steps of 0.25). Dark blue line = barline.",
+"thành viên": "members",
+"thành viên khác": "other members",
+"thư mục chưa là git repo": "folder isn't a git repo",
+"tiết tấu": "rhythm",
+"tiết tấu ·": "rhythm ·",
+"trước intro": "before the intro",
+"trường độ ·": "duration ·",
+"trống": "empty",
+"tuỳ chọn": "optional",
+"tên bài": "song title",
+"tắt": "off",
+"tổng": "total",
+"tự do": "free",
+"và khoá": "and clef",
+"vào từ": "start at",
+"vào ô": "at bar",
+"xoá ·": "delete ·",
+"· Enter: lưu & sang nốt kế · Esc: thoát": "· Enter: save & next note · Esc: exit",
+"· bù": "· offset",
+"· bản": "· version",
+"· chỉ xem": "· view only",
+"· có click": "· with click",
+"· dài bằng backing": "· same length as backing",
+"· gõ thêm cho chính xác": "· keep tapping for accuracy",
+"· hợp âm": "· chords",
+"· không click": "· no click",
+"· lệch": "· off by",
+"· sửa:": "· edited:",
+"· vào lúc": "· starts at",
+"· đã nhập": "· imported",
+"Áp dụng": "Apply",
+"Áp dụng sau khi mở lại app": "Applies after reopening the app",
+"Âm lượng": "Volume",
+"Âm lượng click": "Click volume",
+"Âm thanh ra (máy leader)": "Audio output (leader's device)",
+"Âm thanh vừa được khởi động lại — bấm ▶ lần nữa": "Audio was just restarted — press ▶ again",
+"Ô": "Bar",
+"Ô 1": "Bar 1",
+"Ô 1 bắt đầu lúc (giây)": "Bar 1 starts at (seconds)",
+"Ô click có sẵn trong file": "Click bars already in the file",
+"Ô lấy đà": "Pickup bar",
+"Ô lấy đà (phách)": "Pickup (beats)",
+"Ô này có nốt. Xoá?": "This bar has notes. Delete?",
+"ô": "bar",
+"ô lấy đà": "pickup bar",
+"ô đã chọn": "selected bars",
+"ĐANG DIỄN": "PLAYING",
+"ĐANG DỪNG": "STOPPED",
+"ĐOẠN NGHỈ": "BREAK",
+"Đang cập nhật…": "Updating…",
+"Đang gửi…": "Sending…",
+"Đang kiểm tra mã…": "Checking code…",
+"Đang kết nối (": "Connecting (",
+"Đang kết nối…": "Connecting…",
+"Đang mở link…": "Opening link…",
+"Đang nhập": "Importing",
+"Đang nén…": "Compressing…",
+"Đang nạp backing track…": "Loading backing track…",
+"Đang nạp track Count…": "Loading Count track…",
+"Đang nạp…": "Loading…",
+"Đang offline": "Offline",
+"Đang offline — dùng dữ liệu đã tải": "Offline — using downloaded data",
+"Đang publish…": "Publishing…",
+"Đang tạo…": "Creating…",
+"Đang tải lên": "Uploading",
+"Đang đọc file gốc…": "Reading original file…",
+"Đang đồng bộ… nếu bài vừa được thêm, chờ vài giây.": "Syncing… if the song was just added, wait a few seconds.",
+"Điện thoại / Safari: đổi loa, tai nghe, Bluetooth hay AirPlay ở Trung tâm điều khiển (iPhone) hoặc thanh âm lượng (Android) — app phát theo đó.": "Phone / Safari: switch speakers, headphones, Bluetooth or AirPlay in Control Center (iPhone) or the volume panel (Android) — the app follows it.",
+"Đoạn": "Section",
+"Đoạn không ghi hợp âm: số ô": "Section without chords: bars",
+"Đã bật kho bài online — bấm Publish để app thành viên nhận": "Online song store enabled — press Publish so the members' app gets it",
+"Đã copy": "Copied",
+"Đã copy link": "Link copied",
+"Đã copy mã mời": "Invite code copied",
+"Đã copy đoạn SQL — dán vào Supabase SQL Editor rồi bấm Run": "SQL copied — paste into Supabase SQL Editor and press Run",
+"Đã có mã — bạn soạn bài được": "Code accepted — you can write songs",
+"Đã có một Leader khác đang mở buổi diễn này (máy khác hoặc tab khác).": "Another Leader is already running this show (another device or tab).",
+"Đã cập nhật": "Updated",
+"Đã cập nhật ✓": "Updated ✓",
+"Đã diễn": "Played",
+"Đã duyệt": "Approved",
+"Đã dán nốt": "Notes pasted",
+"Đã dừng": "Stopped",
+"Đã gắn Count vào bài ✓": "Count attached to the song ✓",
+"Đã lưu": "Saved",
+"Đã lưu bản nhạc ✓": "Score saved ✓",
+"Đã lưu trên máy — sẽ tự gửi khi có mạng": "Saved on this device — will send when online",
+"Đã lưu trên máy. Chưa gửi được:": "Saved on this device. Couldn't send yet:",
+"Đã lưu — bấm Publish để gửi cho band": "Saved — press Publish to send to the band",
+"Đã lưu ✓": "Saved ✓",
+"Đã nhập \"": "Imported \"",
+"Đã sửa:": "Edited:",
+"Đã thêm sheet": "Sheet added",
+"Đã tua tới ô": "Jumped to bar",
+"Đã tải bản mới — đang khởi động lại…": "New version downloaded — restarting…",
+"Đã tải offline": "Downloaded for offline",
+"Đã tắt chạy liền": "Auto-advance off",
+"Đã tắt phần của bạn": "Your part is muted",
+"Đã vào buổi diễn": "Joined the show",
+"Đã xoá": "Deleted",
+"Đã xoá mã mời": "Invite code deleted",
+"Đã xoá.": "Deleted.",
+"Đã đặt điểm A — bấm lần nữa để đặt B": "Point A set — press again to set B",
+"Đã đổi mã — nhớ Publish": "Code changed — remember to Publish",
+"Đóng": "Close",
+"Đầu bài": "Start of song",
+"Đặt": "Set",
+"Đặt = vị trí hiện tại": "Set = current position",
+"Đặt BPM vào": "Set BPM to",
+"ĐẾM VÀO": "COUNT-IN",
+"Đếm": "Count",
+"Đếm 1 ô": "Count 1 bar",
+"Đếm 2 ô": "Count 2 bars",
+"Đếm trước mỗi đoạn": "Count before each section",
+"Đếm vào": "Count-in",
+"Đếm vào khi tập (ô)": "Count-in when practicing (bars)",
+"Đếm vào trước": "Count-in before",
+"Đếm vào…": "Count-in…",
+"Đếm:": "Count:",
+"Địa chỉ Mac trên router của band (IP cố định) — dùng cho nút \"Vào qua Wi-Fi của band\" khi nơi diễn không có internet.": "The Mac's address on the band's router (fixed IP) — used by \"Join via the band's Wi-Fi\" when the venue has no internet.",
+"Địa điểm": "Venue",
+"Đọc là": "Say as",
+"Đồng bộ": "Sync",
+"Đổi": "Change",
+"Đổi link": "Change link",
+"Đổi link? Link cũ sẽ hết hiệu lực.": "Change link? The old link will stop working.",
+"Đổi mã": "Change code",
+"Đổi mã buổi diễn? App của thành viên cần đồng bộ lại mới vào được.": "Change the show code? Members' apps need to sync again to join.",
+"Đổi mã mời…": "Change invite code…",
+"Đổi nhịp hoặc ô lấy đà sẽ tự chia lại ô nhịp (nốt vượt vạch nhịp được nối bằng dấu nối).": "Changing meter or pickup re-bars the score automatically (notes crossing a barline get tied).",
+"Đổi tone cho buổi này": "Transpose for this show",
+"Đổi tone cả bài": "Transpose whole song",
+"đoạn": "section",
+"đã publish hết": "everything published",
+"đầu bài": "start of song",
+"đầu file chưa đủ chỗ → app tự chờ trước khi phát backing": "not enough room at the start of the file → the app waits before playing the backing",
+"đếm 1 ô": "count 1 bar",
+"đếm vào": "count-in",
+"đổi khuông ·": "switch staff ·",
+"— bấm tên đoạn để đổi": "— click a section name to change it",
+"— bấm ▶": "— press ▶",
+"— chọn —": "— choose —",
+"— lưu ý: ô đích khác số phách": "— note: target bar has a different number of beats",
+"— phát không có backing": "— playing without backing",
+"— trỏ vào nốt khác, ⌘V": "— hover another note, ⌘V",
+"— đã chạy đoạn SQL chưa?": "— have you run the SQL yet?",
+"“1 . 2 .” trước Intro": "“1 . 2 .” before the Intro",
+"← Danh sách bài": "← Song list",
+"← Đóng": "← Close",
+"→ copy → trong Supabase mở": "→ copy → in Supabase open",
+"→ dán →": "→ paste →",
+"→ nhập tên + mã mời. (Cần Publish một lần sau khi bật kho.)": "→ enter name + invite code. (Publish once after enabling the store.)",
+"→ tạo tài khoản →": "→ create an account →",
+"⏱ Đếm vào": "⏱ Count-in",
+"■ Dừng": "■ Stop",
+"▶ Bắt đầu buổi diễn": "▶ Start the show",
+"▶ Nghe thử": "▶ Preview",
+"▶ Phát": "▶ Play",
+"⚠️ Chưa push được — xem log:": "⚠️ Couldn't push — see the log:",
+"✅ Đã đẩy lên. GitHub Pages sẽ cập nhật sau ~1 phút; thành viên mở app khi có mạng sẽ tự tải bản mới.": "✅ Pushed. GitHub Pages updates in ~1 minute; members get the new version next time they open the app online.",
+"✎ Nhập nốt": "✎ Note input",
+"✓ Áp dụng chữ": "✓ Apply text",
+"✓ Đã gửi — cả band thấy trong “Chờ duyệt”": "✓ Sent — the band sees it in “Pending”",
+"⬆ Có bản mới — cập nhật": "⬆ New version — update",
+"🔇 Chỉ xem": "🔇 View only",
+"🔊 Tiếng": "🔊 Sound",
+"🔒 Đang theo Leader — điều khiển do Leader nắm. Rời buổi diễn ở tab Live.": "🔒 Following the Leader — the Leader is in control. Leave the show in the Live tab.",
+"＋ Thêm lời": "＋ Add lyrics",
+"＋ Thêm đếm vào": "＋ Add count-in",
+"＋ Tạo bài": "＋ New song"
+},
+"p": [["Lần cuối: \u0001 · bản \u0001", "Last: {0} · version {1}"],
+
+[
+"\u0001 (card hiện tại không có)",
+"{0} (this interface doesn't have it)"
+],
+[
+"\u0001 Chế độ diễn",
+"{0} Show mode"
+],
+[
+"\u0001 Sau khi cài, app mở toàn màn hình và dùng offline ổn định hơn.",
+"{0} Once installed, the app opens full-screen and works more reliably offline."
+],
+[
+"\u0001 bài",
+"{0} songs"
+],
+[
+"\u0001 bài · \u0001",
+"{0} songs · {1}"
+],
+[
+"\u0001 bài · cả band cùng sửa được",
+"{0} songs · the whole band can edit"
+],
+[
+"\u0001 bài · khoảng \u0001 (gồm đếm vào và đoạn nghỉ có số ô)",
+"{0} songs · about {1} (including count-ins and counted breaks)"
+],
+[
+"\u0001 cổng ra · âm thanh đang chạy",
+"{0} outputs · audio running"
+],
+[
+"\u0001 lần gõ\u0001 · thô \u0001",
+"{0} taps{1} · raw {2}"
+],
+[
+"\u0001 lần đổi nhịp/tempo",
+"{0} meter/tempo changes"
+],
+[
+"\u0001 phách",
+"{0} beats"
+],
+[
+"\u0001 thay đổi chưa publish",
+"{0} unpublished changes"
+],
+[
+"\u0001 · \u0001 · \u0001 bài",
+"{0} · {1} · {2} songs"
+],
+[
+"\u0001 · Khuông",
+"{0} · Staff"
+],
+[
+"\u0001 · ping \u0001 ms · độ chính xác ±\u0001 ms",
+"{0} · ping {1} ms · accuracy ±{2} ms"
+],
+[
+"\u0001 · Đã vào:",
+"{0} · Joined:"
+],
+[
+"\u0001 ô",
+"{0} bars"
+],
+[
+"\u0001 ô · \u0001 BPM",
+"{0} bars · {1} BPM"
+],
+[
+"\u0001 Đồng bộ",
+"{0} Sync"
+],
+[
+"\u0001 Đồng bộ ngay",
+"{0} Sync now"
+],
+[
+"\u0001. Kéo thả WAV / AIFF / FLAC vào ô này",
+"{0}. Drop WAV / AIFF / FLAC onto this box"
+],
+[
+"\u0001/\u0001 sẵn sàng",
+"{0}/{1} ready"
+],
+[
+"\u0001Sửa hợp âm",
+"{0}Edit chords"
+],
+[
+"\u0001Sửa: \u0001 · \u0001 · \u0001 · \u0001 BPM \u0001 · \u0001 đoạn\u0001",
+"{0}Edit: {1} · {2} · {3} · {4} BPM {5} · {6} sections{7}"
+],
+[
+"\u0001ô \u0001",
+"{0}bar {1}"
+],
+[
+"(gồm \u0001 im lặng đầu file)",
+"(including {0} of silence at the start of the file)"
+],
+[
+"(≈ \u0001 ô). Chart hết ở \u0001 (ô \u0001), file hết ở \u0001 — kiểm tra số ô hoặc \"Ô 1 bắt đầu lúc\".",
+"(≈ {0} bars). Chart ends at {1} (bar {2}), file ends at {3} — check the bar count or \"Bar 1 starts at\"."
+],
+[
+". Hợp âm cách nhau bằng dấu cách; mặc định mỗi hợp âm = 1 ô (\u0001 phách). Ghi",
+". Chords separated by spaces; by default each chord = 1 bar ({0} beats). Write"
+],
+[
+"/ \u0001 ô",
+"/ {0} bars"
+],
+[
+"Backing \u0001 Hz nhưng Count \u0001 Hz — hãy xuất cùng sample rate.",
+"Backing is {0} Hz but Count is {1} Hz — export both at the same sample rate."
+],
+[
+"Backing dài hơn chart \u0001 (≈ \u0001 ô sau ô cuối). Nếu không phải đuôi ngân thì chart đang thiếu ô.",
+"Backing is {0} longer than the chart (≈ {1} bars after the last bar). If it isn't a ring-out, the chart is missing bars."
+],
+[
+"Backing khớp chart: hết chart ở \u0001 (ô \u0001), file dài thêm \u0001 đuôi.",
+"Backing matches the chart: chart ends at {0} (bar {1}), file has {2} of tail."
+],
+[
+"Band đang diễn. Dừng và bắt đầu lại từ \"\u0001\"?",
+"The band is playing. Stop and restart from \"{0}\"?"
+],
+[
+"Buổi diễn đang mở · \u0001",
+"Show is open · {0}"
+],
+[
+"Bài \u0001/\u0001",
+"Song {0}/{1}"
+],
+[
+"Bài 1: \u0001 · \u0001 · chạy liền tới hết setlist",
+"Song 1: {0} · {1} · auto-advance to the end of the setlist"
+],
+[
+"Bài còn \u0001 stems cũ (đang gửi xuống máy thành viên để tập).",
+"This song still has {0} old stems (sent to members' devices for practice)."
+],
+[
+"Bài từ thành viên\u0001",
+"Songs from members{0}"
+],
+[
+"Chép hợp âm từ “\u0001” trước đó?",
+"Copy chords from the earlier “{0}”?"
+],
+[
+"Chưa tải đủ (\u0001/\u0001)",
+"Not fully downloaded ({0}/{1})"
+],
+[
+"Click trước intro \u0001 ô = \u0001 → \"Ô 1 bắt đầu lúc\" \u0001s\u0001. Khi diễn: phát từ đầu file, thành viên thấy đếm ngược \u0001 ô.",
+"Click before intro {0} bars = {1} → \"Bar 1 starts at\" {2}s{3}. In the show: plays from the start of the file, members see a {4}-bar countdown."
+],
+[
+"Click trước intro · còn \u0001 ô",
+"Click before intro · {0} bars left"
+],
+[
+"Copy cả ô \u0001",
+"Copy the whole bar {0}"
+],
+[
+"Count \u0001 hơn backing \u0001. Hai file phải xuất từ cùng điểm bắt đầu để khớp nhau.",
+"Count is {0} than backing {1}. Both files must be exported from the same start point to line up."
+],
+[
+"Count-in \u0001 ô",
+"Count-in {0} bars"
+],
+[
+"Còn \u0001 ngày",
+"{0} days left"
+],
+[
+"Dán \u0001 vào đây",
+"Paste {0} here"
+],
+[
+"File \u0001 Hz nhưng âm thanh đang chạy \u0001 Hz → bị đổi tần số mẫu. Đặt card về \u0001 Hz trong",
+"File is {0} Hz but audio is running at {1} Hz → it will be resampled. Set the interface to {2} Hz in"
+],
+[
+"File \u0001 · WAV 24-bit 48 kHz mono\u0001. Ô 1 của chart rơi đúng \u0001s trong file.",
+"File {0} · WAV 24-bit 48 kHz mono{1}. Bar 1 of the chart lands exactly at {2}s in the file."
+],
+[
+"Ghi đè thông tin + hợp âm của bài \"\u0001\" bằng bản của \u0001?",
+"Overwrite the info + chords of \"{0}\" with {1}'s version?"
+],
+[
+"Hết bài (ô \u0001, lặp nhịp cuối)",
+"End of song (bar {0}, last bar repeated)"
+],
+[
+"ID: \u0001 · thư mục public/content/songs/\u0001/",
+"ID: {0} · folder public/content/songs/{1}/"
+],
+[
+"Không mở được file \u0001 (\u0001)",
+"Couldn't open file {0} ({1})"
+],
+[
+"NGHỈ\u0001",
+"BREAK{0}"
+],
+[
+"Nhạc cụ: \u0001 (đổi trong Cài đặt)",
+"Instrument: {0} (change in Settings)"
+],
+[
+"Tiếp theo\u0001",
+"Next{0}"
+],
+[
+"Tên đoạn đầu nằm \u0001s trước đầu file (1 phách trước ô click) nên file xuất không chứa chữ này. Khi phát trong app thì app tự đọc đủ và chờ đúng 1 phách.",
+"The first section name falls {0}s before the start of the file (1 beat before the click bar), so the exported file doesn't contain it. When playing in the app, it's spoken fully and waits exactly 1 beat."
+],
+[
+"Tắt phần của tôi (\u0001)",
+"Mute my part ({0})"
+],
+[
+"Tắt/bật \u0001",
+"Toggle {0}"
+],
+[
+"Từ \u0001 (ô \u0001)",
+"From {0} (bar {1})"
+],
+[
+"Từ đầu file (click \u0001 ô trước intro)",
+"From the start of the file (click {0} bars before the intro)"
+],
+[
+"Xoá bài \"\u0001\" cùng toàn bộ sheet & stems?",
+"Delete song \"{0}\" with all its sheets & stems?"
+],
+[
+"Xoá đoạn \"\u0001\"?",
+"Delete section \"{0}\"?"
+],
+[
+"Xoá đoạn “\u0001”?",
+"Delete section “{0}”?"
+],
+[
+"[Lấy đà \u0001]",
+"[Pickup {0}]"
+],
+[
+"bộ nhớ trình duyệt dùng \u0001",
+"browser storage used {0}"
+],
+[
+"chưa có giọng đọc cho “\u0001” → chỉ đếm số",
+"no voice cue for “{0}” → numbers only"
+],
+[
+"chưa có giọng đọc cho “\u0001” → chọn “Đọc là” bên cạnh, hoặc đặt lại tên đoạn",
+"no voice cue for “{0}” → pick “Say as” next to it, or rename the section"
+],
+[
+"còn \u0001 giây · \u0001/\u0001 · \u0001 BPM",
+"{0} seconds left · {1}/{2} · {3} BPM"
+],
+[
+"hợp âm \u0001",
+"chord {0}"
+],
+[
+"ngắn hơn chart \u0001",
+"{0} shorter than the chart"
+],
+[
+"theo bài (\u0001)",
+"song default ({0})"
+],
+[
+"theo bài sau (\u0001)",
+"next song's default ({0})"
+],
+[
+"theo bài · \u0001",
+"song default · {0}"
+],
+[
+"vừa gửi bản mới lúc \u0001. Khi bạn bấm Lưu & gửi, phần bạn sửa sẽ được gộp vào bản của họ.",
+"sent a new version at {0}. When you press Save & send, your edits will be merged into theirs."
+],
+[
+"· \u0001 ô",
+"· {0} bars"
+],
+[
+"· \u0001 ô\u0001\u0001",
+"· {0} bars{1}{2}"
+],
+[
+"· nghỉ \u0001 ô trước",
+"· {0}-bar break before"
+],
+[
+"· sau nghỉ \u0001 ô",
+"· after a {0}-bar break"
+],
+[
+"· ⌘V dán \u0001",
+"· ⌘V to paste {0}"
+],
+[
+"Âm lượng \u0001",
+"Volume {0}"
+],
+[
+"Âm thanh trên máy đang chạy \u0001 Hz, file \u0001 Hz → sẽ bị đổi tần số mẫu khi phát. Đặt card về \u0001 Hz trong Audio MIDI Setup rồi tải lại trang.",
+"Audio on this device runs at {0} Hz, file is {1} Hz → it will be resampled when playing. Set the interface to {2} Hz in Audio MIDI Setup and reload the page."
+],
+[
+"Ô \u0001\u0001 · phách \u0001/\u0001",
+"Bar {0}{1} · beat {2}/{3}"
+],
+[
+"Ô \u0001 · phách \u0001 · \u0001 BPM \u0001/\u0001",
+"Bar {0} · beat {1} · {2} BPM {3}/{4}"
+],
+[
+"ô \u0001",
+"bar {0}"
+],
+[
+"ô \u0001:",
+"bar {0}:"
+],
+[
+"ô \u0001: \u0001 · \u0001",
+"bar {0}: {1} · {2}"
+],
+[
+"ô \u0001–\u0001 · \u0001 ô",
+"bars {0}–{1} · {2} bars"
+],
+[
+"ô \u0001–\u0001 · \u0001 ô\u0001",
+"bars {0}–{1} · {2} bars{3}"
+],
+[
+"ô cuối \u0001/\u0001",
+"last bar {0}/{1}"
+],
+[
+"ô cuối \u0001/\u0001 (ô lẻ)",
+"last bar {0}/{1} (odd bar)"
+],
+[
+"Đang diễn: \u0001 — mở trang bài",
+"Now playing: {0} — open song page"
+],
+[
+"Đang tải \u0001/\u0001 file · \u0001 / \u0001",
+"Downloading {0}/{1} files · {2} / {3}"
+],
+[
+"Đoạn \u0001\u0001",
+"Section {0}{1}"
+],
+[
+"Đã chuyển cả bài sang \u0001",
+"Transposed the whole song to {0}"
+],
+[
+"Đã copy \u0001 ô (\u0001–\u0001)",
+"Copied {0} bars ({1}–{2})"
+],
+[
+"Đã copy hợp âm \u0001",
+"Copied chord {0}"
+],
+[
+"Đã copy ô \u0001 — trỏ vào ô khác, ⌘V để dán",
+"Copied bar {0} — hover another bar, ⌘V to paste"
+],
+[
+"Đã dán \u0001vào ô \u0001\u0001",
+"Pasted {0}into bar {1}{2}"
+],
+[
+"Đã dán hợp âm \u0001",
+"Pasted chord {0}"
+],
+[
+"Đã gộp với bản của \u0001",
+"Merged with {0}'s version"
+],
+[
+"Đã tải offline \u0001 / \u0001 ·",
+"Downloaded for offline {0} / {1} ·"
+],
+[
+"Đã đặt \u0001 BPM cho \u0001",
+"Set {0} BPM for {1}"
+],
+[
+"Đếm vào \u0001 ô",
+"Count-in {0} bars"
+],
+[
+"Đếm vào \u0001 ô khi tập bài này (chỉ máy bạn)",
+"Count-in {0} bars when practicing this song (your device only)"
+],
+[
+"Định tuyến cổng ra (\u0001 cổng)",
+"Output routing ({0} outputs)"
+],
+[
+"Đồng bộ xong, \u0001 file lỗi",
+"Sync finished, {0} files failed"
+],
+[
+"Đổi: \u0001\u0001\u0001",
+"Changed: {0}{1}{2}"
+],
+[
+"đếm vào \u0001 ô ở \u0001 BPM",
+"count-in {0} bars at {1} BPM"
+],
+[
+"— phần \u0001 lấy theo bản của bạn",
+"— the {0} part follows your version"
+],
+[
+"“\u0001” 1 phách trước ô click có sẵn, rồi 1 2 3 4",
+"“{0}” 1 beat before the built-in click bar, then 1 2 3 4"
+],
+[
+"“\u0001” đọc là “\u0001”",
+"“{0}” said as “{1}”"
+],
+[
+"⏸ \u0001 — dừng, chờ Leader bấm ▶",
+"⏸ {0} — stopped, waiting for the Leader to press ▶"
+],
+[
+"⏸ Nghỉ \u0001 ô\u0001 — tự vào bài sau",
+"⏸ Break {0} bars{1} — next song starts automatically"
+],
+[
+"▶ Nạp \u0001",
+"▶ Load {0}"
+]
+]
+};

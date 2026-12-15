@@ -81,7 +81,7 @@ export function renderChart(el, song, opts = {}) {
   for (const s of tl.sections) if (s.tempoChange || s.meterChange) changes.push(s);
   let html = `<div class="cc ${opts.dark ? 'dark' : ''}" style="--cc-cols:${cols}">`;
   if (opts.header !== false) {
-    html += `<div class="cc-head"><h2>${esc(song.title)}</h2>${song.artist ? `<span>${esc(song.artist)}</span>` : ''}${key ? `<span>Tone <b>${esc(key)}</b></span>` : ''}${!tl.noTempo ? `<span><b>${tl.first.bpm}</b> BPM</span>` : ''}<span><b>${tl.first.ts.beats}/${tl.first.ts.unit}</b></span><span><b>${tl.totalBars || 0}</b> ô</span>${changes.length ? `<span class="cc-tm">${changes.length} lần đổi nhịp/tempo</span>` : ''}</div>`;
+    html += `<div class="cc-head"><h2>${esc(song.title)}</h2>${song.artist ? `<span>${esc(song.artist)}</span>` : ''}${key ? `<span>Key <b>${esc(key)}</b></span>` : ''}${!tl.noTempo ? `<span><b>${tl.first.bpm}</b> BPM</span>` : ''}<span><b>${tl.first.ts.beats}/${tl.first.ts.unit}</b></span><span><b>${tl.totalBars || 0}</b> ô</span>${changes.length ? `<span class="cc-tm">${changes.length} lần đổi nhịp/tempo</span>` : ''}</div>`;
   }
   if (!tl.sections.length) html += `<div class="cc-empty">Chưa có hợp âm.</div>`;
   if (tl.pickup) html += `<div class="cc-sec"><div class="cc-sec-h"><b>Lấy đà</b><small>${tl.pickup.beats} phách</small></div><div class="cc-pick">${barCell(tl.pickup, 'pick')}</div></div>`;

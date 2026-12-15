@@ -40,7 +40,8 @@ const parseKey = (key) => { const m = /^\s*([A-G])([#b♯♭]?)\s*(m(?!aj)|min|m
 export function transposeKey(key, n) {
   const k = parseKey(key); if (!k) return key;
   const pc = ((k.pc + (n || 0)) % 12 + 12) % 12;
-  return k.minor ? MINOR_KEYS[pc] + 'm' : MAJOR_KEYS[pc];
+  const rest = String(key).trim().replace(/^\s*[A-G][#b♯♭]?\s*(m(?!aj)|min|minor)?/i, ''); // keep " (Dorian)", " major"…
+  return (k.minor ? MINOR_KEYS[pc] + 'm' : MAJOR_KEYS[pc]) + rest;
 }
 /** normalise a key name to its conventional spelling ("A#" → "Bb", "D#m" → "Ebm") */
 export const normalizeKey = (key) => transposeKey(key, 0);

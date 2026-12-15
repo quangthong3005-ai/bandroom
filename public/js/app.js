@@ -9,6 +9,8 @@ import { SheetVoice } from './score.js';
 import { speakBreak, CountVoice } from './countgen.js';
 import { parseLyrics, lyricBars, hasBarMarks } from './lyrics.js';
 import { renderMixer, level as mixLevel } from './mixer.js';
+import { startI18n, getLang, setLang, LANGS } from './i18n.js';
+startI18n();
 // key name moved by n semitones ("A" +2 → "B", "Am" −1 → "G#m")
 const transposeKeyName = (k, n) => (k ? transposeKey(k, n || 0) : k);
 // lyrics page follows the music: highlights the section being played and keeps it in view
@@ -253,7 +255,7 @@ function viewSongs(view, q) {
     <header class="bar"><div class="bar-title"><h1>Bài hát</h1><small>${lib.songs.length} bài</small></div>${C.canEdit() ? `<a class="btn small primary newsong" href="#/edit/new">＋ Tạo bài</a>` : ''}${syncButton()}</header>
     <div class="content">
       ${C.canEdit() ? '<div id="working"></div>' : ''}
-      <div class="search"><input type="search" placeholder="Tìm bài, ca sĩ, tone…" value="${esc(q.q || '')}" autocomplete="off"></div>
+      <div class="search"><input type="search" placeholder="Tìm bài, ca sĩ, key…" value="${esc(q.q || '')}" autocomplete="off"></div>
       <div class="rows" id="songrows"></div>
       ${!lib.songs.length ? emptyLibrary() : ''}
     </div>`;
@@ -312,7 +314,7 @@ function viewEdit(view, id, q) {
       <div class="card ed-grid">
         <label class="span2"><small>Tên bài</small><input id="ed-title" value="${esc(song.title)}" placeholder="VD: Hotel California"></label>
         <label class="span2"><small>Ca sĩ / nghệ sĩ</small><input id="ed-artist" value="${esc(song.artist)}"></label>
-        <label><small>Tone</small><input id="ed-key" value="${esc(song.key)}" placeholder="Am" autocapitalize="off"></label>
+        <label><small>Key</small><input id="ed-key" value="${esc(song.key)}" placeholder="Am" autocapitalize="off"></label>
         <label><small>BPM</small><input id="ed-bpm" type="number" inputmode="decimal" step="0.5" min="20" max="320" value="${song.bpm || ''}" placeholder="120"></label>
         <label><small>Nhịp</small><select id="ed-ts">${TS.map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label><small>Đếm vào khi tập (ô)</small><input id="ed-ci" type="number" inputmode="numeric" min="0" max="16" value="${song.countIn || 0}"></label>
@@ -329,7 +331,7 @@ function viewEdit(view, id, q) {
       </div>
       <div class="card"><b>Lời bài hát</b> <small class="muted">tuỳ chọn</small>
         <textarea id="ed-lyrics" rows="6" spellcheck="false" placeholder="[Verse 1]\nHolding me back | gravity's holding me back\nI want you to | hold out the palm of your hand">${esc(song.lyrics || '')}</textarea>
-        <p class="muted ed-help"><b>[Tên đoạn]</b> như hợp âm. Dấu <b>|</b> hoặc xuống dòng = sang ô kế tiếp, để lời nằm đúng ô nhịp trên hợp âm và sheet.</p>
+        <p class="muted ed-help"><b>[Tên đoạn]</b> như hợp âm. Dấu <b>|</b> hoặc xuống dòng = sang ô kế tiếp, để lời nằm đúng ô nhịp trên trang hợp âm.</p>
       </div>
       <div class="card"><div class="ed-prevh"><b>Xem trước</b><small class="muted">Chạm một ô để chạy từ ô đó</small></div><div id="ed-prev"></div></div>
       <div class="edmm" id="edmm">
@@ -1200,6 +1202,7 @@ function viewSettings(view) {
         <label class="set-row"><div><b>Phần tôi chơi</b><small>Leader thấy bạn chơi gì khi vào buổi diễn</small></div>
           <select id="role">${ROLES.map(([v, l]) => `<option value="${v}" ${prefs.role === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         ${anyStems ? `        <label class="set-row"><div><b>Tải backing track về máy</b><small>Tắt nếu máy ít dung lượng — chỉ tải sheet</small></div><input type="checkbox" class="sw" id="dlstems" ${prefs.downloadStems ? 'checked' : ''}></label>` : ''}
+        <label class="set-row"><div><b>Ngôn ngữ · Language</b><small>Tiếng Việt giữ nguyên thuật ngữ tiếng Anh (Key, Count-in, Click…)</small></div><select class="txt" id="lang" data-noi18n>${Object.entries(LANGS).map(([v, l]) => `<option value="${v}" ${getLang() === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="set-row"><div><b>Giao diện</b><small>Sáng dễ nhìn ban ngày · Tối đỡ chói khi diễn</small></div><select class="txt" id="theme">${[['light', 'Sáng'], ['dark', 'Tối (sân khấu)'], ['auto', 'Theo máy']].map(([v, l]) => `<option value="${v}" ${(localStorage.getItem('br.theme') || 'light') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="set-row"><div><b>Sheet đen tuyền</b><small>Nền đen hoàn toàn cho hợp âm và sheet khi diễn</small></div><input type="checkbox" class="sw" id="dark" ${prefs.darkSheet ? 'checked' : ''}></label>
         <label class="set-row"><div><b>Nháy theo nhịp</b><small>Chấm tròn nhấp nháy theo phách</small></div><input type="checkbox" class="sw" id="flash" ${prefs.flash ? 'checked' : ''}></label>
@@ -1228,6 +1231,7 @@ function viewSettings(view) {
   $('#role', view).onchange = (e) => S.setPrefs({ role: e.target.value });
   const dls = $('#dlstems', view); if (dls) dls.onchange = (e) => { S.setPrefs({ downloadStems: e.target.checked }); if (navigator.onLine) runSync(); };
   $('#dark', view).onchange = (e) => S.setPrefs({ darkSheet: e.target.checked });
+  $('#lang', view).onchange = (e) => setLang(e.target.value);
   $('#theme', view).onchange = (e) => { localStorage.setItem('br.theme', e.target.value); applyTheme(); };
   $('#flash', view).onchange = (e) => S.setPrefs({ flash: e.target.checked });
   const lm = $('#lowmem', view); if (lm) lm.onchange = (e) => { S.setPrefs({ lowMem: e.target.checked }); toast('Áp dụng sau khi mở lại app'); };
@@ -1565,7 +1569,7 @@ function showBreak(item, next, mm, tl) {
   const el = document.createElement('div'); el.id = 'breakov';
   el.innerHTML = `<div class="bk-top"><span class="bk-tag ${item.ci ? 'ci' : ''}">${item.ci ? 'ĐẾM VÀO' : 'ĐOẠN NGHỈ'}</span><b>${esc(item.ci ? `${item.bars} ô · ${item.bpm || next?.bpm || ''} BPM` : item.label || 'Nghỉ')}</b><button class="bk-min" aria-label="Thu nhỏ">▾</button></div>
     <div class="bk-main"><div class="bk-bar"><span id="bkbar">–</span><small>/ ${tl.totalBars} ô</small></div><div class="bk-dots" id="bkdots"></div><div class="bk-left" id="bkleft"></div></div>
-    ${next ? `<div class="bk-next"><small>Tiếp theo</small><b>${esc(next.title)}</b><span>${nm.map(x => `${x.bpm} BPM ${x.timeSig}`).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3).join(' → ')}${next.key ? ' · Tone ' + esc(next.key) : ''}</span></div>` : ''}`;
+    ${next ? `<div class="bk-next"><small>Tiếp theo</small><b>${esc(next.title)}</b><span>${nm.map(x => `${x.bpm} BPM ${x.timeSig}`).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3).join(' → ')}${next.key ? ' · Key ' + esc(next.key) : ''}</span></div>` : ''}`;
   document.body.appendChild(el);
   el.querySelector('.bk-min').onclick = () => el.classList.toggle('mini');
   const frame = () => {
