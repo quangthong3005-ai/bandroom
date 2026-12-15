@@ -647,7 +647,7 @@ function viewSong(view, id, q) {
     sheetEl.innerHTML = `<div class="lyr" style="--lyfs:${fs}px"><div class="lyr-tools"><button class="icon-btn sm" data-lyfs="-2" aria-label="Chữ nhỏ hơn">A−</button><button class="icon-btn sm" data-lyfs="2" aria-label="Chữ lớn hơn">A+</button></div>${bl.map((b, i) => `<section class="lyr-sec" data-sec="${i}">${b.name ? `<h3>${esc(b.name)}</h3>` : ''}${b.lines.map(l => l ? `<p>${esc(l)}</p>` : '<p class="gap"></p>').join('')}</section>`).join('')}</div>`;
     ctx.ctrls = [lyricsController(sheetEl, song)];
   };
-  const drawSheets = () => viewMode() === 'lyrics' ? (drawLyrics(), Promise.resolve()) : renderSheets(sheetEl, song, { mode: viewMode(), lyrics: lyOn() ? lyricBars(song) : null, chart: { semis, targetKey: key, lyrics: lyOn() ? lyricBars(song) : null, onBarClick: (bar, fromT) => {
+  const drawSheets = () => viewMode() === 'lyrics' ? (drawLyrics(), Promise.resolve()) : renderSheets(sheetEl, song, { mode: viewMode(), chart: { semis, targetKey: key, lyrics: lyOn() ? lyricBars(song) : null, onBarClick: (bar, fromT) => {
     if (L.isActive() && L.live.state.role === 'leader') { // leader: cue the whole band to this bar
       if ((player?.playing && playerSongId === song.id) || ctx.mm.running) { toast('Dừng trước, rồi chọn ô để cả band vào từ ô đó'); return; }
       L.command('cue', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos: ctx.off + fromT });
@@ -673,7 +673,7 @@ function viewSong(view, id, q) {
   const mix3ui = () => { const box = $('#mix3 > div', view); if (!box) return; const keys = [song.bpm ? 'click' : null, ctx.countVoice || song.tracks?.count ? 'count' : null, hasStems ? 'backing' : null, ctx.voice ? 'sheet' : null].filter(Boolean); renderMixer(box, keys, applyMix); };
   mix3ui(); ctx.mm.setVol(mixLevel('click'));
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-act="mix3"]'); const pop = $('#mix3', view); if (b) { pop.hidden = !pop.hidden; return; } if (pop && !pop.hidden && !e.target.closest('#mix3')) pop.hidden = true; });
-  const syncVm = () => { $$('[data-vm]', view).forEach(b => b.classList.toggle('on', b.dataset.vm === viewMode())); const ly = $('[data-act="lyon"]', view); if (ly) ly.hidden = viewMode() === 'lyrics'; };
+  const syncVm = () => { $$('[data-vm]', view).forEach(b => b.classList.toggle('on', b.dataset.vm === viewMode())); const ly = $('[data-act="lyon"]', view); if (ly) ly.hidden = viewMode() !== 'chords'; };
   syncVm();
   const showTr = () => { const k = $('#trkey', view); if (k) k.textContent = key; const st = $('#trst', view); if (st) { st.textContent = (userSemis > 0 ? '+' : '') + userSemis + ' st'; st.classList.toggle('on', !!userSemis); } const r = $('.trreset', view); if (r) r.hidden = !userSemis; };
   showTr();
