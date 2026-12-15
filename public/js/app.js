@@ -1,6 +1,6 @@
 import { StemPlayer, Metronome, GridMetronome, TapTempo, unlockAudio, parseTimeSig, getCtx, preloadStems, routingOn, RATES, parseRate } from './audio.js';
 import { renderOutputPanel } from './outputs.js';
-import { songMarkers, timing, semitonesBetween, transposeChord, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur, chartToText, textToChart, parseTimeSig as parseTS } from './theory.js';
+import { songMarkers, timing, semitonesBetween, transposeChord, transposeKey, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur, chartToText, textToChart, parseTimeSig as parseTS } from './theory.js';
 import { renderChart } from './chart.js';
 import * as L from './live.js';
 import * as S from './sync.js';
@@ -10,7 +10,7 @@ import { speakBreak, CountVoice } from './countgen.js';
 import { parseLyrics, lyricBars, hasBarMarks } from './lyrics.js';
 import { renderMixer, level as mixLevel } from './mixer.js';
 // key name moved by n semitones ("A" +2 → "B", "Am" −1 → "G#m")
-const transposeKeyName = (k, n) => (k && n ? transposeChord(k, n) : k);
+const transposeKeyName = (k, n) => (k ? transposeKey(k, n || 0) : k);
 // lyrics page follows the music: highlights the section being played and keeps it in view
 function lyricsController(el, song) {
   let tl = null; try { tl = buildTimeline(song); } catch {}
@@ -351,6 +351,7 @@ function viewEdit(view, id, q) {
       </div>
     </div>`;
   bindCommon(view);
+  if (q?.focus === 'lyrics') setTimeout(() => { const t = $('#ed-lyrics', view); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }, 50);
   const get = () => {
     const ts = $('#ed-ts', view).value;
     return { ...song, title: $('#ed-title', view).value.trim(), artist: $('#ed-artist', view).value.trim(), key: $('#ed-key', view).value.trim(), bpm: Math.round((+$('#ed-bpm', view).value || 0) * 2) / 2,
@@ -582,7 +583,7 @@ function viewSong(view, id, q) {
       <span class="beat-dot" id="beatdot"></span>
     </header>
     <div class="chips">
-      ${key0 ? `<span class="chip key trchip" title="Chuyển tone (chỉ trên máy này)"><i>Tone</i><button data-tr="-1" aria-label="Hạ nửa cung">−</button><b id="trkey">${esc(key0)}</b><button data-tr="1" aria-label="Nâng nửa cung">+</button><button class="trreset" data-tr="0" hidden aria-label="Về tone gốc">↺</button></span>` : ''}
+      ${key0 ? `<span class="chip key trchip" title="Transpose theo semitone (chỉ trên máy này)"><i>Key</i><b id="trkey">${esc(transposeKeyName(key0, 0))}</b><span class="trsep"></span><button data-tr="-1" aria-label="Hạ 1 semitone">−</button><b id="trst" class="trst">0 st</b><button data-tr="1" aria-label="Nâng 1 semitone">+</button><button class="trreset" data-tr="0" hidden aria-label="Về key gốc">↺</button></span>` : ''}
       ${song.bpm ? `<span class="chip"><i>BPM</i>${song.bpm}</span>` : ''}
       <span class="chip"><i>Nhịp</i>${ts.beats}/${ts.unit}</span>
       ${C.canEdit() && !liveOn ? `<a class="chip editchip" href="#/edit/${encodeURIComponent(song.id)}">${ICON.pencil}Sửa hợp âm</a>` : ''}
@@ -599,7 +600,7 @@ function viewSong(view, id, q) {
         <button class="icon-btn sm" data-z="-1" aria-label="Thu nhỏ">${ICON.zout}</button>
         <button class="icon-btn sm" data-z="1" aria-label="Phóng to">${ICON.zin}</button>
         <button class="icon-btn sm ${prefs.darkSheet ? 'on' : ''}" data-act="dark" aria-label="Sheet đen tuyền">${ICON.moon}</button>
-        ${[song.chart?.sections?.length, song.sheets?.length, song.lyrics?.trim()].filter(Boolean).length >= 2 || (song.lyrics?.trim() && !song.chart?.sections?.length) ? `<div class="viewseg">${song.chart?.sections?.length ? '<button data-vm="chords">Hợp âm</button>' : ''}${song.sheets?.length ? '<button data-vm="sheet">Sheet</button>' : ''}${song.lyrics?.trim() ? '<button data-vm="lyrics">Lời</button>' : ''}</div>` : ''}
+        <div class="viewseg">${song.chart?.sections?.length ? '<button data-vm="chords">Hợp âm</button>' : ''}${song.sheets?.length ? '<button data-vm="sheet">Sheet</button>' : ''}<button data-vm="lyrics">Lời</button></div>
         ${song.lyrics && hasBarMarks(song.lyrics) && song.chart?.sections?.length ? `<button class="icon-btn sm lyon ${localStorage.getItem('br.lyon') !== '0' ? 'on' : ''}" data-act="lyon" aria-label="Hiện lời dưới ô nhịp" title="Hiện/ẩn lời dưới ô nhịp">Hiện lời</button>` : ''}
         ${song.notes ? `<span class="sheet-note">${esc(song.notes)}</span>` : ''}
         <span class="mixwrap"><button class="icon-btn sm" data-act="mix3" aria-label="Mixer: Click · Backing · Sheet">${ICON.mixer}</button><div class="mixpop" id="mix3" hidden><h5>Mixer</h5><div></div></div></span>
@@ -637,10 +638,12 @@ function viewSong(view, id, q) {
   let semis = baseSemis + userSemis, key = transposeKeyName(nav?.item?.key || song.key, userSemis);
   const ctx = { ctrls: [], mm: new GridMetronome(song), song, off: +song.offset || 0 };
   let startT = buildTimeline(song).pickup ? buildTimeline(song).pickup.t : 0;
-  const viewMode = () => { const v = localStorage.getItem('br.viewmode') || 'chords'; if (v === 'lyrics' && !song.lyrics?.trim()) return 'chords'; if (v === 'chords' && !song.chart?.sections?.length && song.lyrics?.trim() && !song.sheets?.length) return 'lyrics'; return v; };
+  const viewMode = () => { const v = localStorage.getItem('br.viewmode') || 'chords'; const hasC = !!song.chart?.sections?.length, hasS = !!song.sheets?.length;
+    if (v === 'lyrics') return 'lyrics'; if (v === 'sheet' && hasS) return 'sheet'; if (hasC) return 'chords'; if (hasS) return 'sheet'; return 'lyrics'; };
   const lyOn = () => localStorage.getItem('br.lyon') !== '0';
   const drawLyrics = () => {
     const fs = +localStorage.getItem('br.lyfs') || 20; const bl = parseLyrics(song.lyrics);
+    if (!song.lyrics?.trim()) { sheetEl.innerHTML = `<div class="lyr-empty"><p>Bài này chưa có lời.</p>${C.canEdit() && !liveOn ? `<a class="btn small primary" href="#/edit/${encodeURIComponent(song.id)}?focus=lyrics">＋ Thêm lời</a>` : '<small>Admin hoặc thành viên có quyền soạn có thể thêm lời.</small>'}</div>`; ctx.ctrls = []; return; }
     sheetEl.innerHTML = `<div class="lyr" style="--lyfs:${fs}px"><div class="lyr-tools"><button class="icon-btn sm" data-lyfs="-2" aria-label="Chữ nhỏ hơn">A−</button><button class="icon-btn sm" data-lyfs="2" aria-label="Chữ lớn hơn">A+</button></div>${bl.map((b, i) => `<section class="lyr-sec" data-sec="${i}">${b.name ? `<h3>${esc(b.name)}</h3>` : ''}${b.lines.map(l => l ? `<p>${esc(l)}</p>` : '<p class="gap"></p>').join('')}</section>`).join('')}</div>`;
     ctx.ctrls = [lyricsController(sheetEl, song)];
   };
@@ -672,7 +675,7 @@ function viewSong(view, id, q) {
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-act="mix3"]'); const pop = $('#mix3', view); if (b) { pop.hidden = !pop.hidden; return; } if (pop && !pop.hidden && !e.target.closest('#mix3')) pop.hidden = true; });
   const syncVm = () => { $$('[data-vm]', view).forEach(b => b.classList.toggle('on', b.dataset.vm === viewMode())); const ly = $('[data-act="lyon"]', view); if (ly) ly.hidden = viewMode() === 'lyrics'; };
   syncVm();
-  const showTr = () => { const k = $('#trkey', view); if (k) { k.textContent = key + (userSemis ? ` (${userSemis > 0 ? '+' : ''}${userSemis})` : ''); } const r = $('.trreset', view); if (r) r.hidden = !userSemis; };
+  const showTr = () => { const k = $('#trkey', view); if (k) k.textContent = key; const st = $('#trst', view); if (st) { st.textContent = (userSemis > 0 ? '+' : '') + userSemis + ' st'; st.classList.toggle('on', !!userSemis); } const r = $('.trreset', view); if (r) r.hidden = !userSemis; };
   showTr();
   view.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tr]');

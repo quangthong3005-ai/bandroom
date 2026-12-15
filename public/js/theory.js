@@ -26,11 +26,75 @@ export function semitonesBetween(fromKey, toKey) {
 
 function spell(pc, preferFlat) { return (preferFlat ? FLAT : SHARP)[(pc + 12) % 12]; }
 
-// Transpose a chord symbol like "F#m7b5/C#" by n semitones
+// conventional key names (fewest accidentals): Bb not A#, Eb not D#, F#m not Gbm…
+const MAJOR_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const MINOR_KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+const LETTERS = 'CDEFGAB';
+// scale-degree spelling of each interval above the tonic: [letter steps, true = diatonic in major, minor]
+const DEG = [[0, 1, 1], [1, 0, 0], [1, 1, 1], [2, 0, 1], [2, 1, 0], [3, 1, 1], [3, 0, 0], [4, 1, 1], [5, 0, 1], [5, 1, 0], [6, 0, 1], [6, 1, 0]];
+const ACC = { '-2': 'bb', '-1': 'b', 0: '', 1: '#', 2: '##' };
+const parseKey = (key) => { const m = /^\s*([A-G])([#b♯♭]?)\s*(m(?!aj)|min|minor)?/i.exec(String(key || '')); if (!m) return null;
+  const root = m[1].toUpperCase() + (m[2] || '').replace('♯', '#').replace('♭', 'b'); return { root, pc: pitchClass(root), minor: !!m[3] }; };
+
+/** proper name of the key n semitones away: "Cm"+2 → "Dm", "A"+1 → "Bb" (never A#/D#) */
+export function transposeKey(key, n) {
+  const k = parseKey(key); if (!k) return key;
+  const pc = ((k.pc + (n || 0)) % 12 + 12) % 12;
+  return k.minor ? MINOR_KEYS[pc] + 'm' : MAJOR_KEYS[pc];
+}
+/** normalise a key name to its conventional spelling ("A#" → "Bb", "D#m" → "Ebm") */
+export const normalizeKey = (key) => transposeKey(key, 0);
+
+/** spell a pitch class as a scale degree of the key: Bb/Eb in F, F#/C# in D, chromatic notes as b2 b3 #4/b5 b6 b7 */
+export function spellInKey(pc, key) {
+  const k = parseKey(normalizeKey(key)); if (!k) return SHARP[(pc + 12) % 12];
+  const iv = ((pc - k.pc) % 12 + 12) % 12; const [steps, inMaj, inMin] = DEG[iv];
+  const flatKey = FLAT_KEYS.has(k.root + (k.minor ? 'm' : '')) || k.root.includes('b');
+  const tries = [steps];
+  if (iv === 6) tries[0] = flatKey ? 4 : 3; // b5 in flat keys, #4 in sharp keys
+  if (!(k.minor ? inMin : inMaj)) tries.push(steps + (iv === 6 ? (flatKey ? -1 : 1) : 1), steps - 1);
+  for (const st of tries) {
+    const L = LETTERS[(LETTERS.indexOf(k.root[0]) + st + 7) % 7];
+    let a = ((pc - PC[L]) % 12 + 12) % 12; if (a > 6) a -= 12;
+    if (Math.abs(a) > 1) continue;
+    const name = L + ACC[a];
+    const diatonic = k.minor ? inMin : inMaj;
+    if (!diatonic && /^(B#|E#|Cb|Fb)$/.test(name)) continue; // no B#/E#/Cb/Fb for chromatic chords
+    return name;
+  }
+  return spell(pc, flatKey);
+}
+
+// fix a root's spelling inside its own key: diatonic notes get the key's spelling, and a sharp in a flat key
+// (A# in Cm → Bb) or a flat in a sharp key (Db in E → C#) is respelled; other chromatic spellings are kept (C#dim in C)
+function fixInKey(root, key) {
+  const k = parseKey(normalizeKey(key)); if (!k) return root;
+  const pc = pitchClass(root); const want = spellInKey(pc, key);
+  const iv = ((pc - k.pc) % 12 + 12) % 12; const diatonic = k.minor ? DEG[iv][2] : DEG[iv][1];
+  if (diatonic) return want;
+  const flatKey = FLAT_KEYS.has(k.root + (k.minor ? 'm' : '')) || k.root.includes('b');
+  const sharpKey = !flatKey && !(k.root === 'C' && !k.minor) && !(k.root === 'A' && k.minor);
+  if ((flatKey && root.includes('#')) || (sharpKey && root.includes('b'))) return want;
+  return root;
+}
+
+// Transpose a chord symbol like "F#m7b5/C#" by n semitones, spelled correctly in the target key:
+// each note keeps its scale degree (bVII stays bVII, #IVdim stays #IVdim), so Bb/Eb never come out as A#/D#
 export function transposeChord(chord, n, targetKey) {
-  if (!n || !chord) return chord;
-  const preferFlat = targetKey ? FLAT_KEYS.has(keyRoot(targetKey)?.name) || /b/.test(keyRoot(targetKey)?.root || '') : false;
-  return chord.replace(/(^|\/)([A-G][#b]?)/g, (m, pre, root) => pre + spell(pitchClass(root) + n, preferFlat));
+  if (!chord) return chord;
+  if (!targetKey) { if (!n) return chord; return chord.replace(/(^|\/)([A-G][#b]?)/g, (m, pre, root) => pre + spell(pitchClass(root) + n, false)); }
+  const tk = parseKey(normalizeKey(targetKey)); if (!tk) return chord;
+  const srcKey = transposeKey(targetKey, -(n || 0)); const sk = parseKey(srcKey);
+  return chord.replace(/(^|\/)([A-G][#b]?)/g, (m, pre, root) => {
+    const r0 = fixInKey(root, srcKey); if (!n) return pre + r0;
+    const pc = (pitchClass(r0) + n + 120) % 12;
+    const steps = (LETTERS.indexOf(r0[0]) - LETTERS.indexOf(sk.root[0]) + 7) % 7;
+    const L = LETTERS[(LETTERS.indexOf(tk.root[0]) + steps) % 7];
+    let a = ((pc - PC[L]) % 12 + 12) % 12; if (a > 6) a -= 12;
+    const name = Math.abs(a) <= 1 ? L + ACC[a] : null;
+    const iv = ((pc - tk.pc) % 12 + 12) % 12; const diatonic = tk.minor ? DEG[iv][2] : DEG[iv][1];
+    return pre + (name && (diatonic || !/^(B#|E#|Cb|Fb)$/.test(name)) ? name : spellInKey(pc, targetKey));
+  });
 }
 
 /* ---------- chart model ----------

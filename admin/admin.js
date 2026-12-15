@@ -1,7 +1,7 @@
 import { StemPlayer, unlockAudio, GridMetronome, getCtx, TapTempo, parseRate } from '/app/js/audio.js';
 import { renderOutputPanel } from '/app/js/outputs.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
-import { chartLayout, transposeChord, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart } from '/app/js/theory.js';
+import { chartLayout, transposeChord, transposeKey, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
 import * as CG from '/app/js/countgen.js';
 import { lyricBars } from '/app/js/lyrics.js';
@@ -229,7 +229,7 @@ function songEditor(song) {
   main.addEventListener('click', (e) => {
     const b = e.target.closest('[data-trall]'); if (!b) return; const n = +b.dataset.trall;
     const ch = song.chart; if (!ch?.sections?.length && !song.key) return;
-    const nk = song.key ? transposeChord(song.key, n) : '';
+    const nk = song.key ? transposeKey(song.key, n) : '';
     const tr = (c) => transposeChord(c, n, nk || undefined);
     for (const sec of ch?.sections || []) for (const c of sec.chords || []) if (c.c) c.c = tr(c.c);
     if (ch?.pickupChords) ch.pickupChords = ch.pickupChords.map(c => typeof c === 'string' ? tr(c) : (c?.c ? { ...c, c: tr(c.c) } : c));

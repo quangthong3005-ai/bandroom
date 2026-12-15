@@ -65,7 +65,7 @@ export function renderChart(el, song, opts = {}) {
   ensureCss();
   const tl = buildTimeline(song);
   const semis = opts.semis || 0;
-  const tr = (c) => transposeChord(c, semis, opts.targetKey);
+  const tr = (c) => transposeChord(c, semis, opts.targetKey || song.key);
   const cols = opts.cols || 4;
   const key = opts.targetKey || song.key;
   const ts = parseTimeSig(song.timeSig);

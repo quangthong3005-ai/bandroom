@@ -147,7 +147,9 @@ export function spellMidi(midi, fifths, refOct) {
 const FIFTHS_OF_SEMI = (f, n) => { let x = ((f + n * 7) % 12 + 12) % 12; if (x > 6) x -= 12; return x; }; // −6 … +6
 // whole score up/down n semitones (notes respelled in the new key, chord symbols transposed, rhythm slashes untouched)
 export function transposeScore(score, n, targetKey) {
-  if (!n) return score;
+  if (!n) { if (!targetKey) return score; const sc = clone(score); // same key: only fix chord-symbol spellings
+    for (const m of sc.measures) for (const evs of m.staves) for (const e of evs) if (e.ch) e.ch = transposeChord(e.ch, 0, targetKey);
+    return sc; }
   const sc = clone(score); const f = targetKey ? keyFifthsOf(targetKey) : FIFTHS_OF_SEMI(sc.keyFifths || 0, n);
   sc.keyFifths = f;
   for (const m of sc.measures) for (const evs of m.staves) for (const e of evs) {

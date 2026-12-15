@@ -79,7 +79,7 @@ export async function renderSheets(el, song, opts = {}) {
       if (type === 'score') {
         const r = await getFileResponse(sh.file); if (!r) throw new Error('missing');
         let score = await r.json();
-        if (opts.chart?.semis) score = transposeScore(score, opts.chart.semis, opts.chart.targetKey);
+        if (opts.chart?.semis || opts.chart?.targetKey || song.key) score = transposeScore(score, opts.chart?.semis || 0, opts.chart?.targetKey || song.key);
         if (opts.lyrics) score = applyLyrics(score, song, opts.lyrics);
         const VF = await loadVexFlow();
         if (el._tok !== token) return ctrls;

@@ -694,3 +694,8 @@ html .sheet.dark .cc { --cc-ink: #E8EAF2; --cc-line: #2A2F40; --cc-mu: #8C93A8; 
 
 .viewseg button { white-space: nowrap; }
 .icon-btn.lyon:not(.on) { opacity: .55; text-decoration: line-through; }
+
+.trchip .trsep { width: 1px; align-self: stretch; background: var(--line, rgba(0,0,0,.12)); margin: 0 4px; }
+.trchip .trst { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; opacity: .7; }
+.trchip .trst.on { opacity: 1; color: var(--accent); }
+.lyr-empty { text-align: center; padding: 48px 16px; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
