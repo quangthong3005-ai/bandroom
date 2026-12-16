@@ -15,9 +15,9 @@ export const CHART_CSS = `
 .cc-tm{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:800;color:#B42318;background:#FEF3F2;border:1px solid #FDA29B;border-radius:6px;padding:1px 7px}
 .cc-bar .odd{position:absolute;top:2px;right:4px;font-size:10px;font-weight:800;color:#B42318}
 .cc-row{display:grid;grid-template-columns:repeat(var(--cc-cols,4),minmax(0,1fr));border-left:2px solid var(--cc-ink)}
-.cc-bar{position:relative;display:flex;flex-wrap:wrap;align-content:center;min-height:52px;border-right:1.5px solid var(--cc-ink);border-bottom:1px solid var(--cc-line);cursor:pointer;overflow:hidden}
+.cc-bar{position:relative;display:flex;flex-wrap:nowrap;align-content:center;min-height:52px;border-right:1.5px solid var(--cc-ink);border-bottom:1px solid var(--cc-line);cursor:pointer;overflow:hidden}
 .cc-bar .n{position:absolute;top:2px;left:4px;font-size:10px;color:var(--cc-mu);font-weight:700}
-.cc-seg{flex:var(--w) 1 0;display:flex;align-items:center;padding:13px 3px 4px 7px;min-width:0;font-size:21px;font-weight:750;white-space:nowrap;overflow:hidden;letter-spacing:-.01em}
+.cc-seg{position:relative;flex:0 0 calc(var(--w) * 100%);box-sizing:border-box;display:flex;align-items:center;padding:13px 3px 4px 7px;min-width:0;font-size:21px;font-weight:750;white-space:nowrap;overflow:hidden;letter-spacing:-.01em}
 .cc-seg .tx{display:inline-block;white-space:nowrap}
 .cc-seg.stack .tx{white-space:normal;line-height:1.05}
 .cc-seg.stack .sl{display:block}
@@ -25,7 +25,7 @@ export const CHART_CSS = `
 .cc-bar.wrapped .cc-seg{padding-top:12px}
 .cc-bar.wrapped .cc-seg+.cc-seg{border-left:1px dashed var(--cc-line)}
 .cc-seg+.cc-seg{border-left:1px dashed var(--cc-line)}
-.cc-seg.cont{color:var(--cc-line);font-weight:600;font-size:18px}
+.cc-seg.cont{color:var(--cc-mu);font-weight:600;font-size:16px}.cc-seg .held{opacity:.55;font-weight:600}.cc-seg::after{content:'';position:absolute;left:3px;right:3px;bottom:3px;height:3px;border-radius:2px;background:var(--cc-line);opacity:.9}.cc-seg.cont::after{left:0;opacity:.5}.cc-seg.on::after{background:var(--cc-hl);opacity:1}.cc-seg.tight{padding-left:2px;padding-right:1px;letter-spacing:-.03em}.cc-seg.over{overflow:visible;z-index:2;justify-content:flex-end}.cc-seg.over .tx{background:var(--cc-bg);padding:0 1px 0 3px;border-radius:3px;box-shadow:-2px 0 0 var(--cc-bg)}
 .cc-seg .sl{font-weight:600;font-size:.8em;color:var(--cc-mu)}
 .cc-bar.pick{background:repeating-linear-gradient(135deg,#F4F7FB 0 6px,#fff 6px 12px)}
 .cc-pick{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr));border-left:2px solid var(--cc-ink)}
@@ -71,7 +71,7 @@ export function renderChart(el, song, opts = {}) {
   const ts = parseTimeSig(song.timeSig);
   const barCell = (b, cls = '') => {
     const segs = segmentsIn(tl.chords, b.t, b.t + b.dur);
-    const inner = segs.length ? segs.map((sg, i) => `<div class="cc-seg ${sg.isStart ? '' : 'cont'}" style="--w:${((sg.to - sg.from) / b.dur).toFixed(3)}" data-ct="${sg.ch.t}">${sg.isStart ? `<span class="tx">${chordHtml(tr(sg.c))}</span>` : (segs.length === 1 ? '%' : '·')}</div>`).join('')
+    const inner = segs.length ? segs.map((sg, i) => `<div class="cc-seg ${sg.isStart ? '' : 'cont'}" style="--w:${((sg.to - sg.from) / b.dur).toFixed(3)}" data-ct="${sg.ch.t}">${sg.isStart ? `<span class="tx">${chordHtml(tr(sg.c))}</span>` : ((sg.to - sg.from) / b.dur >= 0.45 ? `<span class="tx held">(${chordHtml(tr(sg.c))})</span>` : '')}</div>`).join('')
       : `<div class="cc-seg cont" style="--w:1"></div>`;
     const odd = !b.pickup && b.beats < b.full ? `<span class="odd">${b.beats}/${b.unit}</span>` : '';
     const ly = opts.lyrics?.[b.n];
@@ -139,7 +139,7 @@ export function renderChart(el, song, opts = {}) {
   const fit = () => {
     const all = [...root.querySelectorAll('.cc-seg')].map(sg => ({ sg, tx: sg.querySelector('.tx') })).filter(x => x.tx);
     for (const bar of barEls) bar.classList.remove('wrapped');
-    for (const x of all) { x.sg.style.fontSize = ''; x.sg.classList.remove('stack', 'nat'); }
+    for (const x of all) { x.sg.style.fontSize = ''; x.sg.classList.remove('stack', 'nat', 'tight', 'over'); }
     if (!all.length) return;
     const cs0 = getComputedStyle(all[0].sg); const pad = parseFloat(cs0.paddingLeft) + parseFloat(cs0.paddingRight);
     for (const x of all) { x.avail = x.sg.clientWidth - pad; x.w = x.tx.scrollWidth; }
@@ -150,12 +150,16 @@ export function renderChart(el, song, opts = {}) {
     let still = over.filter(x => x.tx.scrollWidth > x.avail + 0.5);
     const slash = still.filter(x => x.tx.querySelector('.sl')); slash.forEach(x => x.sg.classList.add('stack'));
     still = still.filter(x => !slash.includes(x) || x.tx.scrollWidth > x.avail + 0.5);
-    for (const x of still) {
-      x.sg.classList.remove('stack');
-      const bar = x.sg.closest('.cc-bar'); if (bar.classList.contains('wrapped')) continue;
-      bar.classList.add('wrapped');
-      bar.querySelectorAll('.cc-seg').forEach(y => { y.classList.add('nat'); y.style.fontSize = MIN + 'px'; });
-    }
+    // keep every chord at its true share of the bar (Dm on the last half-beat stays narrow); shrink harder instead
+    for (const x of still) { x.sg.classList.remove('stack'); x.sg.classList.add('tight'); const av = x.sg.clientWidth - 3; x.sg.style.fontSize = Math.max(12, Math.floor(parseFloat(x.sg.style.fontSize || x.fs) * av / Math.max(1, x.tx.scrollWidth))) + 'px'; }
+    // a chord on a sliver of the bar (e.g. the last half-beat): keep its slot narrow and let the name
+    // spill left over the previous chord's empty space, so the name stays readable and the rhythm stays true
+    for (const x of still) if (x.tx.scrollWidth > x.sg.clientWidth - 2) x.sg.classList.add('over');
+    for (const x of still) { if (!x.sg.classList.contains('over')) continue; // don't cover the previous chord's name
+      const prev = x.sg.previousElementSibling, ptx = prev?.querySelector('.tx');
+      const free = prev ? prev.clientWidth - (ptx ? ptx.getBoundingClientRect().width + 7 : 0) : 0;
+      const room = x.sg.clientWidth - 1 + Math.max(0, free); const w = x.tx.getBoundingClientRect().width;
+      if (w > room) x.sg.style.fontSize = Math.max(9, Math.floor(parseFloat(x.sg.style.fontSize || x.fs) * room / w)) + 'px'; }
     if (ph && curBar) barW = curBar.clientWidth;
   };
   let fitT = 0; const schedFit = (ms = 0) => { clearTimeout(fitT); fitT = setTimeout(fit, ms); };
