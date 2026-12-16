@@ -2048,9 +2048,9 @@
       "title": "As it was",
       "artist": "Harry Style",
       "key": "A",
-      "bpm": 82,
+      "bpm": 85,
       "timeSig": "4/4",
-      "offset": 2.927,
+      "offset": 2.824,
       "preroll": 1,
       "countIn": 0,
       "notes": "",
@@ -2071,22 +2071,6 @@
             "name": "Intro",
             "bars": 0,
             "chords": [
-              {
-                "c": "Bm9",
-                "beats": 4
-              },
-              {
-                "c": "E",
-                "beats": 4
-              },
-              {
-                "c": "Amaj7",
-                "beats": 4
-              },
-              {
-                "c": "D",
-                "beats": 4
-              },
               {
                 "c": "Bm9",
                 "beats": 4
@@ -2147,22 +2131,6 @@
             "name": "Chorus",
             "bars": 0,
             "chords": [
-              {
-                "c": "Bm9",
-                "beats": 4
-              },
-              {
-                "c": "E",
-                "beats": 4
-              },
-              {
-                "c": "Amaj7",
-                "beats": 4
-              },
-              {
-                "c": "D",
-                "beats": 4
-              },
               {
                 "c": "Bm9",
                 "beats": 4
@@ -2309,7 +2277,7 @@
               },
               {
                 "c": "F#m9",
-                "beats": 8
+                "beats": 4
               }
             ]
           },
@@ -2493,7 +2461,7 @@
       },
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-15T16:41:13.587Z"
+      "updatedAt": "2026-12-16T05:11:32.542Z"
     },
     {
       "id": "adventure-of-lifetime",
@@ -2686,7 +2654,7 @@
       "preroll": 2,
       "countIn": 2,
       "notes": "",
-      "lyrics": "[Verse 1]\nAnd I'd give up forever to touch you\n'Cause I know that you feel me somehow\nYou're the closest to heaven that I'll ever be\nAnd I don't wanna go home right now\nAnd all I could taste is this moment\nAnd all I can breathe is your life\nAnd sooner or later, it's over\nI just don't wanna miss you tonight\n\n[Chorus]\nAnd I don't want the world to see me\n'Cause I don't think that they'd understand\nWhen everything's made to be broken\nI just want you to know who I am\n\n[Instrumental Break]\n\n[Verse 2]\nAnd you can't fight the tears that ain't comin'\nOr the moment of truth in your lies\nWhen everything feels like the movies\nYeah, you bleed just to know you're alive\n\n[Chorus]\nAnd I don't want the world to see me\n'Cause I don't think that they'd understand\nWhen everything's made to be broken\nI just want you to know who I am\nYou might also like\nSo Long, London\nTaylor Swift\nloml\nTaylor Swift\nThat's Life (Carry Me Home)\nThe Gloom In The Corner\nBut Daddy I Love Him\nTaylor Swift\n[Instrumental Break]\n\n[Chorus]\nAnd I don't want the world to see me\n'Cause I don't think that they'd understand\nWhen everything's made to be broken\nI just want you to know who I am\nAnd I don't want the world to see me\n'Cause I don't think that they'd understand\nWhen everything's made to be broken\nI just want you to know who I am\nI just want you to know who I am\nI just want you to know who I am\nI just want you to know who I am",
+      "lyrics": "[Verse 1]\nAnd I'd give up forever to touch you\n'Cause I know that you feel me somehow\nYou're the closest to heaven that I'll ever be\nAnd I don't wanna go home right now\nAnd all I could taste is this moment\nAnd all I can breathe is your life\nAnd sooner or later, it's over\nI just don't wanna miss you tonight\n\n[Chorus]\nAnd I don't want the world to see me\n'Cause I don't think that they'd understand\nWhen everything's made to be broken\nI just want you to know who I am\n\n[Instrumental Break]\n\n[Verse 2]\nAnd you can't fight the tears that ain't comin'\nOr the moment of truth in your lies\nWhen everything feels like the movies\nYeah, you bleed just to know you're alive\n\n[Chorus]\nAnd I don't want the world to see me\n'Cause I don't think that they'd understand\nWhen everything's made to be broken\nI just want you to know who I am\n[Instrumental Break]\n\n[Chorus]\nAnd I don't want the world to see me\n'Cause I don't think that they'd understand\nWhen everything's made to be broken\nI just want you to know who I am\nAnd I don't want the world to see me\n'Cause I don't think that they'd understand\nWhen everything's made to be broken\nI just want you to know who I am\nI just want you to know who I am\nI just want you to know who I am\nI just want you to know who I am",
       "markers": [],
       "sheets": [
         {
@@ -3485,7 +3453,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-15T20:31:05.337Z"
+      "updatedAt": "2026-12-16T04:53:46.626Z"
     },
     {
       "id": "i-dont-wanna-miss-a-thing-ks2o",
@@ -4494,7 +4462,7 @@
       "hash": "4cf2c2261cf5f120"
     }
   },
-  "version": "2026-12-16T04:52:54.858Z",
+  "version": "2026-12-16T05:11:32.594Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
