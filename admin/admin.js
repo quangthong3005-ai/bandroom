@@ -169,7 +169,7 @@ function songEditor(song) {
       <label class="c1 owner-only" title="Thời điểm (giây) của phách 1 ô 1 (đầu intro) trong file backing">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
       <label class="c2">Thời lượng (khi chưa có backing)<input data-f="durationManual" placeholder="m:ss" value="${song.durationManual ? fmtT(song.durationManual) : ''}"></label>
       <label class="c6">Ghi chú hiện trên sheet<input data-f="notes" value="${esc(song.notes)}" placeholder="VD: Capo 2 · intro piano solo"></label>
-      <label class="c6">Lời bài hát <span class="help">[Verse] để chia đoạn · dấu <b>|</b> (hoặc xuống dòng) = sang ô nhịp kế tiếp để lời nằm đúng ô trên trang hợp âm</span><textarea data-f="lyrics" rows="8" class="lyr-ed" placeholder="[Verse 1]\nHolding me back | gravity's holding me back\nI want you to | hold out the palm of your hand">${esc(song.lyrics || '')}</textarea></label>
+      <label class="c6">Lời bài hát <span class="help">[Verse] để chia đoạn · dấu <b>|</b> (hoặc xuống dòng) = sang ô nhịp kế tiếp</span><textarea data-f="lyrics" rows="8" class="lyr-ed" placeholder="[Verse 1]\nHolding me back | gravity's holding me back\nI want you to | hold out the palm of your hand">${esc(song.lyrics || '')}</textarea></label>
       <div class="c6 trrow"><b>Transpose cả bài</b><span class="help">Đổi hẳn hợp âm + key gốc theo semitone (thành viên vẫn tự transpose riêng được)</span><button class="btn small" data-trall="-1">−1 semitone</button><span class="trnow">Key <b>${esc(song.key || '—')}</b></span><button class="btn small" data-trall="1">+1 semitone</button></div>
     </div>
     <div class="row-actions"><button class="btn danger owner-only" id="delsong">Xoá bài</button><span class="saved"></span></div></div>
@@ -265,7 +265,7 @@ function songEditor(song) {
   }
   function renderPreview() {
     syncPreroll();
-    preview = renderChart($('#chprev', main), song, { lyrics: lyricBars(song), onBarClick: (bar, fromT) => {
+    preview = renderChart($('#chprev', main), song, { onBarClick: (bar, fromT) => {
       if (adminPlayer?.duration && (adminPlayer.playing || !adminMm)) { adminPlayer.seek(Math.max(0, (+song.offset || 0) + fromT)); return; }
       amStart(fromT);
     } });
@@ -445,7 +445,7 @@ function songEditor(song) {
     renderChartEditor();
   };
   $('#chpdf', main).onclick = () => {
-    const tmp = document.createElement('div'); renderChart(tmp, song, { header: true, lyrics: lyricBars(song) });
+    const tmp = document.createElement('div'); renderChart(tmp, song, { header: true });
     const w = window.open('', '_blank'); w.document.write(chartPrintHtml(song, tmp.innerHTML)); w.document.close();
   };
   renderChartEditor();

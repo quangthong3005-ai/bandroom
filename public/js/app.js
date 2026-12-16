@@ -331,7 +331,7 @@ function viewEdit(view, id, q) {
       </div>
       <div class="card"><b>Lời bài hát</b> <small class="muted">tuỳ chọn</small>
         <textarea id="ed-lyrics" rows="6" spellcheck="false" placeholder="[Verse 1]\nHolding me back | gravity's holding me back\nI want you to | hold out the palm of your hand">${esc(song.lyrics || '')}</textarea>
-        <p class="muted ed-help"><b>[Tên đoạn]</b> như hợp âm. Dấu <b>|</b> hoặc xuống dòng = sang ô kế tiếp, để lời nằm đúng ô nhịp trên trang hợp âm.</p>
+        <p class="muted ed-help"><b>[Tên đoạn]</b> như hợp âm. Dấu <b>|</b> hoặc xuống dòng = xuống dòng mới.</p>
       </div>
       <div class="card"><div class="ed-prevh"><b>Xem trước</b><small class="muted">Chạm một ô để chạy từ ô đó</small></div><div id="ed-prev"></div></div>
       <div class="edmm" id="edmm">
@@ -496,7 +496,7 @@ function viewEdit(view, id, q) {
 
   const drawPrev = () => {
     const s = get();
-    M.prev = s.chart.sections.length ? renderChart($('#ed-prev', view), { ...s, offset: 0 }, { header: true, lyrics: lyricBars(s), onBarClick: (bar, fromT) => { M.fromT = fromT; ui(); if (mm.running) play(fromT); else toast('Metronome sẽ chạy từ ' + (bar ? 'ô ' + bar : 'ô lấy đà') + ' — bấm ▶'); } }) : null;
+    M.prev = s.chart.sections.length ? renderChart($('#ed-prev', view), { ...s, offset: 0 }, { header: true, onBarClick: (bar, fromT) => { M.fromT = fromT; ui(); if (mm.running) play(fromT); else toast('Metronome sẽ chạy từ ' + (bar ? 'ô ' + bar : 'ô lấy đà') + ' — bấm ▶'); } }) : null;
     if (!M.prev) $('#ed-prev', view).innerHTML = '<p class="muted">Gõ hợp âm ở trên để xem trước.</p>';
     if (!mm.running) { mm.setSong(s); dots(tl().first.ts.beats); }
     ui();
@@ -603,7 +603,6 @@ function viewSong(view, id, q) {
         <button class="icon-btn sm" data-z="1" aria-label="Phóng to">${ICON.zin}</button>
         <button class="icon-btn sm ${prefs.darkSheet ? 'on' : ''}" data-act="dark" aria-label="Sheet đen tuyền">${ICON.moon}</button>
         <div class="viewseg">${song.chart?.sections?.length ? '<button data-vm="chords">Hợp âm</button>' : ''}${song.sheets?.length ? '<button data-vm="sheet">Sheet</button>' : ''}<button data-vm="lyrics">Lời</button></div>
-        ${song.lyrics && hasBarMarks(song.lyrics) && song.chart?.sections?.length ? `<button class="icon-btn sm lyon ${localStorage.getItem('br.lyon') !== '0' ? 'on' : ''}" data-act="lyon" aria-label="Hiện lời dưới ô nhịp" title="Hiện/ẩn lời dưới ô nhịp">Hiện lời</button>` : ''}
         ${song.notes ? `<span class="sheet-note">${esc(song.notes)}</span>` : ''}
         <span class="mixwrap"><button class="icon-btn sm" data-act="mix3" aria-label="Mixer: Click · Backing · Sheet">${ICON.mixer}</button><div class="mixpop" id="mix3" hidden><h5>Mixer</h5><div></div></div></span>
       </div>
@@ -642,14 +641,13 @@ function viewSong(view, id, q) {
   let startT = buildTimeline(song).pickup ? buildTimeline(song).pickup.t : 0;
   const viewMode = () => { const v = localStorage.getItem('br.viewmode') || 'chords'; const hasC = !!song.chart?.sections?.length, hasS = !!song.sheets?.length;
     if (v === 'lyrics') return 'lyrics'; if (v === 'sheet' && hasS) return 'sheet'; if (hasC) return 'chords'; if (hasS) return 'sheet'; return 'lyrics'; };
-  const lyOn = () => localStorage.getItem('br.lyon') !== '0';
   const drawLyrics = () => {
     const fs = +localStorage.getItem('br.lyfs') || 20; const bl = parseLyrics(song.lyrics);
     if (!song.lyrics?.trim()) { sheetEl.innerHTML = `<div class="lyr-empty"><p>Bài này chưa có lời.</p>${C.canEdit() && !liveOn ? `<a class="btn small primary" href="#/edit/${encodeURIComponent(song.id)}?focus=lyrics">＋ Thêm lời</a>` : '<small>Admin hoặc thành viên có quyền soạn có thể thêm lời.</small>'}</div>`; ctx.ctrls = []; return; }
     sheetEl.innerHTML = `<div class="lyr" style="--lyfs:${fs}px"><div class="lyr-tools"><button class="icon-btn sm" data-lyfs="-2" aria-label="Chữ nhỏ hơn">A−</button><button class="icon-btn sm" data-lyfs="2" aria-label="Chữ lớn hơn">A+</button></div>${bl.map((b, i) => `<section class="lyr-sec" data-sec="${i}">${b.name ? `<h3>${esc(b.name)}</h3>` : ''}${b.lines.map(l => l ? `<p>${esc(l)}</p>` : '<p class="gap"></p>').join('')}</section>`).join('')}</div>`;
     ctx.ctrls = [lyricsController(sheetEl, song)];
   };
-  const drawSheets = () => viewMode() === 'lyrics' ? (drawLyrics(), Promise.resolve()) : renderSheets(sheetEl, song, { mode: viewMode(), chart: { semis, targetKey: key, lyrics: lyOn() ? lyricBars(song) : null, onBarClick: (bar, fromT) => {
+  const drawSheets = () => viewMode() === 'lyrics' ? (drawLyrics(), Promise.resolve()) : renderSheets(sheetEl, song, { mode: viewMode(), chart: { semis, targetKey: key, onBarClick: (bar, fromT) => {
     if (L.isActive() && L.live.state.role === 'leader') { // leader: cue the whole band to this bar
       if ((player?.playing && playerSongId === song.id) || ctx.mm.running) { toast('Dừng trước, rồi chọn ô để cả band vào từ ô đó'); return; }
       L.command('cue', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos: ctx.off + fromT });
@@ -675,7 +673,7 @@ function viewSong(view, id, q) {
   const mix3ui = () => { const box = $('#mix3 > div', view); if (!box) return; const keys = [song.bpm ? 'click' : null, ctx.countVoice || song.tracks?.count ? 'count' : null, hasStems ? 'backing' : null, ctx.voice ? 'sheet' : null].filter(Boolean); renderMixer(box, keys, applyMix); };
   mix3ui(); ctx.mm.setVol(mixLevel('click'));
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-act="mix3"]'); const pop = $('#mix3', view); if (b) { pop.hidden = !pop.hidden; return; } if (pop && !pop.hidden && !e.target.closest('#mix3')) pop.hidden = true; });
-  const syncVm = () => { $$('[data-vm]', view).forEach(b => b.classList.toggle('on', b.dataset.vm === viewMode())); const ly = $('[data-act="lyon"]', view); if (ly) ly.hidden = viewMode() !== 'chords'; };
+  const syncVm = () => { $$('[data-vm]', view).forEach(b => b.classList.toggle('on', b.dataset.vm === viewMode())); };
   syncVm();
   const showTr = () => { const k = $('#trkey', view); if (k) k.textContent = key; const st = $('#trst', view); if (st) { st.textContent = (userSemis > 0 ? '+' : '') + userSemis + ' st'; st.classList.toggle('on', !!userSemis); } const r = $('.trreset', view); if (r) r.hidden = !userSemis; };
   showTr();
@@ -683,7 +681,6 @@ function viewSong(view, id, q) {
     const t = e.target.closest('[data-tr]');
     if (t) { const d = +t.dataset.tr; userSemis = d === 0 ? 0 : userSemis + d; if (userSemis > 6) userSemis -= 12; if (userSemis < -6) userSemis += 12;
       localStorage.setItem(trKey, String(userSemis)); semis = baseSemis + userSemis; key = transposeKeyName(key0, userSemis); showTr(); ctx.ctrls = []; drawSheets(); return; }
-    if (e.target.closest('[data-act="lyon"]')) { localStorage.setItem('br.lyon', lyOn() ? '0' : '1'); e.target.closest('[data-act="lyon"]').classList.toggle('on', lyOn()); ctx.ctrls = []; drawSheets(); return; }
     const f = e.target.closest('[data-lyfs]'); if (f) { localStorage.setItem('br.lyfs', String(Math.max(14, Math.min(40, (+localStorage.getItem('br.lyfs') || 20) + +f.dataset.lyfs)))); drawLyrics(); return; }
   });
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-vm]'); if (!b || b.dataset.vm === viewMode()) return; localStorage.setItem('br.viewmode', b.dataset.vm); syncVm(); ctx.ctrls = []; drawSheets(); });

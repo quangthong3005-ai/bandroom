@@ -1,6 +1,8 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"🗑 Xoá bài": "🗑 Delete song",
+"e": {"(hoặc xuống dòng) = sang ô nhịp kế tiếp": "(or a new line) = next line",
+"hoặc xuống dòng = xuống dòng mới.": "or a new line = new line.",
+"🗑 Xoá bài": "🗑 Delete song",
 "Xoá bài khỏi thư viện": "Delete song from the library",
 "(hoặc xuống dòng) = sang ô nhịp kế tiếp để lời nằm đúng ô trên trang hợp âm": "(or a new line) = next bar, so lyrics sit under the right bar on the chords page",
 "hoặc xuống dòng = sang ô kế tiếp, để lời nằm đúng ô nhịp trên trang hợp âm.": "or a new line = next bar, so lyrics sit under the right bar on the chords page.",
