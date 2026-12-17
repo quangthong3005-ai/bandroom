@@ -653,9 +653,15 @@ function viewSong(view, id, q) {
       L.command('cue', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos: ctx.off + fromT });
       return;
     }
-    if (player && playerSongId === song.id && player.duration) { player.seek(Math.max(0, ctx.off + fromT)); if (!player.playing) toast('Đã tua tới ô ' + (bar || 'lấy đà')); return; }
-    startT = fromT;
-    if (ctx.mm.running) mmStart(); else toast('Metronome sẽ chạy từ ô ' + (bar || 'lấy đà'));
+    unlockAudio();
+    const hasBacking = !!$('[data-act="toggle"]', view);
+    const fromHere = () => { player.seek(Math.max(0, ctx.off + fromT)); if (!player.playing) { player.play(); if (player.playing) ctx.chainLocal({ pos: player.startPos, at: L.serverForCtx(player.startCtx) }); } toast('▶ Từ ô ' + (bar || 'lấy đà')); };
+    if (hasBacking) { // backing track: jump there and play (count-in as set)
+      if (ctx.mm.running) ctx.mmStop();
+      if (player && playerSongId === song.id && player.duration) { fromHere(); return; }
+      ensurePlayer().then(() => { if (player?.duration && playerSongId === song.id) fromHere(); }); return;
+    }
+    startT = fromT; mmStart(); toast('▶ Từ ô ' + (bar || 'lấy đà')); // no backing: metronome + Count from this bar
   } } }).then(c => { ctx.ctrls = c; });
   drawSheets();
   // sheet sound (score sheets): slashes = soft shaker, notes = mellow e-piano — follows the same clock as the playhead

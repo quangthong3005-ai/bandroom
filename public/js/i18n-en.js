@@ -1,6 +1,7 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"BPM luôn tính theo nốt đen như Logic Pro (6/8 ở 80 BPM = ♩. 53.3, 2 phách mạnh trùng click 2/4 ở 53.3).": "BPM is always quarter notes, as in Logic Pro (6/8 at 80 BPM = ♩. 53.3: the 2 strong beats match a 2/4 click at 53.3).",
+"e": {"▶ Từ ô": "▶ From bar",
+"BPM luôn tính theo nốt đen như Logic Pro (6/8 ở 80 BPM = ♩. 53.3, 2 phách mạnh trùng click 2/4 ở 53.3).": "BPM is always quarter notes, as in Logic Pro (6/8 at 80 BPM = ♩. 53.3: the 2 strong beats match a 2/4 click at 53.3).",
 ": đoạn nào đổi nhịp/tempo thì chọn ở dòng Marker của đoạn đó — áp dụng từ đoạn đó trở đi. BPM tính theo phách của nhịp: 6/8, 9/8, 12/8 → nốt đen chấm (♩., chỉnh ở ô “BPM 6/8 · 12/8”); 5/8, 7/8 → nốt móc đơn.": ": if a section changes meter/tempo, set it on that section's Marker row — it applies from that section on. BPM follows the meter's beat: 6/8, 9/8, 12/8 → dotted quarter (♩., set in “BPM 6/8 · 12/8”); 5/8, 7/8 → eighth note.",
 "Tự động": "Auto",
 "♩. đen chấm": "♩. dotted quarter",

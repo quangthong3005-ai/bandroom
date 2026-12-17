@@ -21,8 +21,21 @@ const urls = new Set();
 export function releaseSheetUrls() { urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); }
 
 // Score playhead: highlight the measure at timeline time t (0 = bar 1 downbeat; follows tempo/meter changes)
-function scoreController(box, score, layout, tl) {
+function scoreController(box, score, layout, tl, onBarClick) {
   const hl = document.createElement('div'); hl.className = 'score-hl';
+  // tap a measure → start from that bar (same handler as the chord chart)
+  if (onBarClick) {
+    box.classList.add('tappable');
+    box.addEventListener('click', (e) => {
+      const r = box.getBoundingClientRect(); const sc = layout.scale * (box.clientWidth / (layout.width || box.clientWidth));
+      const x = (e.clientX - r.left) / sc, y = (e.clientY - r.top) / sc;
+      const m = layout.measures.find(q => x >= q.x && x <= q.x + q.w && y >= q.y - 30 && y <= q.y + q.h + 10); if (!m) return;
+      const fb = score.firstBar ?? (score.pickupTicks ? 1 : 0);
+      if (m.m < fb - (tl.pickup ? 1 : 0)) { onBarClick(tl.pickup ? 0 : 1, tl.pickup ? tl.pickup.t : 0); return; } // count-in bars → from the top
+      if (tl.pickup && m.m === fb - 1) { onBarClick(0, tl.pickup.t); return; }
+      const b = tl.bars[m.m - fb]; if (b) onBarClick(b.n, b.t);
+    });
+  }
   const ph = document.createElement('div'); ph.className = 'score-ph'; hl.appendChild(ph);
   box.appendChild(hl);
   let last = -1, lastScroll = 0;
@@ -90,7 +103,7 @@ export async function renderSheets(el, song, opts = {}) {
         const layout = renderScore(VF, inner, score, { width: w, scale });
         layout.width = w;
         const svg = inner.querySelector('svg'); if (!svg.getAttribute('viewBox')) svg.setAttribute('viewBox', `0 0 ${w / scale} ${layout.height}`); svg.removeAttribute('width'); svg.removeAttribute('height'); svg.style.width = '100%'; svg.style.height = 'auto';
-        ctrls.push(scoreController(box, score, layout, tl));
+        ctrls.push(scoreController(box, score, layout, tl, opts.chart?.onBarClick));
       } else if (type === 'pdf') {
         const ab = await getArrayBuffer(sh.file);
         if (!ab) throw new Error('missing');
