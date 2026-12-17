@@ -2544,7 +2544,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T03:22:21.324Z"
+      "updatedAt": "2026-12-17T03:22:50.557Z"
     },
     {
       "id": "let-it-be",
@@ -10944,6 +10944,573 @@
       "durationManual": 0,
       "duration": 0,
       "updatedAt": "2026-12-17T02:59:27.658Z"
+    },
+    {
+      "id": "lemon-tree",
+      "title": "Lemon tree",
+      "artist": "",
+      "key": "Dm",
+      "bpm": 124,
+      "timeSig": "4/4",
+      "offset": 3.87,
+      "preroll": 2,
+      "countIn": 2,
+      "notes": "",
+      "lyrics": "[Verse 1]\nI'm sittin' here in the boring room\nIt's just another rainy Sunday afternoon\nI'm wastin' my time, I got nothin' to do\nI'm hangin' around, I'm waitin' for you\nBut nothing ever happens\nAnd I wonder\n\n[Verse 2]\nI'm drivin' around in my car\nI'm drivin' too fast, I'm drivin' too far\nI'd like to change my point of view\nI feel so lonely, I'm waitin' for you\nBut nothing ever happens\nAnd I wonder\n\n[Chorus]\nI wonder how, I wonder why\nYesterday, you told me 'bout the blue, blue sky\nAnd all that I can see is just a yellow lemon tree\nI'm turnin' my head up and down\nI'm turnin', turnin', turnin', turnin', turnin' around\nAnd all that I can see is just another lemon tree\n\n[Post-Chorus]\nSing\nDap, da-da-da-dam, di-dap-da\nDa-da-da-dam, di-dap-da\nDap, di-di-li-da\n\n[Verse 3]\nI'm sittin' here, I missed the power\nI'd like to go out, takin' a shower\nBut there's a heavy cloud inside my head\nI feel so tired, put myself into bed\nWell, nothing ever happens\nAnd I wonder\n\n[Bridge]\nIsolation is not good for me\nIsolation, I don't want to sit on the lemon tree\n\n[Verse 4]\nI'm steppin' around in the desert of joy\nMaybe, anyhow, I'll get another toy\nAnd everything will happen\nAnd you wonder\n\n[Chorus]\nI wonder how, I wonder why\nYesterday, you told me 'bout the blue, blue sky\nAnd all that I can see is just another lemon tree\nI'm turnin' my head up and down\nI'm turnin', turnin', turnin', turnin', turnin' around\nAnd all that I can see is just a yellow lemon tree\nAnd I wonder, wonder, I wonder how, I wonder why\nYesterday, you told me 'bout the blue, blue sky\nAnd all that I can see (Ah, dip-dip-dip-dip)\nAnd all that I can see (Ah, dip-dip-dip-dip)\nAnd all that I can see\nIs just a yellow lemon tree\n",
+      "markers": [],
+      "sheets": [
+        {
+          "file": "songs/lemon-tree/scores/score-mxr05i9i.json",
+          "type": "score",
+          "title": "Lemon tree"
+        }
+      ],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 1
+              },
+              {
+                "c": "C",
+                "beats": 1
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 1
+              },
+              {
+                "c": "C",
+                "beats": 1
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 1
+              },
+              {
+                "c": "C",
+                "beats": 1
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 1
+              },
+              {
+                "c": "C",
+                "beats": 1
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 1
+              },
+              {
+                "c": "C",
+                "beats": 1
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Brigde",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "A7",
+                "beats": 8
+              },
+              {
+                "c": "Dm",
+                "beats": 8
+              },
+              {
+                "c": "C",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "A7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 1
+              },
+              {
+                "c": "C",
+                "beats": 1
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T03:31:16.723Z"
     }
   ],
   "setlists": [
@@ -11012,9 +11579,13 @@
     "songs/iris-rk9w/scores/score-mxobelkl.json": {
       "size": 48825,
       "hash": "4cf2c2261cf5f120"
+    },
+    "songs/lemon-tree/scores/score-mxr05i9i.json": {
+      "size": 28655,
+      "hash": "5ba0d75af3b785b0"
     }
   },
-  "version": "2026-12-17T03:22:21.385Z",
+  "version": "2026-12-17T03:31:16.781Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
