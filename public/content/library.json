@@ -3455,39 +3455,911 @@
     },
     {
       "id": "country-road",
-      "title": "Country road",
-      "artist": "",
+      "title": "Take me home countryroad",
+      "artist": "John Denver",
       "key": "Bb",
-      "bpm": 83,
+      "bpm": 166,
       "timeSig": "4/4",
-      "offset": 0,
-      "preroll": 0,
-      "countIn": 0,
+      "offset": 2.893,
+      "preroll": 2,
+      "countIn": 2,
       "notes": "",
+      "lyrics": "[Verse 1]\nAlmost Heaven, West Virginia\nBlue Ridge Mountains, Shenandoah River\nLife is old there, older than the trees\nYounger than the mountains, growing like a breeze\n\n[Chorus]\nCountry roads, take me home\nTo the place I belong\nWest Virginia, mountain mama\nTake me home, country roads\n\n[Verse 2]\nAll my memories gather 'round her\nMiner's lady, stranger to blue water\nDark and dusty, painted on the sky\nMisty taste of moonshine, teardrop in my eye\n\n[Chorus]\nCountry roads, take me home\nTo the place I belong\nWest Virginia, mountain mama\nTake me home, country roads\n\n[Bridge]\nI hear her voice in the morning hour, she calls me\nThe radio reminds me of my home far away\nDriving down the road, I get a feeling\nThat I should have been home yesterday, yesterday\n\n[Chorus]\nCountry roads, take me home\nTo the place I belong\nWest Virginia, mountain mama\nTake me home, country roads\nCountry roads, take me home\nTo the place I belong\nWest Virginia, mountain mama\nTake me home, country roads\n\n[Outro]\nTake me home, (Down) country roads\nTake me home, (Down) country roads",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/country-road/scores/score-mxr0s3v5.json",
+          "type": "score",
+          "title": "Take me home countryroad"
+        }
+      ],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb",
+                "beats": 16
+              },
+              {
+                "c": "Bb",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "Gm",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "Gm",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Gm",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "Gm",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "Gm",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Gm",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Brigde",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Ab",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "Bb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Gm",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Gm",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Eb",
+                "beats": 8
+              },
+              {
+                "c": "F",
+                "beats": 8
+              },
+              {
+                "c": "Bb",
+                "beats": 8
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-13T18:02:25.760Z"
+      "updatedAt": "2026-12-17T03:48:46.537Z"
     },
     {
       "id": "i-want-it-that-wat",
       "title": "I want it that way",
-      "artist": "",
+      "artist": "Backstreet Boys",
       "key": "Bb/Gm",
       "bpm": 104,
       "timeSig": "4/4",
-      "offset": 0,
-      "preroll": 0,
-      "countIn": 0,
+      "offset": 4.616,
+      "preroll": 2,
+      "countIn": 2,
       "notes": "",
+      "lyrics": "Yeah!\nYou are, my fire,\nThe one, desire,\nBelieve, when I say\nI want it that way\n\nBut we, are two worlds apart,\nCan't reach to your heart,\nWhen you say,\nThat I want it that way\n\nTell me why,\nAin't nothin' but a heartache,\nTell me why,\nAin't nothin' but a mistake,\nTell me why,\nI never wanna hear you say,\nI want it that way\n\nAm I, your fire?\nYour one, desire,\nYes I know, it's too late,\nBut I want it that way\n\nTell me why,\nAin't nothin' but a heartache,\nTell me why,\nAin't nothin' but a mistake,\nTell me why,\nI never wanna hear you say,\nI want it that way\n\nNow I can see that we've fallen apart,\nFrom the way that it used to be, Yeah,\nNo matter the distance,\nI want you to know,\nThat deep down inside of me...\n\nYou are, my fire,\nThe one, desire,\nYou are (You are, You are, You are...)\n\nDon't wanna hear you say,\nAin't nothin' but a heartache,\nAin't nothin' but a mistake,\n(Don't wanna hear you say),\nI never wanna hear you say,\nI want it that way\n\nTell me why,\nAin't nothin' but a heartache,\nTell me why,\nAin't nothin' but a mistake,\nTell me why,\nI never wanna hear you say,\n(Don't wanna hear you say),\nI want it that way\n\nTell me why...\nAin't nothin' but a heartache,\nAin't nothin' but a mistake,\nTell me why,\nI never wanna hear you say,\n(Never wanna hear you say it),\nI want it that way\n\n'Cause I want it that way",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/i-want-it-that-wat/scores/score-mxr16qa1.json",
+          "type": "score",
+          "title": "I want it that way"
+        }
+      ],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Brigde",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F/Bb",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F/Bb",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Drop",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Gm",
+                "beats": 2.5
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              },
+              {
+                "c": "Gm",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 1.5
+              },
+              {
+                "c": "Bb",
+                "beats": 2.5
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-13T18:03:27.657Z"
+      "updatedAt": "2026-12-17T04:00:51.684Z"
     },
     {
       "id": "californication",
@@ -12445,6 +13317,14 @@
       "size": 28184,
       "hash": "e7cf0aaab02221c2"
     },
+    "songs/country-road/scores/score-mxr0s3v5.json": {
+      "size": 31142,
+      "hash": "ce8f88fb37ec59b3"
+    },
+    "songs/i-want-it-that-wat/scores/score-mxr16qa1.json": {
+      "size": 24550,
+      "hash": "4e35915d1f019fb9"
+    },
     "songs/sultans-of-swing/scores/score-mxqz78vw.json": {
       "size": 56159,
       "hash": "33a48922bf147f3a"
@@ -12474,7 +13354,7 @@
       "hash": "5ba0d75af3b785b0"
     }
   },
-  "version": "2026-12-17T03:41:48.564Z",
+  "version": "2026-12-17T04:00:51.747Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
