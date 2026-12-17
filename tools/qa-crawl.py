@@ -335,7 +335,8 @@ def crawl_state(br, ctxopts, url, setup, lang, where, click, routes_seen, is_adm
             if after.get('u') not in (before.get('u'), 'navigated') and after.get('u') not in routes_seen:
                 routes_seen.add(after['u']); scan(pg, lang, f"{where} → {after['u'].replace(B, '')}")
             elif changed and it['kind'] in ('click', 'check', 'select'):
-                for cat, msg in pg.evaluate(LAYOUT, [lang, 'mid']):
+                now_lang = pg.evaluate("localStorage.getItem('br.lang') === 'en' ? 'en' : 'vi'")  # the language picker itself switches VI/EN
+                for cat, msg in pg.evaluate(LAYOUT, [now_lang, 'mid']):
                     if cat in ('layout', 'i18n'): add(cat, msg, f"{where} after {it['desc'][:50]}")
             errs_from_page(pg, label)
             for p in pops:
