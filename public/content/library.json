@@ -9999,18 +9999,701 @@
       "title": "Wonderwall",
       "artist": "Oasis",
       "key": "F#m",
-      "bpm": 90,
+      "bpm": 180,
       "timeSig": "4/4",
-      "offset": 0,
-      "preroll": 0,
-      "countIn": 0,
-      "notes": "",
+      "offset": 2.668,
+      "preroll": 2,
+      "countIn": 2,
+      "notes": "Khác so với mọi khi ",
+      "lyrics": "[Verse 1]\nToday is gonna be the day\nThat they're gonna throw it back to you\nBy now, you should've somehow\nRealised what you gotta do\nI don't believe that anybody\nFeels the way I do about you now\n\n[Verse 2]\nBackbeat, the word is on the street\nThat the fire in your heart is out\nI'm sure you've heard it all before\nBut you never really had a doubt\nI don't believe that anybody\nFeels the way I do about you now\n\n[Pre-Chorus]\nAnd all the roads we have to walk are winding\nAnd all the lights that lead us there are blinding\nThere are many things that I would like to say to you\nBut I don't know how\n\n[Chorus]\nBecause maybe\nYou're gonna be the one that saves me\nAnd after all\nYou're my wonderwall\n\n[Verse 3]\nToday was gonna be the day\nBut they'll never throw it back to you\nBy now, you should've somehow\nRealised what you're not to do\nI don't believe that anybody\nFeels the way I do about you now\n\n[Pre-Chorus]\nAnd all the roads that lead you there were winding\nAnd all the lights that light the way are blinding\nThere are many things that I would like to say to you\nBut I don't know how\n\n[Chorus]\nI said maybe\nYou're gonna be the one that saves me\nAnd after all\nYou're my wonderwall\nI said maybe (I said maybe)\nYou're gonna be the one that saves me\nAnd after all\nYou're my wonderwall\n\n[Outro]\nI said maybe (I said maybe)\nYou're gonna be the one that saves me (That saves me)\nYou're gonna be the one that saves me (That saves me)\nYou're gonna be the one that saves me (That saves me)",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/wonderwall/scores/score-mxrbeh56.json",
+          "type": "score",
+          "title": "Wonderwall"
+        }
+      ],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              }
+            ]
+          },
+          {
+            "name": "Verse",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "D",
+                "beats": 3.5
+              },
+              {
+                "c": "E",
+                "beats": 4.5
+              },
+              {
+                "c": "B7",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Full band",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              }
+            ]
+          },
+          {
+            "name": "Pre-Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 8
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 8
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "E/G#",
+                "beats": 2
+              },
+              {
+                "c": "F#m",
+                "beats": 2
+              },
+              {
+                "c": "E",
+                "beats": 2
+              },
+              {
+                "c": "B",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 1
+              },
+              {
+                "c": "L",
+                "beats": 15
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              },
+              {
+                "c": "F#m",
+                "beats": 3.5
+              },
+              {
+                "c": "A",
+                "beats": 4.5
+              },
+              {
+                "c": "E11",
+                "beats": 3.5
+              },
+              {
+                "c": "B7",
+                "beats": 4.5
+              }
+            ]
+          },
+          {
+            "name": "Pre-Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 8
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 8
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 2
+              },
+              {
+                "c": "E/G#",
+                "beats": 2
+              },
+              {
+                "c": "F#m",
+                "beats": 2
+              },
+              {
+                "c": "E",
+                "beats": 2
+              },
+              {
+                "c": "B",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Outtro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              },
+              {
+                "c": "F#m",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-13T18:24:03.617Z"
+      "updatedAt": "2026-12-17T08:46:47.605Z"
     },
     {
       "id": "superstition",
@@ -10360,12 +11043,429 @@
       "preroll": 0,
       "countIn": 0,
       "notes": "",
+      "lyrics": "[Verse 1]\nIsn't she lovely?\nIsn't she wonderful?\nIsn't she precious?\nLess than one minute old\nI never thought through love, we'd be\nMaking one as lovely as she\nBut isn't she lovely? Made from love\n\n[Verse 2]\nIsn't she pretty?\nTruly the angel's best\nBoy, I'm so happy\nWe have been heaven blessed\nI can't believe what God has done\nThrough us, He's given life to one\nBut isn't she lovely? Made from love\n\n[Harmonica Solo]\n\n[Verse 3]\nIsn't she lovely?\nLife and love are the same\nLife is Aisha\nThe meaning of her name\nLondie, it could have not been done\nWithout you who conceived the one\nThat's so very lovely, made from love\n\n[Instrumental Outro]",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/isn-t-she-lovely/scores/score-mxrbwpel.json",
+          "type": "score",
+          "title": "Isn't she lovely"
+        }
+      ],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Fmaj9",
+                "beats": 4
+              },
+              {
+                "c": "E7(b9b13)",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "D9",
+                "beats": 4
+              },
+              {
+                "c": "F13/G",
+                "beats": 8
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Fmaj9",
+                "beats": 4
+              },
+              {
+                "c": "E7(b9b13)",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "D9",
+                "beats": 4
+              },
+              {
+                "c": "Dm",
+                "beats": 2
+              },
+              {
+                "c": "C/E",
+                "beats": 2
+              },
+              {
+                "c": "F",
+                "beats": 2
+              },
+              {
+                "c": "F9/G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Guitar solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Fmaj9",
+                "beats": 4
+              },
+              {
+                "c": "E7(b9b13)",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "D9",
+                "beats": 4
+              },
+              {
+                "c": "F13/G",
+                "beats": 8
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 3",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Fmaj9",
+                "beats": 4
+              },
+              {
+                "c": "E7(b9b13)",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "D9",
+                "beats": 4
+              },
+              {
+                "c": "Bbmaj7",
+                "beats": 2
+              },
+              {
+                "c": "Abmaj7",
+                "beats": 2
+              },
+              {
+                "c": "F13/G",
+                "beats": 2
+              },
+              {
+                "c": "Dbmaj#11",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Keyboard solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Am7",
+                "beats": 4
+              },
+              {
+                "c": "D7(9)",
+                "beats": 4
+              },
+              {
+                "c": "F6/G",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Fmaj9",
+                "beats": 4
+              },
+              {
+                "c": "E7(b9b13)",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "D9",
+                "beats": 4
+              },
+              {
+                "c": "Bbmaj7",
+                "beats": 2
+              },
+              {
+                "c": "Abmaj7",
+                "beats": 2
+              },
+              {
+                "c": "F13/G",
+                "beats": 2
+              },
+              {
+                "c": "Dbmaj#11",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-15T20:24:18.894Z"
+      "updatedAt": "2026-12-17T09:00:22.934Z"
     },
     {
       "id": "tennessee-whiskey",
@@ -14097,7 +15197,13 @@
       "notes": "",
       "lyrics": "[Verse 1]\nI walk a lonely road\nThe only one that I have ever known\nDon't know where it goes\nBut it's home to me, and I walk alone\nI walk this empty street\nOn the Boulevard of Broken Dreams\nWhere the city sleeps\nAnd I'm the only one, and I walk alone\n\n[Pre-Chorus]\nI walk alone, I walk alone\nI walk alone, and I walk a—\n\n[Chorus]\nMy shadow's the only one that walks beside me\nMy shallow heart's the only thing that's beatin'\nSometimes, I wish someone out there will find me\n'Til then, I walk alone\n\n[Post-Chorus]\nAh-ah, ah-ah, ah-ah, ah-ah\nAh-ah, ah-ah, ah-ah\n\n[Verse 2]\nI'm walkin' down the line\nThat divides me somewhere in my mind\nOn the borderline\nOf the edge and where I walk alone\nRead between the lines\nWhat's fucked up and everything's all right\nCheck my vital signs\nTo know I'm still alive, and I walk alone\n\n[Pre-Chorus]\nI walk alone, I walk alone\nI walk alone, and I walk a—\n\n[Chorus]\nMy shadow's the only one that walks beside me\nMy shallow heart's the only thing that's beatin'\nSometimes, I wish someone out there will find me\n'Til then, I walk alone\n\n[Post-Chorus]\nAh-ah, ah-ah, ah-ah, ah-ah\nAh-ah, ah-ah\nI walk alone, and I walk a—\n\n[Guitar Solo]\n\n[Bridge]\nI walk this empty street\nOn the Boulevard of Broken Dreams\nWhere the city sleeps\nAnd I'm the only one, and I walk a—\n\n[Chorus]\nMy shadow's the only one that walks beside me\nMy shallow heart's the only thing that's beatin'\nSometimes, I wish someone out there will find me\n'Til then, I walk alone\n[Instrumental Outro]",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/boulevard-of-broken-dream/scores/score-mxrafjda.json",
+          "type": "score",
+          "title": "Boulevard of broken dream"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -14324,7 +15430,587 @@
               },
               {
                 "c": "C",
-                "beats": 5
+                "beats": 2
+              },
+              {
+                "c": "L",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 1.5
+              },
+              {
+                "c": "C",
+                "beats": 0.5
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "L",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Guitar solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "L",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Drop",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Full band",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Outtro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Fm",
+                "beats": 4
+              },
+              {
+                "c": "Db",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Ab",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Fm",
+                "beats": 4
+              },
+              {
+                "c": "Db",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Ab",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Fm",
+                "beats": 4
+              },
+              {
+                "c": "Db",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Ab",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Fm",
+                "beats": 4
+              },
+              {
+                "c": "Db",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Ab",
+                "beats": 4
+              },
+              {
+                "c": "E",
+                "beats": 4
+              },
+              {
+                "c": "Fm",
+                "beats": 4
+              },
+              {
+                "c": "Db",
+                "beats": 4
+              },
+              {
+                "c": "Eb",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Ab",
+                "beats": 1
+              },
+              {
+                "c": "E",
+                "beats": 1
               }
             ]
           }
@@ -14333,7 +16019,332 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T05:54:35.444Z"
+      "updatedAt": "2026-12-17T08:19:30.189Z"
+    },
+    {
+      "id": "come-together",
+      "title": "Come Together",
+      "artist": "The Beatles",
+      "key": "Cm - Am",
+      "bpm": 86,
+      "timeSig": "4/4",
+      "offset": 5.582,
+      "preroll": 2,
+      "countIn": 2,
+      "notes": "",
+      "lyrics": "[Intro]\nShoot me\nShoot me\nShoot me\nShoot me\n\n[Verse 1]\nHere come old flat-top, he come grooving up slowly\nHe got ju-ju eyeball, he one holy roller\nHe got hair down to his knee\nGot to be a joker, he just do what he please\n\n[Interlude]\nShoot me\nShoot me\nShoot me\nShoot me\n\n[Verse 2]\nHe wear no shoeshine, he got toe-jam football\nHe got monkey finger, he shoot Coca-Cola\nHe say, \"I know you, you know me\"\nOne thing I can tell you is you got to be free\n\n[Chorus]\nCome together right now\nOver me\n\n[Interlude]\nShoot me\nShoot me\nShoot me\nShoot me\n\n[Verse 3]\nHe bag production, he got walrus gumboot\nHe got Ono sideboard, he one spinal cracker\nHe got feet down below his knee\nHold you in his armchair, you can feel his disease\n\n[Chorus]\nCome together right now\nOver me\n\n[Interlude]\nShoot me\nRight\nCome, come, come, come, come\n\n[Verse 4]\nHe roller-coaster, he got early warnin'\nHe got muddy water, he one mojo filter\nHe say, \"One and one and one is three\"\nGot to be good-lookin', 'cause he's so hard to see\n[Chorus]\nCome together right now\nOver me\n\n[Interlude]\nShoot me\nShoot me\nShoot me\nOh\n\n[Outro]\nCome together, yeah\nCome together, yeah\nCome together, yeah\nCome together, yeah\nCome together, yeah\nCome together, yeah\nCome together, yeah\nOh\nCome together, yeah\nCome together, yeah",
+      "markers": [],
+      "sheets": [],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 16
+              },
+              {
+                "c": "G7",
+                "beats": 8
+              },
+              {
+                "c": "F7",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 16
+              },
+              {
+                "c": "G7",
+                "beats": 8
+              },
+              {
+                "c": "F7",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 3",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 16
+              },
+              {
+                "c": "G7",
+                "beats": 8
+              },
+              {
+                "c": "F7",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Guitar solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 16
+              },
+              {
+                "c": "G7",
+                "beats": 8
+              },
+              {
+                "c": "F7",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 4",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 16
+              },
+              {
+                "c": "G7",
+                "beats": 8
+              },
+              {
+                "c": "F7",
+                "beats": 8
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Outtro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              },
+              {
+                "c": "Cm",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T08:27:07.895Z"
     }
   ],
   "setlists": [
@@ -14403,9 +16414,17 @@
       "size": 29832,
       "hash": "9a61b3320ff73c74"
     },
+    "songs/wonderwall/scores/score-mxrbeh56.json": {
+      "size": 44266,
+      "hash": "05b17e6f83b8c6af"
+    },
     "songs/superstition/scores/score-mxqzh3q3.json": {
       "size": 34204,
       "hash": "9f05e9509be8050d"
+    },
+    "songs/isn-t-she-lovely/scores/score-mxrbwpel.json": {
+      "size": 22269,
+      "hash": "80f0487188776502"
     },
     "songs/payphone/scores/score-mxquej5h.json": {
       "size": 31176,
@@ -14418,9 +16437,13 @@
     "songs/lemon-tree/scores/score-mxr05i9i.json": {
       "size": 28655,
       "hash": "5ba0d75af3b785b0"
+    },
+    "songs/boulevard-of-broken-dream/scores/score-mxrafjda.json": {
+      "size": 27418,
+      "hash": "0c92a87bba7e5ed5"
     }
   },
-  "version": "2026-12-17T05:54:35.536Z",
+  "version": "2026-12-17T09:00:23.010Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
