@@ -1815,13 +1815,21 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
         if (nw.state === 'installed' && navigator.serviceWorker.controller) nw.postMessage('skipWaiting');
       });
     });
+    // a home-screen app can stay open for days: look for a new version when it comes back to the screen,
+    // when the network returns, and every 10 minutes
+    const check = () => { if (navigator.onLine) reg.update().catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { shownAt = Date.now(); check(); } });
+    addEventListener('online', check); setInterval(check, 10 * 60 * 1000);
   }).catch(() => {});
-  // new version activates by itself; reload right away only if nothing is playing / no show in progress
-  const bootAt = Date.now(); let reloaded = false; const hadController = !!navigator.serviceWorker.controller;
+  // new version activates by itself; reload right away when nothing is playing / no show in progress
+  const bootAt = Date.now(); let reloaded = false, shownAt = 0, pending = false; const hadController = !!navigator.serviceWorker.controller;
+  const busy = () => player?.playing || document.body.dataset.view === 'live' || metro.running || liveMm?.running || chain.timers.length || L.isActive?.();
+  const doReload = () => { reloaded = true; location.reload(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloaded || !hadController) return; // first install: nothing to refresh
-    const busy = player?.playing || document.body.dataset.view === 'live' || metro.running || liveMm?.running || chain.timers.length;
-    if (Date.now() - bootAt < 8000 && !busy) { reloaded = true; location.reload(); return; }
-    const b = $('#update'); b.classList.add('show'); b.onclick = () => { reloaded = true; location.reload(); };
+    if (!busy() && (Date.now() - bootAt < 8000 || Date.now() - shownAt < 8000)) { doReload(); return; }
+    pending = true; const b = $('#update'); b.classList.add('show'); b.onclick = doReload;
   });
+  // update waiting: apply it the next time the app is opened and idle
+  document.addEventListener('visibilitychange', () => { if (pending && !reloaded && document.visibilityState === 'visible' && !busy()) doReload(); });
 }
