@@ -15,6 +15,7 @@ startI18n();
 const transposeKeyName = (k, n) => (k ? transposeKey(k, n || 0) : k);
 // lyrics page follows the music: highlights the section being played and keeps it in view
 function lyricsController(el, song) {
+  if (memberLocked()) return { setTime() {} }; // in a live show the lyrics page is free: no auto-scroll/highlight from the leader's position
   let tl = null; try { tl = buildTimeline(song); } catch {}
   const blocks = parseLyrics(song.lyrics); let cur = -1;
   const secOfT = (t) => { if (!tl || !tl.sections?.length) return -1; let k = -1; tl.sections.forEach((S, i) => { if (t >= S.t - 0.05) k = i; }); if (k < 0) return -1;
@@ -1653,6 +1654,7 @@ const lockGuard = (e) => {
   if (!memberLocked()) return;
   const t = e.target.closest?.(LOCK_SEL); if (!t) return;
   if (document.body.dataset.view === 'sync' && !t.closest('#tabbar')) return; // Live page itself stays usable (leave button…)
+  if (e.target.closest('#sheet .lyr')) return; // the lyrics page is the member's own: scroll, text size — nothing follows the leader there
   if (e.type === 'pointerdown' && !t.matches('.wave-wrap, .mini-bar')) return; // keep scrolling / pinch on the sheet
   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
   if (e.type === 'click' && Date.now() - lockToastT > 1500) { lockToastT = Date.now(); toast('🔒 Đang theo Leader — điều khiển do Leader nắm. Rời buổi diễn ở tab Live.'); }
