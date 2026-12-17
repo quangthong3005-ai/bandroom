@@ -1294,7 +1294,7 @@ S.bus.addEventListener('sync', (e) => {
     $('i', bar).style.width = (d.total ? d.done / d.total * 100 : d.files ? d.doneFiles / d.files * 100 : 100) + '%';
     $('span', bar).textContent = d.files ? `Đang tải ${d.doneFiles}/${d.files} file · ${fmtBytes(d.done)} / ${fmtBytes(d.total)}` : '';
   }
-  if (d.phase === 'index' && d.changed && ['setlists', 'songs', 'settings', undefined, ''].includes(document.body.dataset.view)) route(); // new library: lists show it before the downloads finish
+  if (d.phase === 'index' && d.changed && (['setlists', 'songs', 'settings', undefined, ''].includes(document.body.dataset.view) || (document.body.dataset.view === 'sync' && !L.isActive()))) route(); // new library: lists show it before the downloads finish
   if (d.phase === 'done') {
     bar.classList.remove('show');
     if (d.downloaded || d.changed) toast(d.failed ? `Đồng bộ xong, ${d.failed} file lỗi` : 'Đã cập nhật ✓');
