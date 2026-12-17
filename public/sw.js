@@ -1,5 +1,5 @@
 // App-shell service worker. Content (sheets/stems) is cached separately by the app in 'bandroom-content-v1'.
-const VERSION = 'shell-v61';
+const VERSION = 'shell-v62';
 const SHELL = [
   './', 'index.html', 'app.css', 'config.js', 'manifest.webmanifest',
   'js/app.js', 'js/audio.js', 'js/sync.js', 'js/sheet.js', 'js/theory.js', 'js/chart.js', 'js/score.js', 'js/live.js', 'js/clock.js', 'js/outputs.js', 'js/cloud.js', 'js/mixer.js', 'js/countgen.js', 'js/lyrics.js', 'js/i18n.js', 'js/i18n-en.js', 'vendor/qrcode.js', 'vendor/peerjs.min.js', 'vendor/nosleep.min.js',
@@ -9,7 +9,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); // 'reload': never precache a stale copy from the browser's HTTP cache
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
@@ -32,7 +32,9 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const c = await caches.open(VERSION);
     const hit = await c.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
+    // revalidate with the server, never refresh the cache from a stale HTTP-cache copy (Pages caches 10 min)
+    let req = e.request; try { if (req.mode !== 'navigate') req = new Request(req, { cache: 'no-cache' }); } catch {}
+    const net = fetch(req).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
     if (hit) { e.waitUntil(net); return hit; }
     const r = await net;
     return r || (e.request.mode === 'navigate' ? c.match('index.html') : Response.error());
