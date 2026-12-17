@@ -1,6 +1,11 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"(hoặc xuống dòng) = sang ô nhịp kế tiếp": "(or a new line) = next line",
+"e": {"Hợp âm — gõ L để ghi dấu lặng": "Chord — type L for a rest",
+"= lặng 2 phách,": "= 2-beat rest,",
+"= lặng 1 ô.": "= 1-bar rest.",
+"L:2 lặng": "L:2 rest",
+"Lặng": "Rest",
+"(hoặc xuống dòng) = sang ô nhịp kế tiếp": "(or a new line) = next line",
 "hoặc xuống dòng = xuống dòng mới.": "or a new line = new line.",
 "🗑 Xoá bài": "🗑 Delete song",
 "Xoá bài khỏi thư viện": "Delete song from the library",

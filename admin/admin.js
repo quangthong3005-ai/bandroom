@@ -363,7 +363,7 @@ function songEditor(song) {
     const el = $('#cheditor', main); const c = chart(); const bpb = bpbOf();
     if (textMode) {
       el.innerHTML = `<textarea class="ch-text" rows="16">${esc(chartToText(c, bpb))}</textarea>
-        <div class="help">Mỗi đoạn mở đầu bằng <b>[Tên]</b>. Hợp âm cách nhau bằng dấu cách; mặc định mỗi hợp âm = 1 ô (${bpb} phách). Ghi <b>Am:2</b> = 2 phách, <b>Am:0.5</b> = nửa phách (chia tới 0.25), <b>%</b> = lặp hợp âm trước 1 ô. <b>[Lấy đà 1] G</b> = ô lấy đà 1 phách. <b>[Solo 8 ô]</b> = đoạn 8 ô không ghi hợp âm. Marker: <b>[Verse 6/8 150bpm]</b> = từ đoạn này đổi sang 6/8, 150 BPM.</div>
+        <div class="help">Mỗi đoạn mở đầu bằng <b>[Tên]</b>. Hợp âm cách nhau bằng dấu cách; mặc định mỗi hợp âm = 1 ô (${bpb} phách). Ghi <b>Am:2</b> = 2 phách, <b>Am:0.5</b> = nửa phách (chia tới 0.25), <b>%</b> = lặp hợp âm trước 1 ô. <b>L:2</b> = lặng 2 phách, <b>L</b> = lặng 1 ô. <b>[Lấy đà 1] G</b> = ô lấy đà 1 phách. <b>[Solo 8 ô]</b> = đoạn 8 ô không ghi hợp âm. Marker: <b>[Verse 6/8 150bpm]</b> = từ đoạn này đổi sang 6/8, 150 BPM.</div>
         <div class="row-actions"><button class="btn small primary" id="chapply">Áp dụng</button><button class="btn small" id="chcancel">Huỷ</button></div>`;
       $('#chapply', el).onclick = () => { song.chart = textToChart($('textarea', el).value, bpb); textMode = false; $('#chtext', main).textContent = 'Nhập nhanh bằng chữ'; renderChartEditor(); save(); };
       $('#chcancel', el).onclick = () => { textMode = false; $('#chtext', main).textContent = 'Nhập nhanh bằng chữ'; renderChartEditor(); };

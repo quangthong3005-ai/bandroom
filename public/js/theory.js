@@ -252,6 +252,9 @@ export function songMarkers(song) {
 
 export const fmtT = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
 
+/** 'L' (lặng) in a chord chart = a rest: no chord is played for its beats (e.g. L:2 = 2-beat rest) */
+export const isRest = (c) => /^l$/i.test(String(c ?? '').trim());
+
 // ---- chord chart ⇄ quick text ("[Verse 6/8 150bpm] C G Am:2 %") — shared by Admin and the member song editor ----
 function parseChordTokens(text, bpb, prev) {
   const out = [];
@@ -259,7 +262,7 @@ function parseChordTokens(text, bpb, prev) {
     if (tok === '%' || tok === '-') { const p = out[out.length - 1] || prev; if (p) out.push({ c: p.c, beats: bpb }); continue; }
     const m = /^(.+?)(?::(\d*(?:[.,]\d+)?))?$/.exec(tok);
     const bv = m[2] ? Math.round(parseFloat(m[2].replace(',', '.')) * 4) / 4 : bpb;
-    out.push({ c: m[1], beats: bv >= 0.25 ? bv : bpb });
+    out.push({ c: isRest(m[1]) ? 'L' : m[1], beats: bv >= 0.25 ? bv : bpb });
   }
   return out;
 }

@@ -325,7 +325,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     const sc = S(); snapshot();
     const L = chartLayout(song.chart, sc.timeSig); const tpb = 1920 / SC.timeSigOf(sc).unit;
     const pick = sc.pickupTicks || 0;
-    for (const ch of L.chords) {
+    for (const ch of L.chords) { if (/^l$/i.test(ch.c)) continue; // L = lặng, no chord symbol
       let abs = ch.start * tpb + pick; if (abs < 0) continue;
       let m = 0; while (abs >= SC.measureCap(sc, m) - 0.001) { abs -= SC.measureCap(sc, m); m++; SC.ensureMeasures(sc, m + 1); }
       let r = SC.eventAt(sc, m, 0, abs);

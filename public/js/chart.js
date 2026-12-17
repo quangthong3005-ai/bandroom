@@ -1,5 +1,5 @@
 // Chord chart renderer (bar grid) with live playhead. Used by member app, admin preview and PDF export.
-import { buildTimeline, transposeChord, parseTimeSig } from './theory.js';
+import { buildTimeline, transposeChord, parseTimeSig, isRest } from './theory.js';
 
 export const CHART_CSS = `
 .cc{--cc-ink:#0B2545;--cc-line:#C9D4E3;--cc-mu:#64748B;--cc-hl:#1F6FEB;--cc-hlbg:#E3EDFF;--cc-bg:#fff;color:var(--cc-ink);background:var(--cc-bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding:14px 14px 18px;border-radius:10px}
@@ -25,7 +25,7 @@ export const CHART_CSS = `
 .cc-bar.wrapped .cc-seg{padding-top:12px}
 .cc-bar.wrapped .cc-seg+.cc-seg{border-left:1px dashed var(--cc-line)}
 .cc-seg+.cc-seg{border-left:1px dashed var(--cc-line)}
-.cc-seg.cont{color:var(--cc-mu);font-weight:600;font-size:16px}.cc-seg .held{opacity:.55;font-weight:600}.cc-seg::after{content:'';position:absolute;left:3px;right:3px;bottom:3px;height:3px;border-radius:2px;background:var(--cc-line);opacity:.9}.cc-seg.cont::after{left:0;opacity:.5}.cc-seg.on::after{background:var(--cc-hl);opacity:1}.cc-seg.tight{padding-left:2px;padding-right:1px;letter-spacing:-.03em}.cc-seg.over{overflow:visible;z-index:2;justify-content:flex-end}.cc-seg.over .tx{background:var(--cc-bg);padding:0 1px 0 3px;border-radius:3px;box-shadow:-2px 0 0 var(--cc-bg)}
+.cc-seg.cont{color:var(--cc-mu);font-weight:600;font-size:16px}.cc-seg .rest{height:1.2em;width:auto;vertical-align:-.2em;opacity:.75}.cc-seg.isrest::after{background:repeating-linear-gradient(90deg,var(--cc-line) 0 5px,transparent 5px 9px)}.cc-seg .held{opacity:.55;font-weight:600}.cc-seg::after{content:'';position:absolute;left:3px;right:3px;bottom:3px;height:3px;border-radius:2px;background:var(--cc-line);opacity:.9}.cc-seg.cont::after{left:0;opacity:.5}.cc-seg.on::after{background:var(--cc-hl);opacity:1}.cc-seg.tight{padding-left:2px;padding-right:1px;letter-spacing:-.03em}.cc-seg.over{overflow:visible;z-index:2;justify-content:flex-end}.cc-seg.over .tx{background:var(--cc-bg);padding:0 1px 0 3px;border-radius:3px;box-shadow:-2px 0 0 var(--cc-bg)}
 .cc-seg .sl{font-weight:600;font-size:.8em;color:var(--cc-mu)}
 .cc-bar.pick{background:repeating-linear-gradient(135deg,#F4F7FB 0 6px,#fff 6px 12px)}
 .cc-pick{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr));border-left:2px solid var(--cc-ink)}
@@ -45,7 +45,9 @@ let cssDone = false;
 function ensureCss() { if (cssDone || typeof document === 'undefined') return; cssDone = true; const s = document.createElement('style'); s.textContent = CHART_CSS; document.head.appendChild(s); }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function chordHtml(c) { const [a, b] = String(c).split('/'); return esc(a) + (b ? `<span class="sl">/${esc(b)}</span>` : ''); }
+// quarter-rest glyph for 'L' (lặng)
+const REST_SVG = '<svg class="rest" viewBox="0 0 12 28" aria-label="Lặng"><path d="M3.5 1.5 L8.6 7.6 Q5.2 10.6 5.6 12.8 Q6 14.6 8.8 17.6 Q5 16.6 4.2 18.6 Q3.6 20.6 6.2 24.6 Q1.4 21.4 2.2 18.2 Q3 15.6 6.4 16 L3.2 11.8 Q6.4 9 5.4 6.6 Q5 5.4 3.5 1.5 Z" fill="currentColor"/></svg>';
+function chordHtml(c) { if (isRest(c)) return REST_SVG; const [a, b] = String(c).split('/'); return esc(a) + (b ? `<span class="sl">/${esc(b)}</span>` : ''); }
 
 // chord segments inside time window [from, to)
 function segmentsIn(chords, from, to) {
@@ -71,7 +73,7 @@ export function renderChart(el, song, opts = {}) {
   const ts = parseTimeSig(song.timeSig);
   const barCell = (b, cls = '') => {
     const segs = segmentsIn(tl.chords, b.t, b.t + b.dur);
-    const inner = segs.length ? segs.map((sg, i) => `<div class="cc-seg ${sg.isStart ? '' : 'cont'}" style="--w:${((sg.to - sg.from) / b.dur).toFixed(3)}" data-ct="${sg.ch.t}">${sg.isStart ? `<span class="tx">${chordHtml(tr(sg.c))}</span>` : ((sg.to - sg.from) / b.dur >= 0.45 ? `<span class="tx held">(${chordHtml(tr(sg.c))})</span>` : '')}</div>`).join('')
+    const inner = segs.length ? segs.map((sg, i) => `<div class="cc-seg ${sg.isStart ? '' : 'cont'}${isRest(sg.c) ? ' isrest' : ''}" style="--w:${((sg.to - sg.from) / b.dur).toFixed(3)}" data-ct="${sg.ch.t}">${sg.isStart ? `<span class="tx">${chordHtml(tr(sg.c))}</span>` : ((sg.to - sg.from) / b.dur >= 0.45 && !isRest(sg.c) ? `<span class="tx held">(${chordHtml(tr(sg.c))})</span>` : '')}</div>`).join('')
       : `<div class="cc-seg cont" style="--w:1"></div>`;
     const odd = !b.pickup && b.beats < b.full ? `<span class="odd">${b.beats}/${b.unit}</span>` : '';
     const ly = opts.lyrics?.[b.n];

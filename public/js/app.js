@@ -324,9 +324,9 @@ function viewEdit(view, id, q) {
         <div class="ed-ch-head"><b>Hợp âm</b><div class="seg small ed-mode"><button data-edm="grid">Theo ô nhịp</button><button data-edm="text">Gõ nhanh</button></div></div>
         <div id="ed-grid"></div>
         <div id="ed-textwrap" hidden>
-          <div class="ed-chips">${['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Solo', 'Outro'].map(n => `<button data-ins="[${n}]">${n}</button>`).join('')}<button data-ins="%">% lặp ô</button><button data-ins=":2">:2 phách</button></div>
+          <div class="ed-chips">${['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Solo', 'Outro'].map(n => `<button data-ins="[${n}]">${n}</button>`).join('')}<button data-ins="%">% lặp ô</button><button data-ins="L:2">L:2 lặng</button><button data-ins=":2">:2 phách</button></div>
           <textarea id="ed-text" rows="9" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="[Intro]\nC G Am F\n[Verse]\nC G Am:2 F:2"></textarea>
-          <p class="muted ed-help">Mỗi đoạn mở bằng <b>[Tên]</b>. Mỗi hợp âm = 1 ô. <b>Am:2</b> = 2 phách, <b>%</b> = lặp ô trước, <b>[Solo 8 ô]</b> = đoạn không hợp âm, <b>[Chorus 6/8 150bpm]</b> = đổi nhịp/tempo.</p>
+          <p class="muted ed-help">Mỗi đoạn mở bằng <b>[Tên]</b>. Mỗi hợp âm = 1 ô. <b>Am:2</b> = 2 phách, <b>%</b> = lặp ô trước, <b>L:2</b> = lặng 2 phách, <b>[Solo 8 ô]</b> = đoạn không hợp âm, <b>[Chorus 6/8 150bpm]</b> = đổi nhịp/tempo.</p>
         </div>
       </div>
       <div class="card"><b>Lời bài hát</b> <small class="muted">tuỳ chọn</small>
@@ -378,7 +378,7 @@ function viewEdit(view, id, q) {
         <div class="gsec-m"><label>Nhịp<select data-g="timeSig"><option value="">theo bài (${ts0})</option>${TSO.map(t => `<option ${sec.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
           <label>BPM<input data-g="bpm" type="number" inputmode="decimal" min="20" max="320" value="${sec.bpm || ''}" placeholder="theo bài"></label>
           ${sec.chords.length ? '' : `<label>Số ô<input data-g="bars" type="number" inputmode="numeric" min="0" max="64" value="${sec.bars || ''}" placeholder="0"></label>`}</div>
-        <div class="gch">${sec.chords.map((c, ci) => `<div class="gcell" data-ci="${ci}"><input data-gc="c" value="${esc(c.c)}" placeholder="C" autocapitalize="characters" autocomplete="off" spellcheck="false"><div class="gbeat"><button data-gb="-1" aria-label="Bớt phách">−</button><b>${+c.beats || 0} ph</b><button data-gb="1" aria-label="Thêm phách">+</button><button data-gb="x" aria-label="Xoá hợp âm">✕</button></div></div>`).join('')}
+        <div class="gch">${sec.chords.map((c, ci) => `<div class="gcell" data-ci="${ci}"><input data-gc="c" value="${esc(c.c)}" placeholder="C" title="Hợp âm — gõ L để ghi dấu lặng" autocapitalize="characters" autocomplete="off" spellcheck="false"><div class="gbeat"><button data-gb="-1" aria-label="Bớt phách">−</button><b>${+c.beats || 0} ph</b><button data-gb="1" aria-label="Thêm phách">+</button><button data-gb="x" aria-label="Xoá hợp âm">✕</button></div></div>`).join('')}
           <button class="gadd" data-ga="addch">+ Hợp âm</button></div>
       </div>`;
     }).join('');

@@ -1,5 +1,5 @@
 import { stereoOut, scheduleClick, getCtx, stereoGain, connectRoute, routeFor, routingOn } from './audio.js';
-import { buildTimeline, transposeChord } from './theory.js';
+import { buildTimeline, transposeChord, isRest } from './theory.js';
 import { playCue } from './countgen.js';
 // BandRoom notation engine: score model + editing ops + VexFlow rendering + playback + MusicXML export.
 // Shared by the admin editor (read/write) and the member app (read-only with playhead).
@@ -707,6 +707,7 @@ export function chartToScore(song, { countIn = 0 } = {}) {
       const a = pts[k], len = Math.round((pts[k + 1] - a) * uT);
       const T = bar.t + a * bd; const c = withChords ? chordAt(T) : null;
       const attack = c && Math.abs(c.t - T) < EPS * 10;
+      if (c && isRest(c.c)) { decompose(len).forEach(d => evs.push({ r: true, ...d })); lastEv = null; continue; } // L = lặng
       if (c && !attack && c.sync && lastEv) lastEv.tie = true; // continue the held syncopated chord
       decompose(len).forEach((d, j) => {
         if (j > 0 && c) evs[evs.length - 1].tie = true;
