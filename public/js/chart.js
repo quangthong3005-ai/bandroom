@@ -22,7 +22,9 @@ export const CHART_CSS = `
 .cc-seg.stack .tx{white-space:normal;line-height:1.05}
 .cc-seg.stack .sl{display:block}
 .cc-seg.nat{flex:0 0 auto;padding-right:6px}
-.cc-bar.wrapped .cc-seg{padding-top:12px}
+.cc-bar.wrapped{flex-wrap:wrap;align-content:flex-start;padding-top:12px}
+.cc-bar.wrapped .cc-seg{padding-top:2px;font-size:15px}
+.cc-seg.over.first{justify-content:flex-start}
 .cc-bar.wrapped .cc-seg+.cc-seg{border-left:1px dashed var(--cc-line)}
 .cc-seg+.cc-seg{border-left:1px dashed var(--cc-line)}
 .cc-seg.cont{color:var(--cc-mu);font-weight:600;font-size:16px}.cc-seg .rest{height:1.2em;width:auto;vertical-align:-.2em;opacity:.75}.cc-seg.isrest::after{background:repeating-linear-gradient(90deg,var(--cc-line) 0 5px,transparent 5px 9px)}.cc-seg .held{opacity:.55;font-weight:600}.cc-seg::after{content:'';position:absolute;left:3px;right:3px;bottom:3px;height:3px;border-radius:2px;background:var(--cc-line);opacity:.9}.cc-seg.cont::after{left:0;opacity:.5}.cc-seg.on::after{background:var(--cc-hl);opacity:1}.cc-seg.tight{padding-left:2px;padding-right:1px;letter-spacing:-.03em}.cc-seg.over{overflow:visible;z-index:2;justify-content:flex-end}.cc-seg.over .tx{background:var(--cc-bg);padding:0 1px 0 3px;border-radius:3px;box-shadow:-2px 0 0 var(--cc-bg)}
@@ -142,14 +144,14 @@ export function renderChart(el, song, opts = {}) {
   const fit = () => {
     const all = [...root.querySelectorAll('.cc-seg')].map(sg => ({ sg, tx: sg.querySelector('.tx') })).filter(x => x.tx);
     for (const bar of barEls) bar.classList.remove('wrapped');
-    for (const x of all) { x.sg.style.fontSize = ''; x.sg.classList.remove('stack', 'nat', 'tight', 'over'); }
+    for (const x of all) { x.sg.style.fontSize = ''; x.sg.classList.remove('stack', 'nat', 'tight', 'over', 'first'); }
     if (!all.length) return;
     const cs0 = getComputedStyle(all[0].sg); const pad = parseFloat(cs0.paddingLeft) + parseFloat(cs0.paddingRight);
     for (const x of all) { x.avail = x.sg.clientWidth - pad; x.w = x.tx.scrollWidth; }
-    const over = all.filter(x => x.avail > 0 && x.w > x.avail + 0.5);
+    const over = all.filter(x => x.w > x.avail + 0.5); // incl. slivers narrower than the padding (their name was hidden)
     if (!over.length) { if (ph && curBar) barW = curBar.clientWidth; return; }
     for (const x of over) x.fs = parseFloat(getComputedStyle(x.sg).fontSize);
-    for (const x of over) x.sg.style.fontSize = Math.max(MIN, Math.floor(x.fs * x.avail / x.w)) + 'px'; // text width scales with font size
+    for (const x of over) x.sg.style.fontSize = Math.max(MIN, Math.floor(x.fs * Math.max(1, x.avail) / x.w)) + 'px'; // text width scales with font size
     let still = over.filter(x => x.tx.scrollWidth > x.avail + 0.5);
     const slash = still.filter(x => x.tx.querySelector('.sl')); slash.forEach(x => x.sg.classList.add('stack'));
     still = still.filter(x => !slash.includes(x) || x.tx.scrollWidth > x.avail + 0.5);
@@ -159,10 +161,14 @@ export function renderChart(el, song, opts = {}) {
     // spill left over the previous chord's empty space, so the name stays readable and the rhythm stays true
     for (const x of still) if (x.tx.scrollWidth > x.sg.clientWidth - 2) x.sg.classList.add('over');
     for (const x of still) { if (!x.sg.classList.contains('over')) continue; // don't cover the previous chord's name
-      const prev = x.sg.previousElementSibling, ptx = prev?.querySelector('.tx');
+      const prev = x.sg.previousElementSibling?.classList.contains('cc-seg') ? x.sg.previousElementSibling : null, ptx = prev?.querySelector('.tx'); // the bar number is not a chord
       const free = prev ? prev.clientWidth - (ptx ? ptx.getBoundingClientRect().width + 7 : 0) : 0;
       const room = x.sg.clientWidth - 1 + Math.max(0, free); const w = x.tx.getBoundingClientRect().width;
+      x.room = room; if (!prev) x.sg.classList.add('first');
       if (w > room) x.sg.style.fontSize = Math.max(9, Math.floor(parseFloat(x.sg.style.fontSize || x.fs) * room / w)) + 'px'; }
+    // a bar too busy for that (e.g. 7 chords in one bar on a phone): its chords flow onto 2 lines at a readable size, in order
+    const busy = new Set(still.filter(x => x.sg.classList.contains('over') && x.tx.getBoundingClientRect().width > x.room + 1).map(x => x.sg.parentElement));
+    for (const bar of busy) { bar.classList.add('wrapped'); for (const sg of bar.querySelectorAll('.cc-seg')) { sg.classList.remove('tight', 'over', 'first', 'stack'); sg.classList.add('nat'); sg.style.fontSize = ''; } }
     if (ph && curBar) barW = curBar.clientWidth;
   };
   let fitT = 0; const schedFit = (ms = 0) => { clearTimeout(fitT); fitT = setTimeout(fit, ms); };

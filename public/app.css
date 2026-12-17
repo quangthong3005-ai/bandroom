@@ -714,3 +714,5 @@ html .sheet.dark .cc { --cc-ink: #E8EAF2; --cc-line: #2A2F40; --cc-mu: #8C93A8; 
 /* song page: the Hợp âm · Sheet · Lời switcher stays pinned under the header (and under the live bar in a show) */
 body[data-view="song"] .sheet-tools { position: sticky; top: var(--tools-top, calc(64px + var(--safe-t))); z-index: 17; background: var(--bg); margin: 0 -16px 8px; padding: 6px 16px; flex-wrap: wrap; }
 body[data-view="song"] .mmet { top: var(--mmet-top, calc(110px + var(--safe-t))); }
+/* phones: zoom · dark · Hợp âm/Sheet/Lời · mixer fit on one pinned row (more room for the chart) */
+@media (max-width: 430px) { body[data-view="song"] .sheet-tools { gap: 2px; } .sheet-tools .viewseg { margin-left: 4px; } .viewseg button { padding: 0 9px; } }

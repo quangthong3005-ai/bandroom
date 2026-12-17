@@ -17,7 +17,7 @@ export function routingOn() { return !!outPrefs().on; }
 export function setOutPrefs(patch) {
   const before = outPrefs(); const next = { ...before, ...patch, routes: { ...DEFAULT_ROUTES, ...(before.routes || {}), ...(patch.routes || {}) } };
   localStorage.setItem('br.out', JSON.stringify(next));
-  if ((next.devComp ?? 0) !== (before.devComp ?? 0)) applyComp();
+  applyComp(); // offset (or routes using another device) may have changed
   if (ctx && (next.sinkId || '') !== (before.sinkId || '') && ctx.setSinkId) ctx.setSinkId(next.sinkId || '').catch(() => {}).finally(() => { router = null; window.dispatchEvent(new Event('br-routing')); });
   else { if (!next.on !== !before.on) router = null; window.dispatchEvent(new Event('br-routing')); }
   return next;
@@ -104,7 +104,7 @@ export const canRouteToDevices = () => typeof HTMLMediaElement !== 'undefined' &
 // ms the other-device path lags; >0 → delay the main device, <0 → delay the other devices
 export function applyComp() {
   const ms = +(outPrefs().devComp ?? 0) || 0; const t = (x) => Math.max(0, Math.min(0.5, x / 1000));
-  const anyDev = devBuses.size > 0;
+  const anyDev = devBuses.size > 0 && routingOn() && ['backing', 'count', 'click', 'sheet'].some(k => /^dev:/.test(routeFor(k))); // only while a channel really goes to another device
   if (router) router.delay.delayTime.value = anyDev ? t(ms) : 0;
   for (const b of devBuses.values()) b.delay.delayTime.value = t(-ms);
 }
@@ -636,7 +636,7 @@ export function __setCtx(c) { ctx = c; router = null; _so = null; }
 
 // output device list for pickers: '' = follow the system (Mac sound settings / phone Control Center)
 export async function outputDevices() {
-  let d = []; try { d = (await navigator.mediaDevices?.enumerateDevices?.() || []).filter(x => x.kind === 'audiooutput' && x.deviceId && x.deviceId !== 'default'); } catch {}
+  let d = []; try { d = (await navigator.mediaDevices?.enumerateDevices?.() || []).filter(x => x.kind === 'audiooutput' && x.deviceId && x.deviceId !== 'default' && x.deviceId !== 'communications'); } catch {}
   return { list: d, named: d.some(x => x.label), canPick: !!(getCtx().setSinkId) };
 }
 export async function revealDeviceNames() { try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(x => x.stop()); } catch {} }
