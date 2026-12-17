@@ -710,3 +710,7 @@ html .sheet.dark .cc { --cc-ink: #E8EAF2; --cc-line: #2A2F40; --cc-mu: #8C93A8; 
 .lyr-tools .btn { margin-right: auto; }
 /* long song list: the browser skips layout/paint of rows far off screen */
 #songrows > .row { content-visibility: auto; contain-intrinsic-size: auto 64px; }
+
+/* song page: the Hợp âm · Sheet · Lời switcher stays pinned under the header (and under the live bar in a show) */
+body[data-view="song"] .sheet-tools { position: sticky; top: var(--tools-top, calc(64px + var(--safe-t))); z-index: 17; background: var(--bg); margin: 0 -16px 8px; padding: 6px 16px; flex-wrap: wrap; }
+body[data-view="song"] .mmet { top: var(--mmet-top, calc(110px + var(--safe-t))); }
