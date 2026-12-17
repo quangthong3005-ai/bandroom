@@ -4050,8 +4050,15 @@
       "preroll": 0,
       "countIn": 0,
       "notes": "",
+      "lyrics": "You get a shiver in the dark\nIt's been raining in the park but meantime\nSouth of the river you stop and you hold everything\nA band is blowing Dixie double four time\nYou feel all right when you hear that music ring\n\nYou step inside but you don't see too many faces\nComing in out of the rain to hear the jazz go down\nToo much competition too many other places\nBut not too many horns can make that sound\nWay on downsouth way on downsouth London town\n\nYou check out Guitar George he knows all the chords\nMind he's strictly rhythm he doesn't want to make it cry or sing\nAnd an old guitar is all he can afford\nWhen he gets up under the lights to play his thing\n\nAnd Harry doesn't mind if he doesn't make the scene\nHe's got a daytime job he's doing alright\nHe can play honky tonk just like anything\nSaving it up for Friday night\nWith the Sultans with the Sultans of Swing\n\nAnd a crowd of young boys they're fooling around in the corner\nDrunk and dressed in their best brown baggies and their platform soles\nThey don't give a damn about any trumpet playing band\nIt ain't what they call rock and roll\nAnd the Sultans played Creole\n\nAnd then the man he steps right up to the microphone\nAnd says at last just as the time bell rings\n'Thank you goodnight now it's time to go home'\nand he makes it fast with one more thing\n'We are the Sultans of Swing'\n",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/sultans-of-swing/scores/score-mxqz78vw.json",
+          "type": "score",
+          "title": "Sultans of Swing"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -4938,11 +4945,11 @@
             "chords": [
               {
                 "c": "Em",
-                "beats": 2
+                "beats": 4
               },
               {
                 "c": "C",
-                "beats": 2
+                "beats": 4
               },
               {
                 "c": "D",
@@ -4954,11 +4961,11 @@
               },
               {
                 "c": "Em",
-                "beats": 2
+                "beats": 4
               },
               {
                 "c": "C",
-                "beats": 2
+                "beats": 4
               },
               {
                 "c": "D",
@@ -4970,11 +4977,11 @@
               },
               {
                 "c": "Em",
-                "beats": 2
+                "beats": 4
               },
               {
                 "c": "C",
-                "beats": 2
+                "beats": 4
               },
               {
                 "c": "D",
@@ -4986,11 +4993,11 @@
               },
               {
                 "c": "Em",
-                "beats": 2
+                "beats": 4
               },
               {
                 "c": "C",
-                "beats": 2
+                "beats": 4
               },
               {
                 "c": "D",
@@ -4998,7 +5005,123 @@
               },
               {
                 "c": "D",
-                "beats": 2
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
               }
             ]
           }
@@ -5007,7 +5130,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T01:14:08.694Z"
+      "updatedAt": "2026-12-17T03:04:38.043Z"
     },
     {
       "id": "english-man-in-newyork",
@@ -6891,7 +7014,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-13T18:24:59.363Z"
+      "updatedAt": "2026-12-17T03:03:42.677Z"
     },
     {
       "id": "isn-t-she-lovely",
@@ -9826,6 +9949,240 @@
       "durationManual": 0,
       "duration": 0,
       "updatedAt": "2026-12-15T16:40:29.405Z"
+    },
+    {
+      "id": "i-m-every-woman-eyrg",
+      "title": "I’m every woman",
+      "artist": "",
+      "key": "",
+      "bpm": 114,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:16.293Z"
+    },
+    {
+      "id": "chopper-04x9",
+      "title": "Chopper",
+      "artist": "",
+      "key": "",
+      "bpm": 160,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:18.092Z"
+    },
+    {
+      "id": "living-on-the-prayer-17jk",
+      "title": "Living on the prayer",
+      "artist": "",
+      "key": "",
+      "bpm": 124,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:18.692Z"
+    },
+    {
+      "id": "dancing-queen-rtq9",
+      "title": "Dancing Queen",
+      "artist": "",
+      "key": "",
+      "bpm": 104,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:19.142Z"
+    },
+    {
+      "id": "versace-on-the-floor-aa31",
+      "title": "Versace on the floor",
+      "artist": "",
+      "key": "",
+      "bpm": 174,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:19.792Z"
+    },
+    {
+      "id": "rock-with-you-39jz",
+      "title": "Rock With You",
+      "artist": "",
+      "key": "",
+      "bpm": 114,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:20.492Z"
+    },
+    {
+      "id": "titanium-ykr4",
+      "title": "Titanium",
+      "artist": "",
+      "key": "",
+      "bpm": 130,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:22.275Z"
+    },
+    {
+      "id": "rolling-in-the-deep-gpap",
+      "title": "Rolling in the deep",
+      "artist": "",
+      "key": "",
+      "bpm": 105,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:23.709Z"
+    },
+    {
+      "id": "the-best-8vdk",
+      "title": "The Best",
+      "artist": "",
+      "key": "",
+      "bpm": 108,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:24.658Z"
+    },
+    {
+      "id": "l-o-v-e-jsi5",
+      "title": "L.O.V.E",
+      "artist": "",
+      "key": "",
+      "bpm": 82,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:25.708Z"
+    },
+    {
+      "id": "more-than-i-can-say-ttsl",
+      "title": "More than i can say",
+      "artist": "",
+      "key": "C",
+      "bpm": 115,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:26.342Z"
+    },
+    {
+      "id": "killing-me-softly-oxc8",
+      "title": "Killing me softly",
+      "artist": "",
+      "key": "",
+      "bpm": 92,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:26.942Z"
+    },
+    {
+      "id": "hero-njqo",
+      "title": "Hero",
+      "artist": "",
+      "key": "",
+      "bpm": 120,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T02:59:27.658Z"
     }
   ],
   "setlists": [
@@ -9867,6 +10224,10 @@
       "size": 28184,
       "hash": "e7cf0aaab02221c2"
     },
+    "songs/sultans-of-swing/scores/score-mxqz78vw.json": {
+      "size": 56159,
+      "hash": "33a48922bf147f3a"
+    },
     "songs/as-it-was/scores/score-mxmwop56.json": {
       "size": 22140,
       "hash": "f3e42db234e10871"
@@ -9884,7 +10245,7 @@
       "hash": "4cf2c2261cf5f120"
     }
   },
-  "version": "2026-12-17T01:14:08.747Z",
+  "version": "2026-12-17T03:04:38.111Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
