@@ -2,6 +2,8 @@
 export default {
 "e": {"Đang tải bài…": "Loading song…",
 "Có bài chưa tải hợp âm/lời về máy — cần có mạng": "Some songs' chords/lyrics aren't on this device yet — needs a connection",
+"Leader mất kết nối…": "Leader disconnected…",
+"Đang mở lại buổi diễn…": "Reopening the show…",
 "Sửa hợp âm & lời": "Edit chords & lyrics",
 "✎ Sửa lời": "✎ Edit lyrics",
 "▶ Từ ô": "▶ From bar",

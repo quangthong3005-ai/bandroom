@@ -816,6 +816,7 @@ function viewSong(view, id, q) {
       if (ctx.mm.running) ctx.mm.stop();
       ctx.mm.silent = L.isActive() && L.live.state.role === 'leader' && !routingOn(); // routed: click goes to the in-ear outputs only
       ctx.mm.start(fromT, at);
+      L.followGrid(ctx.mm, m.at, t); // members: keep the click on the room clock
       const g = $('[data-mm="go"]', view); if (g) { g.innerHTML = ICON.pause; g.classList.add('on'); }
     },
     stopMetronome: () => { ctx.mm.stop(); ctx.mmStopUi?.(); },
@@ -1340,12 +1341,12 @@ function leaderToggle(song, nav) {
   // song with recorded pre-roll: start at the top of the file, no extra count-in (the Count track already counts)
   const pos = p ? p.pos : (cue ?? off + (pr ? -pr : (tl.pickup ? tl.pickup.t : 0)));
   const fromTop = pr ? pos <= 0.001 : pos <= off + (tl.pickup ? tl.pickup.t : 0) + 0.001;
-  if (fromTop && nav && getCi(nav.sl.id, nav.i, song.id)) { startFromTop(song, nav.sl.id, nav.i, 1500, !!S.getPrefs().chain); return; }
+  if (fromTop && nav && getCi(nav.sl.id, nav.i, song.id)) { startFromTop(song, nav.sl.id, nav.i, L.leadMs(1500), !!S.getPrefs().chain); return; }
   const prefCi = S.getPrefs().countInBars || 0;
   const ci = pr && pos <= 0.001 ? 0 : fromTop ? prefCi : Math.max(1, prefCi); // from a chosen bar: always count the band in
   const b0 = barAt(tl, Math.max(0, pos - (+song.offset || 0)));
   const ciDur = tl.noTempo ? 0 : ci * b0.full * b0.beatDur;
-  L.command('play', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos, countIn: ci, at: L.serverNow() + 1500 + ciDur * 1000, chain: !!(nav && S.getPrefs().chain) });
+  L.command('play', { songId: song.id, sl: nav?.sl.id, i: nav?.i, pos, countIn: ci, at: L.serverNow() + L.leadMs(1500) + ciDur * 1000, chain: !!(nav && S.getPrefs().chain) });
 }
 /* ---------- count-in per setlist (not per song): N bars at a chosen tempo/meter before a song ----------
    Kept on the leader's device (localStorage) and sent inside the Live commands, so members need nothing.
@@ -1376,7 +1377,7 @@ function leaderStart(slId, i) {
   const sl = S.setlistById(slId); const it = sl && songItems(sl)[i]; const song = it && S.songById(it.songId); if (!song) return;
   if ((player?.playing || songCtl?.mm?.running) && !confirm(`Band đang diễn. Dừng và bắt đầu lại từ "${song.title}"?`)) return;
   S.setPrefs({ chain: true }); unlockAudio();
-  startFromTop(song, slId, i, 2500, true);
+  startFromTop(song, slId, i, L.leadMs(2500), true);
 }
 function leaderLoad(slId, i) {
   const sl = S.setlistById(slId); const it = sl && songItems(sl)[i]; if (!it) return;
@@ -1393,7 +1394,7 @@ function renderLiveBar(el, song, nav) {
   el.innerHTML = `<div class="lb-info">
       <div class="lb-r1"><span class="lb-st" id="lbst">–</span><b class="lb-no">${nav ? `Bài ${nav.i + 1}/${nav.count}` : esc(song.title)}</b><span class="lb-pos" id="lbpos"></span></div>
       <div class="lb-prog"><i id="lbprog"></i></div>
-      <div class="lb-r2"><span class="lb-next">${nextTxt}</span><span class="lb-meta"><span class="ldot ${st.connected ? 'on' : ''}"></span>${leader ? `${ready}/${members.length} sẵn sàng` : st.connected ? '🔒 theo Leader' : 'Mất kết nối…'}</span></div>
+      <div class="lb-r2"><span class="lb-next">${nextTxt}</span><span class="lb-meta"><span class="ldot ${st.connected ? 'on' : ''}"></span>${leader ? `${ready}/${members.length} sẵn sàng` : st.connected ? (st.members.some(m => m.role === 'leader') ? '🔒 theo Leader' : 'Leader mất kết nối…') : 'Mất kết nối…'}</span></div>
     </div>
     <div class="lb-ctl">${leader ? `
       <button data-lv="list" aria-label="Danh sách buổi diễn" title="Danh sách bài">${ICON.list}</button>
@@ -1437,7 +1438,7 @@ function goSong(m) {
    stop / load
  Locally the clock is performance.now(); in Live Sync it is the Leader's clock (L.serverNow()). */
 const chain = { timers: [], keep: [], breakMm: null, raf: 0 };
-const chainOwner = () => !L.isActive() || L.live.state.role === 'leader';
+const chainOwner = () => !L.isActive() || L.isPrimary(); // a second leader tab/device does not chain (the primary does)
 function chainClear() {
   chain.timers.forEach(clearTimeout); chain.timers = [];
   chain.breakMm?.stop(); chain.breakMm = null; hideBreak();
@@ -1589,6 +1590,13 @@ function afterStart(song, m) {
   if (m.sl != null && tracksMode(song)) setTimeout(() => { const sl = S.setlistById(m.sl); const nx = sl && songItems(sl)[(m.i ?? -1) + 1]; preloadSong(nx && S.songById(nx.songId)); }, 2500);
 }
 L.live.addEventListener('cmd', (e) => handleCmd(e.detail));
+// this leader tab/device just became the primary one (the other left): take over chaining the setlist
+L.live.addEventListener('primary', (e) => {
+  const m = nowPlaying; if (!e.detail || !m?.chain) return;
+  const song = S.songById(m.songId);
+  const running = (player?.playing && playerSongId === m.songId) || (songCtl?.songId === m.songId && songCtl.mm?.running);
+  if (song && running) planChain(song, m); // already-sent commands are dropped as duplicates by the server
+});
 window.__br = { player: () => player, songCtl: () => songCtl, awake: () => [wantAwake, !!wakeLock, !!noSleep?.isEnabled], brk: () => chain.breakMm }; // debug / tests
 
 /* ---------- break overlay ---------- */
@@ -1832,6 +1840,10 @@ if (new URLSearchParams(location.search).get('leader') === '1') localStorage.set
     const ov = document.createElement('button'); ov.id = 'tapaudio'; ov.textContent = 'Chạm để bật âm thanh và vào buổi diễn';
     ov.onclick = () => { unlockAudio(); ov.remove(); };
     document.body.appendChild(ov);
+  } else if (L.savedSession()) { // this tab was in a show and got reloaded: rejoin (after a tap if audio is locked, so playback resumes in time)
+    const w = L.savedSession(); const go = () => L.connect(w);
+    if (getCtx().state === 'running') go();
+    else { const ov = document.createElement('button'); ov.id = 'tapaudio'; ov.textContent = 'Chạm để bật âm thanh và vào buổi diễn'; ov.onclick = () => { unlockAudio(); ov.remove(); go(); }; document.body.appendChild(ov); }
   }
 }
 window.addEventListener('hashchange', route);
