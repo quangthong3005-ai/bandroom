@@ -1964,18 +1964,464 @@
       "title": "Can't Stop",
       "artist": "Red hot chili Peppers",
       "key": "Em",
-      "bpm": 95,
+      "bpm": 96,
       "timeSig": "4/4",
-      "offset": 0,
-      "preroll": 0,
-      "countIn": 0,
+      "offset": 5,
+      "preroll": 2,
+      "countIn": 2,
       "notes": "",
       "markers": [],
       "sheets": [],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em",
+                "beats": 32
+              }
+            ]
+          },
+          {
+            "name": "Guitar",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 1.5
+              },
+              {
+                "c": "D",
+                "beats": 2.5
+              },
+              {
+                "c": "Bm",
+                "beats": 1.5
+              },
+              {
+                "c": "C",
+                "beats": 2.5
+              },
+              {
+                "c": "G",
+                "beats": 1.5
+              },
+              {
+                "c": "D",
+                "beats": 2.5
+              },
+              {
+                "c": "Bm",
+                "beats": 1.5
+              },
+              {
+                "c": "C",
+                "beats": 2.5
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 1.5
+              },
+              {
+                "c": "D",
+                "beats": 2.5
+              },
+              {
+                "c": "Bm",
+                "beats": 1.5
+              },
+              {
+                "c": "C",
+                "beats": 2.5
+              },
+              {
+                "c": "G",
+                "beats": 1.5
+              },
+              {
+                "c": "D",
+                "beats": 2.5
+              },
+              {
+                "c": "Bm",
+                "beats": 1.5
+              },
+              {
+                "c": "C",
+                "beats": 2.5
+              }
+            ]
+          },
+          {
+            "name": "Brigde",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Guitar solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 3",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Drum off",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "C",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-13T18:06:11.048Z"
+      "updatedAt": "2026-12-17T00:16:48.265Z"
     },
     {
       "id": "all-stars",
@@ -5871,7 +6317,7 @@
       "hash": "4cf2c2261cf5f120"
     }
   },
-  "version": "2026-12-16T06:21:30.960Z",
+  "version": "2026-12-17T00:16:48.322Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
