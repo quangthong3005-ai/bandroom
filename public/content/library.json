@@ -12,8 +12,15 @@
       "preroll": 0,
       "countIn": 0,
       "notes": "",
+      "lyrics": "[Verse 1]\nI was so high, I did not recognize\nThe fire burning in her eyes\nThe chaos that controlled my mind\nWhispered goodbye, she got on a plane\nNever to return again, but always in my heart, oh\n\n[Chorus]\nThis love has taken its toll on me\nShe said goodbye too many times before\nAnd her heart is breakin' in front of me\nAnd I have no choice\n'Cause I won't say goodbye anymore\n\n[Post-Chorus]\nWoah-oh-oh\nWoah-oh-oh\nWoah-oh-oh-ooh\n\n[Verse 2]\nI tried my best to feed her appetite\nKeep her coming every night\nSo hard to keep her satisfied, oh\nKept playin' love like it was just a game\nPretending to feel the same\nThen turn around and leave again\nUh, but uh-oh\n\n[Chorus]\nThis love has taken its toll on me\nShe said goodbye too many times before\nAnd her heart is breakin' in front of me\nAnd I have no choice\n'Cause I won't say goodbye anymore\n\n[Post-Chorus]\nWoah-oh-oh\nWoah-oh-oh\nWoah-oh-oh-ooh\n\n[Bridge]\nI'll fix these broken things, repair your broken wings\nAnd make sure everything's alright (It's alright, it's alright, oh-oh)\nMy pressure on your hips, uh, sinkin' my fingertips\nInto every inch of you\nBecause I know that's what you want me to do\n\n[Chorus]\nThis love has taken its toll on me\nShe said goodbye too many times before\nHer heart is breakin' in front of me\nAnd I have no choice\n'Cause I won't say goodbye anymore\nThis love has taken its toll on me\nShe said goodbye too many times before (She said bye)\nAnd my heart is breakin' in front of me\nShe said goodbye too many times before\nThis love has taken its toll on me (Oh, yeah, yeah)\nShe said goodbye too many times before (Yeah)\nAnd her heart is breakin' in front of me (Yeah, oh)\nAnd I have no choice, 'cause I won't say goodbye anymore",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/this-love/scores/score-mxqzj8go.json",
+          "type": "score",
+          "title": "This love"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -544,7 +551,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-15T16:39:57.804Z"
+      "updatedAt": "2026-12-17T03:13:56.789Z"
     },
     {
       "id": "purple-rain",
@@ -10535,6 +10542,10 @@
   ],
   "schema": 1,
   "files": {
+    "songs/this-love/scores/score-mxqzj8go.json": {
+      "size": 20889,
+      "hash": "3cd98cde0a9d71b9"
+    },
     "songs/purple-rain/scores/score-mxmwfl1o.json": {
       "size": 26898,
       "hash": "2b8e3debadd2de17"
@@ -10568,7 +10579,7 @@
       "hash": "4cf2c2261cf5f120"
     }
   },
-  "version": "2026-12-17T03:12:17.358Z",
+  "version": "2026-12-17T03:13:56.852Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
