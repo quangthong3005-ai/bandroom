@@ -7005,16 +7005,335 @@
       "key": "Ebm",
       "bpm": 98,
       "timeSig": "4/4",
-      "offset": 0,
-      "preroll": 0,
-      "countIn": 0,
+      "offset": 4.898,
+      "preroll": 2,
+      "countIn": 2,
       "notes": "",
+      "lyrics": "[Verse 1]\nVery superstitious\nWriting's on the wall\nVery superstitious\nLadder's 'bout to fall\nThirteen month old baby\nBroke the looking glass\nSeven years of bad luck\nThe good things in your past\n\n[Chorus]\nWhen you believe in things\nThat you don't understand\nThen you suffer\nSuperstition ain't the way, yeah\n\n[Verse 2]\nOoh, very superstitious\nWash your face and hands\nRid me of the problem\nDo all that you can\nKeep me in a daydream\nKeep me going strong\nYou don't want to save me\nSad is my song\nYou might also like\nTotal Eclipse of the Heart\nBonnie Tyler\nDarling, I\nTyler, The Creator\nAlone\nKrexx Nv\nSay Don’t Go (Taylor’s Version) [From the Vault]\nTaylor Swift\n[Chorus]\nWhen you believe in things\nThat you don't understand\nThen you suffer\nSuperstition ain't the way, yeah\n\n[Verse 3]\nVery superstitious\nNothing more to say\nVery superstitious\nThe devil's on his way\nThirteen month old baby\nBroke the looking glass\nSeven years of bad luck\nGood things in your past\n\n[Chorus]\nWhen you believe in things\nThat you don't understand\nThen you suffer\nSuperstition ain't the way\nNo, no, no",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/superstition/scores/score-mxqzh3q3.json",
+          "type": "score",
+          "title": "Superstition"
+        }
+      ],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb7",
+                "beats": 1.5
+              },
+              {
+                "c": "Cdim7",
+                "beats": 2.5
+              },
+              {
+                "c": "Bb7",
+                "beats": 1.5
+              },
+              {
+                "c": "A7",
+                "beats": 2.5
+              },
+              {
+                "c": "Ab7",
+                "beats": 4
+              },
+              {
+                "c": "Bb7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Ebm",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb7",
+                "beats": 1.5
+              },
+              {
+                "c": "Cdim7",
+                "beats": 2.5
+              },
+              {
+                "c": "Bb7",
+                "beats": 1.5
+              },
+              {
+                "c": "A7",
+                "beats": 2.5
+              },
+              {
+                "c": "Ab7",
+                "beats": 4
+              },
+              {
+                "c": "Bb7",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Guitar solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Bb7",
+                "beats": 1.5
+              },
+              {
+                "c": "Cdim7",
+                "beats": 2.5
+              },
+              {
+                "c": "Bb7",
+                "beats": 1.5
+              },
+              {
+                "c": "A7",
+                "beats": 2.5
+              },
+              {
+                "c": "Ab7",
+                "beats": 4
+              },
+              {
+                "c": "Bb7",
+                "beats": 4
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Keyboard solo",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Bb7",
+                "beats": 1.5
+              },
+              {
+                "c": "Cdim7",
+                "beats": 2.5
+              },
+              {
+                "c": "Bb7",
+                "beats": 1.5
+              },
+              {
+                "c": "A7",
+                "beats": 2.5
+              },
+              {
+                "c": "Ab7",
+                "beats": 4
+              },
+              {
+                "c": "Bb7",
+                "beats": 4
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Verse 3",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              },
+              {
+                "c": "Ebm",
+                "beats": 16
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Bb7",
+                "beats": 1.5
+              },
+              {
+                "c": "Cdim7",
+                "beats": 2.5
+              },
+              {
+                "c": "Bb7",
+                "beats": 1.5
+              },
+              {
+                "c": "A7",
+                "beats": 2.5
+              },
+              {
+                "c": "Ab7",
+                "beats": 4
+              },
+              {
+                "c": "Bb7",
+                "beats": 4
+              },
+              {
+                "c": "Ebm7",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T03:03:42.677Z"
+      "updatedAt": "2026-12-17T03:12:17.306Z"
     },
     {
       "id": "isn-t-she-lovely",
@@ -10236,6 +10555,10 @@
       "size": 29832,
       "hash": "9a61b3320ff73c74"
     },
+    "songs/superstition/scores/score-mxqzh3q3.json": {
+      "size": 34204,
+      "hash": "9f05e9509be8050d"
+    },
     "songs/payphone/scores/score-mxquej5h.json": {
       "size": 31176,
       "hash": "2176da0186893cc7"
@@ -10245,7 +10568,7 @@
       "hash": "4cf2c2261cf5f120"
     }
   },
-  "version": "2026-12-17T03:04:38.111Z",
+  "version": "2026-12-17T03:12:17.358Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
