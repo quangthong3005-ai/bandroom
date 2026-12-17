@@ -1,7 +1,7 @@
 import { StemPlayer, unlockAudio, GridMetronome, getCtx, TapTempo, parseRate } from '/app/js/audio.js';
 import { renderOutputPanel } from '/app/js/outputs.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
-import { chartLayout, transposeChord, transposeKey, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart, parseChordTokens, songEstimate, fmtDurS, durSrcLabel } from '/app/js/theory.js';
+import { chartLayout, transposeChord, transposeKey, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart, parseChordTokens, songEstimate, songEstimateCached, tempoMarkersCached, fmtDurS, durSrcLabel } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
 import * as CG from '/app/js/countgen.js';
 import { lyricBars } from '/app/js/lyrics.js';
@@ -38,17 +38,27 @@ let side = 'songs';
 let sel = null; // {kind:'song'|'setlist', id}
 
 /* ---------- persistence ---------- */
+// Only what changed goes to the server (a library of thousands of songs is ~20 MB): songs whose updatedAt moved since
+// the last save (+ the song open in the editor), deleted ids, setlists and the top-level settings.
 let saveT = null, saving = Promise.resolve();
+let sentAt = new Map(); // song id -> updatedAt the server has
+const markSent = (songs) => { for (const x of songs) sentAt.set(x.id, x.updatedAt || ''); };
 function save(now = false) {
   clearTimeout(saveT);
   const go = () => {
     saving = saving.then(async () => {
       if (sel?.kind === 'song') { const cur = lib.songs.find(x => x.id === sel.id); if (cur) cur.updatedAt = new Date().toISOString(); }
-      const r = await fetch('/api/library', { method: 'PUT', body: JSON.stringify(lib) });
+      const ids = new Set(lib.songs.map(x => x.id));
+      const songs = lib.songs.filter(x => sentAt.get(x.id) !== (x.updatedAt || '') || !sentAt.has(x.id) || (sel?.kind === 'song' && sel.id === x.id));
+      const deleted = [...sentAt.keys()].filter(id => !ids.has(id));
+      const { songs: _all, files: _f, version: _v, seq: _q, ...top } = lib;
+      const snap = songs.map(x => ({ id: x.id, updatedAt: x.updatedAt || '' }));
+      const r = await fetch('/api/library', { method: 'PUT', body: JSON.stringify({ ...top, patch: 1, songs, deleted }) });
       if (!r.ok) throw new Error(r.status === 403 ? 'không có quyền' : 'HTTP ' + r.status);
       const fresh = await r.json();
+      markSent(snap); for (const id of deleted) sentAt.delete(id);
       // keep editor state, take server-computed fields
-      for (const s of fresh.songs) { const mine = lib.songs.find(x => x.id === s.id); if (mine) { mine.duration = s.duration; mine.stems = s.stems; mine.sheets = s.sheets; } else lib.songs.push(s); }
+      for (const s of fresh.songs) { const mine = lib.songs.find(x => x.id === s.id); if (mine) { mine.duration = s.duration; mine.stems = s.stems; mine.sheets = s.sheets; } }
       lib.files = fresh.files; lib.version = fresh.version;
       const el = $('.saved'); if (el) { el.textContent = 'Đã lưu ✓'; setTimeout(() => el && (el.textContent = ''), 1500); }
       renderList(); status();
@@ -86,24 +96,46 @@ async function status() {
 }
 
 /* ---------- side list ---------- */
+// search: lowercase, no diacritics ("mua sai gon" finds "Mưa Sài Gòn"); key cached per song until its text changes
+const fold = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+const qkeys = new WeakMap();
+const searchKey = (s) => { const src = `${s.title} ${s.artist} ${s.key}`; let m = qkeys.get(s); if (!m || m.src !== src) { m = { src, k: fold(src) }; qkeys.set(s, m); } return m.k; };
+const collator = new Intl.Collator('vi');
+const findSongs = (f) => { const t = fold(f); return lib.songs.filter(s => !t || searchKey(s).includes(t)).sort((a, b) => collator.compare(a.title || '', b.title || '')); };
+// long lists are drawn in chunks as they scroll into view; a re-render keeps as many rows as were shown
+function chunked(box, items, rowHtml, { key, step = 150, empty = '' }) {
+  const st = box._ck && box._ck.key === key ? box._ck : { key, shown: step };
+  st.items = items; box._ck = st;
+  const n = Math.min(items.length, Math.max(step, st.shown));
+  box.innerHTML = items.slice(0, n).map(rowHtml).join('') + (n < items.length ? '<div class="more-sentinel" style="height:1px"></div>' : '') || empty;
+  st.shown = n;
+  box._io?.disconnect();
+  const sen = box.querySelector('.more-sentinel'); if (!sen) return;
+  box._io = new IntersectionObserver((en) => {
+    if (!en.some(e => e.isIntersecting)) return;
+    const from = st.shown, to = Math.min(st.items.length, from + step); st.shown = to;
+    sen.insertAdjacentHTML('beforebegin', st.items.slice(from, to).map(rowHtml).join(''));
+    if (to >= st.items.length) { box._io.disconnect(); sen.remove(); }
+  }, { rootMargin: '800px 0px' });
+  box._io.observe(sen);
+}
+let listSide = null;
 function renderList() {
-  const f = $('#filter').value.toLowerCase();
-  const list = $('#list');
+  const f = $('#filter').value;
+  const list = $('#list'); listSide = side;
   if (side === 'songs') {
-    list.innerHTML = lib.songs.filter(s => !f || `${s.title} ${s.artist}`.toLowerCase().includes(f))
-      .sort((a, b) => a.title.localeCompare(b.title, 'vi'))
-      .map(s => `<div class="item ${sel?.kind === 'song' && sel.id === s.id ? 'active' : ''}" data-id="${esc(s.id)}">
+    chunked(list, findSongs(f), (s) => { const e = songEstimateCached(s); return `<div class="item ${sel?.kind === 'song' && sel.id === s.id ? 'active' : ''}" data-id="${esc(s.id)}">
         <span class="dots">${s.sheets.length ? '📄' : ''}${s.stems.length ? ' 🎚' + s.stems.length : ''}</span>
-        <b>${esc(s.title)}</b><small>${esc(s.artist || '—')} · ${s.key || '?'} · ${s.bpm || '?'} BPM${songEstimate(s).sec ? ' · ' + fmtT(songEstimate(s).sec) : ''}</small></div>`).join('') || '<div class="placeholder">Chưa có bài</div>';
+        <b>${esc(s.title)}</b><small>${esc(s.artist || '—')} · ${s.key || '?'} · ${s.bpm || '?'} BPM${e.sec ? ' · ' + fmtT(e.sec) : ''}</small></div>`; }, { key: 'songs|' + f, empty: '<div class="placeholder">Chưa có bài</div>' });
   } else {
-    list.innerHTML = lib.setlists.filter(s => !f || s.name.toLowerCase().includes(f))
-      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-      .map(s => `<div class="item ${sel?.kind === 'setlist' && sel.id === s.id ? 'active' : ''}" data-id="${esc(s.id)}">
-        <b>${esc(s.name)}</b><small>${s.date || 'chưa có ngày'} · ${esc(s.venue || '')} · ${s.items.filter(i => i.type !== 'break').length} bài</small></div>`).join('') || '<div class="placeholder">Chưa có setlist</div>';
+    const t = fold(f);
+    chunked(list, lib.setlists.filter(s => !t || fold(`${s.name} ${s.venue}`).includes(t)).sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+      (s) => `<div class="item ${sel?.kind === 'setlist' && sel.id === s.id ? 'active' : ''}" data-id="${esc(s.id)}">
+        <b>${esc(s.name)}</b><small>${s.date || 'chưa có ngày'} · ${esc(s.venue || '')} · ${s.items.filter(i => i.type !== 'break').length} bài</small></div>`, { key: 'sl|' + f, empty: '<div class="placeholder">Chưa có setlist</div>' });
   }
 }
 $('#list').addEventListener('click', (e) => { const it = e.target.closest('.item'); if (!it) return; open(side === 'songs' ? 'song' : 'setlist', it.dataset.id); });
-$('#filter').addEventListener('input', renderList);
+{ let ft = 0; $('#filter').addEventListener('input', () => { clearTimeout(ft); ft = setTimeout(renderList, 100); }); }
 $$('.tabs button').forEach(b => b.onclick = () => { side = b.dataset.side; $$('.tabs button').forEach(x => x.classList.toggle('active', x === b)); renderList(); });
 $('#add').onclick = async () => {
   if (side === 'songs') {
@@ -123,7 +155,9 @@ $('#liveurl').addEventListener('change', (e) => { const v = e.target.value.trim(
 $('#liveip').onclick = async () => { const j = await (await fetch('/api/status')).json(); const u = (j.lan || [])[0]; if (!u) return toast('Mac chưa kết nối Wi-Fi/LAN nào'); $('#liveurl').value = u.replace(/\/app\/?$/, ''); $('#liveurl').dispatchEvent(new Event('change')); };
 
 function open(kind, id) {
-  sel = { kind, id }; renderList();
+  sel = { kind, id };
+  if (listSide === (kind === 'song' ? 'songs' : 'setlists')) { $$('#list .item.active').forEach(x => x.classList.remove('active')); $$('#list .item').find(x => x.dataset.id === id)?.classList.add('active'); }
+  else renderList();
   document.body.classList.add('m-open'); window.scrollTo(0, 0); // phones: show the editor full-screen, list comes back with ←
   if (kind === 'song') songEditor(lib.songs.find(s => s.id === id));
   else setlistEditor(lib.setlists.find(s => s.id === id));
@@ -735,10 +769,10 @@ function setlistEditor(sl) {
 
   let dragFrom = null;
   function renderItems() {
-    let n = 0; let total = 0;
+    let n = 0; let total = 0; const byId = new Map(lib.songs.map(x => [x.id, x]));
     $('#items').innerHTML = sl.items.map((it, i) => {
       if (it.type === 'break') {
-        const nxIt = sl.items.slice(i + 1).find(x => x.type !== 'break'); const nx = nxIt && lib.songs.find(x => x.id === nxIt.songId);
+        const nxIt = sl.items.slice(i + 1).find(x => x.type !== 'break'); const nx = nxIt && byId.get(nxIt.songId);
         const bs = breakSong(it, nx); const bdur = +it.bars > 0 ? buildTimeline(bs).end : 0; total += bdur;
         return `<div class="it brk" draggable="true" data-i="${i}"><span class="handle">⋮⋮</span><span class="n">⏸</span>
           <div class="brkf"><input data-k="label" value="${esc(it.label)}" placeholder="Tên đoạn nghỉ (VD: Chuyển bài, MC nói)">
@@ -749,8 +783,8 @@ function setlistEditor(sl) {
             <span class="bdur">${+it.bars > 0 ? fmtDurS(bdur) : 'tự do'}</span></div>
           <button class="x" data-rm="${i}">×</button></div>`;
       }
-      const s = lib.songs.find(x => x.id === it.songId); const est = songEstimate(s); total += est.sec;
-      const tm = s ? tempoMarkers(s) : [];
+      const s = byId.get(it.songId); const est = songEstimateCached(s); total += est.sec;
+      const tm = s ? tempoMarkersCached(s) : [];
       return `<div class="it" draggable="true" data-i="${i}"><span class="handle">⋮⋮</span><span class="n">${++n}</span>
         <b>${esc(s?.title || '(bài đã xoá)')}<small>${esc(s?.key || '?')} · ${tm.map((x, k) => (k ? `ô ${x.bar}: ` : '') + x.bpm + ' ' + x.timeSig).join(' → ') || '? BPM'} · <span title="${esc(durSrcLabel(est.src))}">${est.src === 'chart' ? '≈ ' : ''}${fmtDurS(est.sec)}</span></small></b>
         <input data-k="key" value="${esc(it.key)}" placeholder="${esc(s?.key || 'Key')}" title="Transpose cho buổi này">
@@ -768,11 +802,10 @@ function setlistEditor(sl) {
   }
   $('#items').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { sl.items.splice(+b.dataset.rm, 1); renderItems(); save(); } });
   const renderPicker = () => {
-    const f = $('#pf').value.toLowerCase();
-    $('#plist').innerHTML = lib.songs.filter(s => !f || `${s.title} ${s.artist}`.toLowerCase().includes(f)).sort((a, b) => a.title.localeCompare(b.title, 'vi'))
-      .map(s => `<div class="p" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><small>${esc(s.key)} · ${s.bpm || ''}${songEstimate(s).sec ? ' · ' + fmtT(songEstimate(s).sec) : ''}${sl.items.some(i => i.songId === s.id) ? ' ✓' : ''}</small></div>`).join('');
+    const f = $('#pf').value; const inSl = new Set(sl.items.map(i => i.songId));
+    chunked($('#plist'), findSongs(f), (s) => { const e = songEstimateCached(s); return `<div class="p" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><small>${esc(s.key)} · ${s.bpm || ''}${e.sec ? ' · ' + fmtT(e.sec) : ''}${inSl.has(s.id) ? ' ✓' : ''}</small></div>`; }, { key: 'pick|' + f });
   };
-  $('#pf').oninput = renderPicker;
+  { let pt = 0; $('#pf').oninput = () => { clearTimeout(pt); pt = setTimeout(renderPicker, 100); }; }
   $('#plist').onclick = (e) => { const p = e.target.closest('.p'); if (!p) return; sl.items.push({ songId: p.dataset.id, key: '', note: '' }); renderItems(); renderPicker(); save(); };
   renderItems(); renderPicker();
 }
@@ -796,6 +829,7 @@ document.body.classList.add('role-' + ROLE);
 if (ROLE === 'none') { document.body.innerHTML = '<p style="padding:40px">Cần link mời của Admin.</p>'; throw new Error('no access'); }
 lib = await (await fetch('/api/library')).json();
 lib.songs ||= []; lib.setlists ||= []; lib.files ||= {};
+let seenSeq = lib.seq || ''; delete lib.seq; markSent(lib.songs);
 $('#band').value = lib.band || '';
 $('#liveurl').value = lib.live?.url || '';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -806,13 +840,17 @@ if (ROLE === 'editor') { $('#band').readOnly = true; }
 setInterval(async () => {
   if (document.hidden) return;
   try {
-    const srv = await (await fetch('/api/library', { cache: 'no-store' })).json(); let changed = false;
+    // only the songs changed since the last look (the whole library again only after the server restarted)
+    let srv = await (await fetch('/api/library?since=' + seenSeq, { cache: 'no-store' })).json(); let changed = false;
+    if (srv.reset) srv = await (await fetch('/api/library', { cache: 'no-store' })).json();
+    seenSeq = srv.seq || ''; delete srv.seq;
     const t = (x) => Date.parse(x?.updatedAt || 0) || 0;
     for (const s of srv.songs || []) {
       const i = lib.songs.findIndex(x => x.id === s.id);
-      if (i < 0) { lib.songs.push(s); changed = true; }
-      else if (t(s) > t(lib.songs[i]) && !(sel?.kind === 'song' && sel.id === s.id)) { lib.songs[i] = s; changed = true; }
+      if (i < 0) { lib.songs.push(s); markSent([s]); changed = true; }
+      else if (t(s) > t(lib.songs[i]) && !(sel?.kind === 'song' && sel.id === s.id)) { lib.songs[i] = s; markSent([s]); changed = true; }
     }
+    for (const id of srv.deleted || []) { const i = lib.songs.findIndex(x => x.id === id); if (i >= 0 && !(sel?.kind === 'song' && sel.id === id)) { lib.songs.splice(i, 1); sentAt.delete(id); changed = true; } }
     if (changed) renderList();
   } catch {}
 }, 8000);
