@@ -58,7 +58,7 @@ export function normalize(lib) {
   lib.schema = 1;
   lib.songs = (lib.songs || []).map(s => ({
     id: s.id, title: s.title || 'Chưa đặt tên', artist: s.artist || '', key: s.key || '',
-    bpm: s.bpm ? Math.round(+s.bpm * 100) / 100 : 0, timeSig: s.timeSig || '4/4', offset: +s.offset || 0, preroll: Math.max(0, Math.round(+s.preroll || 0)), countIn: Math.max(0, Math.min(16, Math.round(+s.countIn || 0))),
+    bpm: s.bpm ? Math.round(+s.bpm * 100) / 100 : 0, timeSig: s.timeSig || '4/4', ...(['dq', '8'].includes(s.bpmUnit) ? { bpmUnit: s.bpmUnit } : {}), offset: +s.offset || 0, preroll: Math.max(0, Math.round(+s.preroll || 0)), countIn: Math.max(0, Math.min(16, Math.round(+s.countIn || 0))),
     notes: s.notes || '',
     ...(typeof s.lyrics === 'string' && s.lyrics.trim() ? { lyrics: s.lyrics.replace(/\r/g, '').slice(0, 20000) } : {}),
     markers: (s.markers || []).filter(m => m && m.label != null && isFinite(m.t)).map(m => ({ t: +m.t, label: String(m.label) })).sort((a, b) => a.t - b.t),

@@ -1,5 +1,5 @@
 // BandRoom audio engine: sample-accurate multi-stem player + click + metronome (Web Audio API)
-import { buildTimeline, barAt, nextBeat } from './theory.js';
+import { buildTimeline, barAt, nextBeat, beatSec, isCompound } from './theory.js';
 
 let ctx = null;
 let unlocked = false;
@@ -233,7 +233,7 @@ export class StemPlayer extends EventTarget {
     const bd = bar.beatDur, B = bar.full;
     const clicks = [];
     for (let k = 0; k < n * B; k++) clicks.push({ dt: -(n * B - k) * bd, beat: k % B, accent: k % B === 0, n: n * B - k });
-    return { downPos: this.offset + downT, lead: n * B * bd, clicks, snapPos: t > origin + 0.01 ? this.offset + downT : pos, bd, mid: t > origin + 0.01 };
+    return { downPos: this.offset + downT, lead: n * B * bd, clicks, snapPos: t > origin + 0.01 ? this.offset + downT : pos, bd, nameLead: isCompound({ beats: B, unit: bar.unit }) ? 3 * bd : bd, mid: t > origin + 0.01 };
   }
 
   async load(defs, getBuffer, onProgress) {
@@ -415,7 +415,7 @@ export class StemPlayer extends EventTarget {
       const ci = this._countIn(pos, this.countInBars);
       pos = ci.snapPos;
       const lead = ci.downPos - pos; // audio before the downbeat (pickup / intro silence)
-      const downCtx = now + Math.max(ci.lead + (this.ciVoiceLead && ci.mid ? ci.bd : 0), lead + (pos <= 0.01 ? pre : 0)); // + a beat for the spoken section name
+      const downCtx = now + Math.max(ci.lead + (this.ciVoiceLead && ci.mid ? (ci.nameLead || ci.bd) : 0), lead + (pos <= 0.01 ? pre : 0)); // + a beat for the spoken section name
       startCtx = downCtx - lead;
       for (const k of ci.clicks) {
         const t = downCtx + k.dt;
@@ -507,10 +507,11 @@ export class Metronome {
       const sb = this.step / perBeat;
       const isBeat = Math.abs(sb - Math.round(sb)) < 1e-6;
       const beatIdx = Math.round(sb) % this.beats;
-      if (isBeat) scheduleClick(c, this.out, this.next, this.accent && beatIdx === 0, 1);
+      const comp = isCompound({ beats: this.beats, unit: +this.unit || 4 });
+      if (isBeat) scheduleClick(c, this.out, this.next, this.accent && beatIdx === 0, comp && beatIdx % 3 ? 0.7 : 1);
       else scheduleClick(c, this.out, this.next, false, this.sub === 1 ? 0.75 : 0.35);
       if (isBeat) this.queue.push({ t: this.next, beat: beatIdx });
-      this.next += 60 / this.bpm / perBeat;
+      this.next += beatSec({ beats: this.beats, unit: +this.unit || 4 }, this.bpm, this.bpmUnit) / perBeat;
       this.step++;
     }
   }
@@ -523,7 +524,7 @@ export class Metronome {
 
 /* ---------------- click subdivisions ----------------
    rate 1 = every beat · 2 = eighths · 3 = triplets · 0.5 = every 2nd beat · 1/3 = every 3rd beat
-   (6/8, 12/8: BPM counts eighth notes, ÷3 clicks the dotted-quarter pulse 1 · 4 · 7 · 10)          */
+   (6/8, 12/8: BPM is the dotted-quarter pulse; clicks fall on the eighths, ÷3 clicks only the pulse 1 · 4 · 7 · 10)          */
 export const RATES = [[1, '×1'], [2, '×2'], [3, '×3'], [0.5, '÷2'], [1 / 3, '÷3']];
 export const rateLabel = (r) => (RATES.find(x => Math.abs(x[0] - r) < 1e-6) || [0, '×1'])[1];
 export const parseRate = (v) => { v = String(v); if (v === '1/3') return 1 / 3; const n = +v; return RATES.find(x => Math.abs(x[0] - n) < 1e-3)?.[0] || 1; };

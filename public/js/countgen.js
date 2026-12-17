@@ -3,7 +3,9 @@
 //   Count-in       : [Name] │ 1 . 2 . │ 1 2 3 4 │ ↓     (first section + every Intro)
 //   Two-word names : half a beat each, still inside that one beat
 //   No room        : name on beat 1 of the count bar, then "2 3 4"
-import { buildTimeline, barAt } from './theory.js';
+import { buildTimeline, barAt, isCompound } from './theory.js';
+// counting pulse of a bar: compound meters (6/8, 9/8, 12/8) are counted on the dotted quarter (12/8 = 1 2 3 4)
+const pulse = (b) => { const n = Math.round(b.full); const g = isCompound({ beats: n, unit: b.unit }) ? 3 : 1; return { n: n / g, bt: b.beatDur * g }; };
 import { getCtx, stereoGain, connectRoute, routeFor, routingOn } from './audio.js';
 
 const CUE_NAMES = ['1', '2', '3', '4', '5', '6', '7', '8', 'A Cappella', 'Again', 'All In', 'Bass', 'Break', 'Breakdown', 'Bridge', 'Build', 'Chant', 'Chorus', 'Coda', 'Double Time', 'Down', 'Drop', 'Drums',
@@ -103,7 +105,7 @@ export function planSong(song, { countBars = 1, leadBeats = 1, halfBar = true } 
   tl.sections.forEach((S, i) => {
     const name = (S.name || '').trim(); if (!name) return;
     const T = off + S.t;
-    const pb = barAt(tl, S.t - 1e-6); const n = Math.round(pb.full), bt = pb.beatDur, bl = n * bt;
+    const pb = barAt(tl, S.t - 1e-6); const { n, bt } = pulse(pb), bl = n * bt;
     const { words, note } = wordsFor(name, song.chart?.sections?.[i]?.say);
     const row = { bar: S.startBar, name, si: i, words: words.map(w => CUE_KEY[w] || w), countin: false, note: note || '' };
     rows.push(row); if (note) warns.push(note);
@@ -164,11 +166,11 @@ export async function speakBreak(c, dest, tl, ctxOf, { bars = 2, next = null } =
   const last = B.slice(-use);
   const cues = [];
   last.forEach((b, j) => {
-    const n = Math.round(b.full); const half = last.length > 1 && j === 0 && n % 2 === 0 && n >= 4;
+    const { n, bt } = pulse(b); const half = last.length > 1 && j === 0 && n % 2 === 0 && n >= 4;
     const nums = half ? [[0, '1'], [n / 2, '2']] : Array.from({ length: n }, (_, k) => [k, String(k + 1)]);
-    for (const [k, key] of nums) cues.push({ t: b.t + k * b.beatDur, key, slot: b.beatDur * (half ? n / 2 : 1) });
+    for (const [k, key] of nums) cues.push({ t: b.t + k * bt, key, slot: bt * (half ? n / 2 : 1) });
   });
-  if (words.length && B.length > use) { const bt = last[0].beatDur, sl = bt / words.length; words.forEach((w, j) => cues.push({ t: last[0].t - bt + j * sl, key: w, slot: sl, kind: 'word' })); }
+  if (words.length && B.length > use) { const bt = pulse(last[0]).bt, sl = bt / words.length; words.forEach((w, j) => cues.push({ t: last[0].t - bt + j * sl, key: w, slot: sl, kind: 'word' })); }
   const lib = await loadCues(c, cues.map(x => x.key));
   const now = c.currentTime;
   for (const q of cues) { const at = ctxOf(q.t); if (at > now + 0.02) playCue(c, dest, lib[q.key], at, Math.min(q.slot, 0.9), q.kind || 'num'); }
@@ -196,7 +198,7 @@ export class CountVoice {
   // spoken count-in into a chosen bar (practice from the middle): name + numbers over the count-in bars
   _countIn(from, to) {
     const tl = this.tl; const si = tl.sections.findIndex(x => Math.abs(x.t - to) < 1e-3); const S = tl.sections[si]; const out = [];
-    const b = barAt(tl, to - 1e-6); const n = Math.round(b.full), bt = b.beatDur, bl = n * bt;
+    const b = barAt(tl, to - 1e-6); const { n, bt } = pulse(b), bl = n * bt;
     const words = S ? wordsFor(S.name || '', this.song.chart?.sections?.[si]?.say).words : [];
     const two = n % 2 === 0 && n >= 4 && to - from >= 2 * bl - 1e-3; const start = to - (two ? 2 : 1) * bl;
     if (two) out.push({ t: start, key: '1', slot: bl / 2 }, { t: start + bl / 2, key: '2', slot: bl / 2 });

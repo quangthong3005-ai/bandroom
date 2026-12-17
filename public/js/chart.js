@@ -1,5 +1,5 @@
 // Chord chart renderer (bar grid) with live playhead. Used by member app, admin preview and PDF export.
-import { buildTimeline, transposeChord, parseTimeSig, isRest } from './theory.js';
+import { buildTimeline, transposeChord, parseTimeSig, isRest, beatSec } from './theory.js';
 
 export const CHART_CSS = `
 .cc{--cc-ink:#0B2545;--cc-line:#C9D4E3;--cc-mu:#64748B;--cc-hl:#1F6FEB;--cc-hlbg:#E3EDFF;--cc-bg:#fff;color:var(--cc-ink);background:var(--cc-bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding:14px 14px 18px;border-radius:10px}
@@ -168,7 +168,7 @@ export function renderChart(el, song, opts = {}) {
   schedFit(0);
   if (window.ResizeObserver) { let w = 0; const ro = new ResizeObserver(() => { const cw = root.clientWidth; if (cw === w) return; const first = !w; w = cw; if (!first) schedFit(80); }); ro.observe(root); }
   if (document.fonts?.ready) document.fonts.ready.then(() => schedFit(0));
-  return { setTime, setBeat: (b) => setTime(b == null ? null : b * 60 / tl.first.bpm), timeline: tl, fit };
+  return { setTime, setBeat: (b) => setTime(b == null ? null : b * beatSec(tl.first.ts, tl.first.bpm, tl.mode)), timeline: tl, fit };
 }
 
 // Print-ready HTML document of a chart (admin: "Xuất PDF")

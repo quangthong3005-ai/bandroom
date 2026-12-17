@@ -1,6 +1,12 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"theo backing": "from backing",
+"e": {": đoạn nào đổi nhịp/tempo thì chọn ở dòng Marker của đoạn đó — áp dụng từ đoạn đó trở đi. BPM tính theo phách của nhịp: 6/8, 9/8, 12/8 → nốt đen chấm (♩., chỉnh ở ô “BPM 6/8 · 12/8”); 5/8, 7/8 → nốt móc đơn.": ": if a section changes meter/tempo, set it on that section's Marker row — it applies from that section on. BPM follows the meter's beat: 6/8, 9/8, 12/8 → dotted quarter (♩., set in “BPM 6/8 · 12/8”); 5/8, 7/8 → eighth note.",
+"Tự động": "Auto",
+"♩. đen chấm": "♩. dotted quarter",
+"♪ móc đơn": "♪ eighth",
+"Nhịp 6/8, 9/8, 12/8: BPM tính theo nốt đen chấm (♩., cách đếm thông thường: 6/8 = 2 phách lớn) hay theo nốt móc đơn (♪). Tự động: dưới 100 = ♩., từ 100 trở lên = ♪.": "6/8, 9/8, 12/8: BPM counts the dotted quarter (♩., the usual way: 6/8 = 2 big beats) or the eighth note (♪). Auto: under 100 = ♩., 100 and up = ♪.",
+"Nhịp 6/8, 9/8, 12/8: BPM theo nốt đen chấm (♩.) hay nốt móc đơn (♪). Tự động: dưới 100 = ♩.": "6/8, 9/8, 12/8: BPM counts the dotted quarter (♩.) or the eighth (♪). Auto: under 100 = ♩.",
+"theo backing": "from backing",
 "nhập tay": "manual",
 "ước tính theo chords chart + tempo": "estimated from chord chart + tempo",
 "Thời lượng": "Length",

@@ -1,5 +1,5 @@
 import { stereoOut, scheduleClick, getCtx, stereoGain, connectRoute, routeFor, routingOn } from './audio.js';
-import { buildTimeline, transposeChord, isRest } from './theory.js';
+import { buildTimeline, transposeChord, isRest, isCompound } from './theory.js';
 import { playCue } from './countgen.js';
 // BandRoom notation engine: score model + editing ops + VexFlow rendering + playback + MusicXML export.
 // Shared by the admin editor (read/write) and the member app (read-only with playhead).
@@ -285,7 +285,7 @@ export function renderScore(VF, el, score, opts = {}) {
   if (opts.header !== false) {
     ctx.save(); ctx.setFont('Arial', 22, 'bold'); ctx.fillText(score.title || '', W / 2 - (score.title || '').length * 5.8, 34); ctx.restore();
     ctx.save(); ctx.setFont('Arial', 12, ''); if (score.composer) ctx.fillText(score.composer, W - RIGHT - score.composer.length * 8.2 - 8, 56);
-    ctx.fillText(timeSigOf(score).unit === 8 ? `♪. = ${Math.round((score.tempo || 0) * 2 / 3 * 10) / 10}  (♪ = ${Math.round((score.tempo || 0) * 2)})` : `♩ = ${score.tempo || ''}`, LEFT + 4, 56); ctx.restore();
+    ctx.fillText(isCompound(timeSigOf(score)) ? `♩. = ${Math.round((score.tempo || 0) * 2 / 3 * 10) / 10}  (♪ = ${Math.round((score.tempo || 0) * 2)})` : timeSigOf(score).unit === 8 ? `♪ = ${Math.round((score.tempo || 0) * 2)}` : `♩ = ${score.tempo || ''}`, LEFT + 4, 56); ctx.restore();
   }
 
   const layout = { measures: [], notes: [], staves: [], height, scale, lines: lines.length };
@@ -727,13 +727,13 @@ export function chartToScore(song, { countIn = 0 } = {}) {
   }
   sc.firstBar = sc.measures.length;
   let prevBpm = tl.first.bpm;
-  const qOf = (b) => b.unit === 8 ? b.bpm / 2 : b.unit === 2 ? b.bpm * 2 : b.bpm; // score tempo is quarter notes per minute
+  const qOf = (b) => Math.round(60 / (b.beatDur * b.unit / 4) * 1000) / 1000; // score tempo is quarter notes per minute
   sc.tempo = qOf(fb); let prevQ = sc.tempo;
   for (const b of tl.bars) {
     const sec = tl.sections.find(x => x.startBar === b.n);
     let text = sec?.name ? `[${sec.name}]` : '';
     const m = { staves: null, ...(sec ? { sec: true } : {}) };
-    if (b.bpm !== prevBpm) { text += (text ? ' ' : '') + `${b.unit === 8 ? '♪' : '♩'}=${b.bpm}`; prevBpm = b.bpm; }
+    if (b.bpm !== prevBpm) { text += (text ? ' ' : '') + (isCompound({ beats: b.full, unit: b.unit }) ? `♩.=${Math.round(qOf(b) / 1.5)}` : `${b.unit === 8 ? '♪' : '♩'}=${b.bpm}`); prevBpm = b.bpm; }
     if (Math.abs(qOf(b) - prevQ) > 1e-6) { m.bpm = qOf(b); prevQ = m.bpm; }
     m.staves = [slashBar(b, text)];
     if (tsStr(b) !== ts0) m.ts = tsStr(b);

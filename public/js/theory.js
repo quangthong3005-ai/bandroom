@@ -4,6 +4,17 @@ export function parseTimeSig(ts) {
   return m ? { beats: +m[1], unit: +m[2] } : { beats: 4, unit: 4 };
 }
 
+/* BPM in compound meters (6/8, 9/8, 12/8) is the dotted-quarter pulse, as charts and drummers count it
+   (6/8 at 60 = 2 pulses of 3 eighths per bar, 180 eighths/min). song.bpmUnit forces it: 'dq' = dotted quarter,
+   '8' = eighth note; unset = auto (under 100 → dotted quarter, 100+ → it was written as eighth notes).
+   Every other meter counts its written beat: x/4 quarters, x/8 (5/8, 7/8) eighths, x/2 halves. */
+export const isCompound = (ts) => !!ts && +ts.unit === 8 && ts.beats % 3 === 0 && ts.beats >= 6;
+export const bpmIsDotted = (ts, bpm, unitPref) => isCompound(ts) && (unitPref === 'dq' || (unitPref !== '8' && +bpm < 100));
+/** seconds per written beat (one ♪ in x/8, one ♩ in x/4) */
+export const beatSec = (ts, bpm, unitPref) => (+bpm > 0 ? (bpmIsDotted(ts, bpm, unitPref) ? 20 / bpm : 60 / bpm) : 0);
+/** "♩. = 60" / "♪ = 180" / "♩ = 120" */
+export const tempoLabel = (ts, bpm, unitPref) => `${bpmIsDotted(ts, bpm, unitPref) ? '♩.' : +ts?.unit === 8 ? '♪' : +ts?.unit === 2 ? '𝅗𝅥' : '♩'} = ${bpm}`;
+
 const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -133,7 +144,7 @@ export function chartLayout(chart, timeSig) {
 // time (seconds in the audio) <-> beat
 export function timing(song) {
   const ts = parseTimeSig(song.timeSig);
-  const beat = song.bpm ? 60 / song.bpm : 0;
+  const beat = beatSec(ts, song.bpm, song.bpmUnit);
   const offset = +song.offset || 0;
   return {
     bpb: ts.beats, beat, offset,
@@ -151,7 +162,7 @@ export function timing(song) {
 // N bars of click/count recorded before bar 1 in the backing file (tempo & meter of bar 1)
 export function prerollDur(song, tl = buildTimeline(song)) {
   const n = Math.max(0, Math.round(+song?.preroll || 0)); if (!n || tl.noTempo) return 0;
-  return n * tl.first.ts.beats * 60 / tl.first.bpm;
+  return n * tl.first.ts.beats * beatSec(tl.first.ts, tl.first.bpm, song?.bpmUnit);
 }
 
 export function buildTimeline(song) {
@@ -162,10 +173,11 @@ export function buildTimeline(song) {
   // meter/tempo in force at bar 1 (section 0 may override)
   let ts = secs[0]?.timeSig ? parseTimeSig(secs[0].timeSig) : base;
   let bpm = +secs[0]?.bpm || baseBpm || 60;
-  const out = { bars: [], sections: [], chords: [], pickup: null, end: 0, noTempo: !baseBpm && !secs.some(x => +x.bpm), first: { ts: { ...ts }, bpm } };
+  const mode = song.bpmUnit || '';
+  const out = { mode, bars: [], sections: [], chords: [], pickup: null, end: 0, noTempo: !baseBpm && !secs.some(x => +x.bpm), first: { ts: { ...ts }, bpm } };
   const pk = Math.max(0, +chart.pickup || 0);
   if (pk) {
-    const bd = 60 / bpm;
+    const bd = beatSec(ts, bpm, mode);
     out.pickup = { n: 0, t: -pk * bd, dur: pk * bd, beats: pk, full: ts.beats, unit: ts.unit, bpm, beatDur: bd, sec: -1, pickup: true };
     let p = out.pickup.t;
     for (const c of chart.pickupChords || []) { const bb = +c.beats || 1; out.chords.push({ c: c.c, t: p, dur: bb * bd, beats: bb, sec: -1 }); p += bb * bd; }
@@ -175,7 +187,7 @@ export function buildTimeline(song) {
     const pts = ts, pbpm = bpm;
     if (sec.timeSig) ts = parseTimeSig(sec.timeSig);
     if (+sec.bpm) bpm = +sec.bpm;
-    const bd = 60 / bpm;
+    const bd = beatSec(ts, bpm, mode);
     const cb = (sec.chords || []).reduce((n, c) => n + (+c.beats || 0), 0);
     const len = cb > 0 ? cb : (+sec.bars || 0) * ts.beats;
     const nBars = Math.ceil(len / ts.beats - 1e-9);
@@ -206,12 +218,12 @@ export function barAt(tl, t) {
     return bars[lo];
   }
   if (t >= tl.end && (bars.length || t >= 0)) {
-    const { ts, bpm } = bars.length ? tl.last : tl.first; const bd = 60 / bpm; const bdur = ts.beats * bd;
+    const { ts, bpm } = bars.length ? tl.last : tl.first; const bd = beatSec(ts, bpm, tl.mode); const bdur = ts.beats * bd;
     const k = Math.floor((t - tl.end) / bdur + 1e-9);
     return { n: (tl.totalBars || 0) + 1 + k, t: tl.end + k * bdur, dur: bdur, beats: ts.beats, full: ts.beats, unit: ts.unit, bpm, beatDur: bd, sec: -2, virtual: true };
   }
   const origin = tl.pickup ? tl.pickup.t : 0;
-  const { ts, bpm } = tl.first; const bd = 60 / bpm; const bdur = ts.beats * bd;
+  const { ts, bpm } = tl.first; const bd = beatSec(ts, bpm, tl.mode); const bdur = ts.beats * bd;
   const k = Math.floor((origin - t) / bdur - 1e-9) + 1;
   return { n: -k, t: origin - k * bdur, dur: bdur, beats: ts.beats, full: ts.beats, unit: ts.unit, bpm, beatDur: bd, sec: -3, virtual: true };
 }
