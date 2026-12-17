@@ -278,7 +278,7 @@ export const durSrcLabel = (src) => ({ backing: 'theo backing', manual: 'nhập 
 export const isRest = (c) => /^l$/i.test(String(c ?? '').trim());
 
 // ---- chord chart ⇄ quick text ("[Verse 6/8 150bpm] C G Am:2 %") — shared by Admin and the member song editor ----
-function parseChordTokens(text, bpb, prev) {
+export function parseChordTokens(text, bpb, prev) {
   const out = [];
   for (const tok of String(text).split(/[\s|]+/).filter(Boolean)) {
     if (tok === '%' || tok === '-') { const p = out[out.length - 1] || prev; if (p) out.push({ c: p.c, beats: bpb }); continue; }

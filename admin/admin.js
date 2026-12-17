@@ -1,7 +1,7 @@
 import { StemPlayer, unlockAudio, GridMetronome, getCtx, TapTempo, parseRate } from '/app/js/audio.js';
 import { renderOutputPanel } from '/app/js/outputs.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
-import { chartLayout, transposeChord, transposeKey, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart, songEstimate, fmtDurS, durSrcLabel } from '/app/js/theory.js';
+import { chartLayout, transposeChord, transposeKey, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart, parseChordTokens, songEstimate, fmtDurS, durSrcLabel } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
 import * as CG from '/app/js/countgen.js';
 import { lyricBars } from '/app/js/lyrics.js';
