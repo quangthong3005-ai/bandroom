@@ -124,7 +124,8 @@ export function renderChart(el, song, opts = {}) {
         if (sc && now - lastScroll > 400) {
           const r = curBar.getBoundingClientRect(), sr = sc === window ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
           const margin = (sr.bottom - sr.top) * 0.18;
-          if (r.top < sr.top + margin || r.bottom > sr.bottom - margin * 1.6) { curBar.scrollIntoView({ block: 'center', behavior: 'smooth' }); lastScroll = now; }
+          const inset = sc === window ? (parseFloat(getComputedStyle(el).getPropertyValue('--mmet-top')) || 0) + 48 : 0; // pinned view switcher + mini metronome on the song page
+          if (r.top < sr.top + Math.max(margin, inset) || r.bottom > sr.bottom - margin * 1.6) { curBar.scrollIntoView({ block: 'center', behavior: 'smooth' }); lastScroll = now; }
         }
       } else ph?.remove();
     }
