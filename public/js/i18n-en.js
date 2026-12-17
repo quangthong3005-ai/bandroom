@@ -1,6 +1,8 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"Sửa hợp âm & lời": "Edit chords & lyrics",
+"e": {"Đang tải bài…": "Loading song…",
+"Có bài chưa tải hợp âm/lời về máy — cần có mạng": "Some songs' chords/lyrics aren't on this device yet — needs a connection",
+"Sửa hợp âm & lời": "Edit chords & lyrics",
 "✎ Sửa lời": "✎ Edit lyrics",
 "▶ Từ ô": "▶ From bar",
 "BPM luôn tính theo nốt đen như Logic Pro (6/8 ở 80 BPM = ♩. 53.3, 2 phách mạnh trùng click 2/4 ở 53.3).": "BPM is always quarter notes, as in Logic Pro (6/8 at 80 BPM = ♩. 53.3: the 2 strong beats match a 2/4 click at 53.3).",
@@ -756,7 +758,15 @@ export default {
 "＋ Thêm đếm vào": "＋ Add count-in",
 "＋ Tạo bài": "＋ New song"
 },
-"p": [["Lần cuối: \u0001 · bản \u0001", "Last: {0} · version {1}"],
+"p": [
+[
+"Xem thêm \u0001 buổi đã diễn",
+"Show {0} more past shows"
+],
+[
+"Hợp âm & lời có sẵn offline: \u0001/\u0001 bài",
+"Chords & lyrics available offline: {0}/{1} songs"
+],["Lần cuối: \u0001 · bản \u0001", "Last: {0} · version {1}"],
 
 [
 "\u0001 (card hiện tại không có)",

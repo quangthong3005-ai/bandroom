@@ -266,9 +266,33 @@ export const fmtT = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 6
  *  chart played at its tempo map (pickup included). src: 'backing' | 'manual' | 'chart' | '' */
 export function songEstimate(song) {
   if (!song) return { sec: 0, src: '' };
+  if (Array.isArray(song.est)) return { sec: +song.est[0] || 0, src: song.est[1] || '', chart: +song.est[2] || 0 }; // precomputed by the publisher (library index)
   let chart = 0; try { const tl = buildTimeline(song); chart = tl.bars.length && !tl.noTempo ? tl.end + (tl.pickup ? -tl.pickup.t : 0) : 0; } catch {}
   if (+song.duration > 0) return { sec: +song.duration, src: +song.durationManual > 0 && +song.duration === +song.durationManual ? 'manual' : 'backing', chart };
   return { sec: chart, src: chart > 0 ? 'chart' : '', chart };
+}
+// Memoized variants for list rows (thousands of songs): recomputed only when a field they depend on changes,
+// so they are safe on song objects that are edited in place (Admin).
+const memoKey = (s) => `${s.updatedAt || ''}|${s.bpm}|${s.timeSig}|${s.duration}|${s.durationManual}|${s.h || ''}`;
+const estMemo = new WeakMap(), tlMemo = new WeakMap();
+export function songEstimateCached(song) {
+  if (!song) return { sec: 0, src: '' };
+  if (Array.isArray(song.est)) return songEstimate(song);
+  const k = memoKey(song); const m = estMemo.get(song);
+  if (m && m.k === k && m.chart === song.chart) return m.v;
+  const v = songEstimate(song); estMemo.set(song, { k, chart: song.chart, v }); return v;
+}
+/** buildTimeline for display only (do not mutate the result) */
+export function timelineCached(song) {
+  const k = memoKey(song); const m = tlMemo.get(song);
+  if (m && m.k === k && m.chart === song.chart) return m.v;
+  const v = buildTimeline(song); tlMemo.set(song, { k, chart: song.chart, v }); return v;
+}
+export function tempoMarkersCached(song) {
+  const tl = timelineCached(song);
+  const out = [{ bar: tl.pickup ? 0 : 1, bpm: tl.first.bpm, timeSig: `${tl.first.ts.beats}/${tl.first.ts.unit}` }];
+  for (const s of tl.sections) if (s.tempoChange || s.meterChange) out.push({ bar: s.startBar, bpm: s.bpm, timeSig: s.timeSig, name: s.name });
+  return out;
 }
 /** "3:42 · 222 s" */
 export const fmtDurS = (sec) => (sec > 0 ? `${fmtT(Math.round(sec))} · ${Math.round(sec)} s` : '—');

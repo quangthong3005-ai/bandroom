@@ -708,3 +708,5 @@ html .sheet.dark .cc { --cc-ink: #E8EAF2; --cc-line: #2A2F40; --cc-mu: #8C93A8; 
 .cc-bar { cursor: pointer; }
 
 .lyr-tools .btn { margin-right: auto; }
+/* long song list: the browser skips layout/paint of rows far off screen */
+#songrows > .row { content-visibility: auto; contain-intrinsic-size: auto 64px; }

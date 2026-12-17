@@ -1,6 +1,6 @@
 import { StemPlayer, Metronome, GridMetronome, TapTempo, unlockAudio, parseTimeSig, getCtx, preloadStems, routingOn, RATES, parseRate } from './audio.js';
 import { renderOutputPanel } from './outputs.js';
-import { songMarkers, timing, semitonesBetween, transposeChord, transposeKey, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur, chartToText, textToChart, parseTimeSig as parseTS, songEstimate, fmtDurS, durSrcLabel, isCompound, dottedBpm, tempoLabel } from './theory.js';
+import { songMarkers, timing, semitonesBetween, transposeChord, transposeKey, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur, chartToText, textToChart, parseTimeSig as parseTS, songEstimate, songEstimateCached, timelineCached, tempoMarkersCached, fmtDurS, durSrcLabel, isCompound, dottedBpm, tempoLabel } from './theory.js';
 import { renderChart } from './chart.js';
 import * as L from './live.js';
 import * as S from './sync.js';
@@ -135,13 +135,38 @@ function toast(msg, ms = 2600) {
 
 /* ---------------- router ---------------- */
 let lastRouteHash = null;
+let routeKeepY = 0; // scroll position a re-render of the same page goes back to
+// Songs a page needs complete (chart, lyrics…). The library index only has list fields; details come from the phone's
+// store (IndexedDB) or the network, so the page is drawn once they are there.
+const slSongIds = (slId) => (S.setlistById(slId)?.items || []).filter(it => it.songId).map(it => it.songId);
+function songsFor(name, parts, q) {
+  const id = decodeURIComponent(parts[1] || '');
+  if (name === 'song') { if (q.sl) S.ensureSongs(slSongIds(q.sl)); return [id]; } // rest of the setlist (next song, chain) in the background
+  if (name === 'edit') return id && id !== 'new' ? [id] : [];
+  if (name === 'setlist' || name === 'live') return slSongIds(id);
+  if (name === 'sync') { const today = new Date().toISOString().slice(0, 10); const sls = S.getLibrary().setlists;
+    S.ensureSongs(sls.flatMap(sl => slSongIds(sl.id))); return sls.filter(sl => (sl.date || '') >= today).flatMap(sl => slSongIds(sl.id)); }
+  return [];
+}
+function withSongs(view, ids, draw) {
+  if (!S.missingDetails(ids).length) return draw();
+  let dead = false, inner = null;
+  const spin = setTimeout(() => { if (!dead) view.innerHTML = `<div class="loading"><div class="spinner"></div><span>Đang tải bài…</span></div>`; }, 150); // from the phone's store it is quicker than that
+  S.ensureSongs(ids).then(() => {
+    clearTimeout(spin);
+    if (dead || !view.isConnected) return;
+    if (S.missingDetails(ids).length && !navigator.onLine) toast('Có bài chưa tải hợp âm/lời về máy — cần có mạng', 4000);
+    view.replaceChildren(); inner = draw(); if (routeKeepY) window.scrollTo(0, routeKeepY);
+  });
+  return () => { dead = true; if (typeof inner === 'function') inner(); };
+}
 function route() {
   const hash = location.hash.slice(1) || '/setlists';
   const [pathPart, qs] = hash.split('?');
   const parts = pathPart.split('/').filter(Boolean);
   const q = Object.fromEntries(new URLSearchParams(qs || ''));
   if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
-  const same = location.hash === lastRouteHash; lastRouteHash = location.hash; const keepY = same ? window.scrollY : 0;
+  const same = location.hash === lastRouteHash; lastRouteHash = location.hash; const keepY = same ? window.scrollY : 0; routeKeepY = keepY;
   const old = $('#view'); const view = old.cloneNode(false); old.replaceWith(view); // drop old listeners
   if (!same) view.classList.add('enter');
   const name = parts[0];
@@ -151,15 +176,17 @@ function route() {
   document.body.dataset.view = name;
   $$('#tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === ({ setlist: 'setlists', song: 'songs', edit: 'songs', live: 'setlists' }[name] || name)));
   releaseSheetUrls();
+  if (name === 'song' || name === 'edit') S.markRecent(decodeURIComponent(parts[1] || ''));
+  const need = songsFor(name, parts, q);
   switch (name) {
-    case 'setlist': cleanup = viewSetlist(view, decodeURIComponent(parts[1])); break;
+    case 'setlist': cleanup = withSongs(view, need, () => viewSetlist(view, decodeURIComponent(parts[1]))); break;
     case 'songs': cleanup = viewSongs(view, q); break;
-    case 'edit': cleanup = viewEdit(view, decodeURIComponent(parts[1] || 'new'), q); break;
-    case 'song': cleanup = viewSong(view, decodeURIComponent(parts[1]), q); break;
-    case 'live': cleanup = viewLive(view, decodeURIComponent(parts[1]), +parts[2] || 0); break;
+    case 'edit': cleanup = withSongs(view, need, () => viewEdit(view, decodeURIComponent(parts[1] || 'new'), q)); break;
+    case 'song': cleanup = withSongs(view, need, () => viewSong(view, decodeURIComponent(parts[1]), q)); break;
+    case 'live': cleanup = withSongs(view, need, () => viewLive(view, decodeURIComponent(parts[1]), +parts[2] || 0)); break;
     case 'metronome': cleanup = viewMetronome(view, q); break;
     case 'settings': cleanup = viewSettings(view); break;
-    case 'sync': cleanup = viewSync(view); break;
+    case 'sync': cleanup = withSongs(view, need, () => viewSync(view)); break;
     default: cleanup = viewSetlists(view);
   }
   window.scrollTo(0, keepY); if (keepY) requestAnimationFrame(() => window.scrollTo(0, keepY)); // re-render of the same page keeps its scroll position
@@ -167,11 +194,11 @@ function route() {
 
 /* ---------------- helpers ---------------- */
 const songItems = (sl) => (sl.items || []).filter(it => !it.type || it.type === 'song');
-const songLen = (song) => songEstimate(song).sec;
+const songLen = (song) => songEstimateCached(song).sec;
 const nextSongAfter = (sl, idx) => { const it = sl.items.slice(idx + 1).find(x => !x.type || x.type === 'song'); return it && S.songById(it.songId); };
 const breakLen = (sl, idx) => { const it = sl.items[idx]; return +it.bars > 0 ? buildTimeline(breakSong(it, nextSongAfter(sl, idx))).end : 0; };
 const setlistDuration = (sl) => (sl.items || []).reduce((n, it, idx) => n + (it.type === 'break' ? breakLen(sl, idx) : songLen(S.songById(it.songId))), 0);
-const tempoLine = (song) => { const tm = tempoMarkers(song); if (buildTimeline(song).noTempo) return ''; return tm.map((x, k) => `${k ? `<em>ô ${x.bar}</em> ` : ''}${x.bpm}<small>${x.timeSig}</small>`).join(' → '); };
+const tempoLine = (song) => { const tm = tempoMarkersCached(song); if (timelineCached(song).noTempo) return ''; return tm.map((x, k) => `${k ? `<em>ô ${x.bar}</em> ` : ''}${x.bpm}<small>${x.timeSig}</small>`).join(' → '); };
 function syncButton() { return `<button class="icon-btn sync-btn ${S.isSyncing() ? 'spin' : ''}" data-act="sync" aria-label="Đồng bộ">${ICON.sync}</button>`; }
 function bindCommon(view) {
   view.addEventListener('click', (e) => {
@@ -206,8 +233,9 @@ function viewSetlists(view) {
     <div class="content">
       ${!sls.length ? emptyLibrary() : ''}
       ${up.length ? `<h2 class="sec">Sắp diễn</h2><div class="cards">${up.map(card).join('')}</div>` : ''}
-      ${past.length ? `<h2 class="sec">Đã diễn</h2><div class="cards">${past.map(card).join('')}</div>` : ''}
+      ${past.length ? `<h2 class="sec">Đã diễn</h2><div class="cards" id="pastcards">${past.slice(0, 20).map(card).join('')}</div>${past.length > 20 ? `<button class="btn wide" id="pastmore">Xem thêm ${past.length - 20} buổi đã diễn</button>` : ''}` : ''}
     </div>`;
+  $('#pastmore', view)?.addEventListener('click', (e) => { $('#pastcards', view).insertAdjacentHTML('beforeend', past.slice(20).map(card).join('')); e.currentTarget.remove(); });
   bindCommon(view);
 }
 function emptyLibrary() {
@@ -256,21 +284,27 @@ function viewSongs(view, q) {
     <div class="content">
       ${C.canEdit() ? '<div id="working"></div>' : ''}
       <div class="search"><input type="search" placeholder="Tìm bài, ca sĩ, key…" value="${esc(q.q || '')}" autocomplete="off"></div>
-      <div class="rows" id="songrows"></div>
+      <div class="rows" id="songrows"></div><div id="songmore"></div>
       ${!lib.songs.length ? emptyLibrary() : ''}
     </div>`;
   const rowsEl = $('#songrows', view);
-  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
-  const draw = (term) => {
-    const t = norm(term);
-    const list = lib.songs.filter(s => !t || norm(`${s.title} ${s.artist} ${s.key}`).includes(t)).sort((a, b) => a.title.localeCompare(b.title, 'vi'));
-    rowsEl.innerHTML = list.map(s => `<a class="row" href="#/song/${encodeURIComponent(s.id)}">
+  const rowHtml = (s) => `<a class="row" href="#/song/${encodeURIComponent(s.id)}">
       <span class="num ico" style="--c:${PALETTE[[...s.title].reduce((h, c) => h + c.charCodeAt(0), 0) % PALETTE.length]}">${esc((s.title || '?')[0])}</span>
       <div class="row-main"><b>${esc(s.title)}</b><small>${esc(s.artist || '')}${songLen(s) ? ' · ' + fmtDurS(songLen(s)) : ''}${s.stems?.length ? ` · ${s.stems.length} stems` : ''}</small></div>
-      <div class="row-tags">${s.key ? `<span class="tag key">${esc(s.key)}</span>` : ''}${s.bpm ? `<span class="tag">${s.bpm}</span>` : ''}${offlineDot(s)}</div></a>`).join('')
-      || (lib.songs.length ? '<div class="empty">Không có kết quả</div>' : '');
+      <div class="row-tags">${s.key ? `<span class="tag key">${esc(s.key)}</span>` : ''}${s.bpm ? `<span class="tag">${s.bpm}</span>` : ''}${offlineDot(s)}</div></a>`;
+  // thousands of songs: rows are added in chunks as the list scrolls (search results too)
+  let list = [], shown = 0;
+  const more = (n) => { const part = list.slice(shown, shown + n); shown += part.length; if (part.length) rowsEl.insertAdjacentHTML('beforeend', part.map(rowHtml).join('')); };
+  const draw = (term, first) => {
+    const t = S.fold(term);
+    list = t ? S.sortedSongs().filter(s => S.searchKey(s).includes(t)) : S.sortedSongs();
+    shown = 0; rowsEl.innerHTML = '';
+    more(first ? Math.max(60, Math.ceil((routeKeepY + innerHeight) / 60) + 20) : 60);
+    if (!list.length) rowsEl.innerHTML = lib.songs.length ? '<div class="empty">Không có kết quả</div>' : '';
   };
-  draw(q.q);
+  draw(q.q, true);
+  const io = new IntersectionObserver((en) => { if (en.some(e => e.isIntersecting) && shown < list.length) more(150); }, { rootMargin: '1200px 0px' });
+  io.observe($('#songmore', view));
   if (C.canEdit()) {
     const drawW = () => {
       const w = C.workingSongs(); const el = $('#working', view); if (!el) return;
@@ -281,8 +315,10 @@ function viewSongs(view, q) {
     };
     drawW(); C.pushQueued().then(drawW).catch(() => {}); C.refreshShared().then(drawW).catch(() => {});
   }
-  $('input', view).addEventListener('input', (e) => { draw(e.target.value); history.replaceState(null, '', '#/songs?q=' + encodeURIComponent(e.target.value)); });
+  let typing = 0;
+  $('.search input', view).addEventListener('input', (e) => { clearTimeout(typing); const v = e.target.value; typing = setTimeout(() => { draw(v); history.replaceState(null, '', '#/songs?q=' + encodeURIComponent(v)); }, 120); });
   bindCommon(view);
+  return () => { io.disconnect(); clearTimeout(typing); };
 }
 
 /* ---------------- view: write / edit a song on the phone (members with the invite code) ---------------- */
@@ -1201,6 +1237,7 @@ function viewSettings(view) {
           <button class="btn primary" data-act="sync">${ICON.sync} Đồng bộ</button></div>
         <div class="meter"><i style="width:${total ? Math.round(have / total * 100) : 0}%"></i></div>
         <small class="muted">Đã tải offline ${fmtBytes(have)} / ${fmtBytes(total)} · <span id="quota"></span></small>
+        <small class="muted" id="detst"></small>
       </div>
       <div class="card">
         <label class="set-row"><div><b>Phần tôi chơi</b><small>Leader thấy bạn chơi gì khi vào buổi diễn</small></div>
@@ -1232,6 +1269,7 @@ function viewSettings(view) {
     catch (err) { toast(navigator.onLine ? 'Mã không đúng' : 'Cần có mạng để kiểm tra mã'); e.target.disabled = false; e.target.textContent = 'Lưu'; }
   });
   S.storageInfo().then(e => { const q = $('#quota', view); if (q && e) q.textContent = `bộ nhớ trình duyệt dùng ${fmtBytes(e.usage)}`; });
+  S.detailStats().then(d => { const el = $('#detst', view); if (el && d.total) el.textContent = `Hợp âm & lời có sẵn offline: ${d.ok}/${d.total} bài`; });
   $('#role', view).onchange = (e) => S.setPrefs({ role: e.target.value });
   const dls = $('#dlstems', view); if (dls) dls.onchange = (e) => { S.setPrefs({ downloadStems: e.target.checked }); if (navigator.onLine) runSync(); };
   $('#dark', view).onchange = (e) => S.setPrefs({ darkSheet: e.target.checked });
@@ -1255,6 +1293,7 @@ S.bus.addEventListener('sync', (e) => {
     $('i', bar).style.width = (d.total ? d.done / d.total * 100 : d.files ? d.doneFiles / d.files * 100 : 100) + '%';
     $('span', bar).textContent = d.files ? `Đang tải ${d.doneFiles}/${d.files} file · ${fmtBytes(d.done)} / ${fmtBytes(d.total)}` : '';
   }
+  if (d.phase === 'index' && d.changed && ['setlists', 'songs', 'settings', undefined, ''].includes(document.body.dataset.view)) route(); // new library: lists show it before the downloads finish
   if (d.phase === 'done') {
     bar.classList.remove('show');
     if (d.downloaded || d.changed) toast(d.failed ? `Đồng bộ xong, ${d.failed} file lỗi` : 'Đã cập nhật ✓');
@@ -1503,6 +1542,7 @@ async function handleCmd(m) {
   if (!song && m.songId) { // just joined: the library may still be syncing
     for (let k = 0; k < 40 && !song; k++) { await new Promise(r => setTimeout(r, 150)); song = S.songById(m.songId); }
   }
+  if (song && !S.hasDetail(m.songId)) song = await S.ensureSong(m.songId); // chart/tempo map from the phone's store
   if (!song) { toast('Bài chưa có trên máy — hãy đồng bộ'); return; }
   if (m.cmd === 'load') { haltAll(); goSong(m); return; }
   if (m.cmd === 'cue') { // leader stopped and picked a bar: everyone gets ready there
@@ -1805,8 +1845,7 @@ window.addEventListener('br-ctx-reset', () => {
 });
 document.addEventListener('pointerdown', () => unlockAudio(), { once: true });
 updateNetBadge();
-route();
-if (navigator.onLine) S.sync({ silent: true });
+S.init().then(() => { route(); if (navigator.onLine) S.sync({ silent: true }); });
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').then((reg) => {
