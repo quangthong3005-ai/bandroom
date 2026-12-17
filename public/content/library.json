@@ -5601,10 +5601,814 @@
       "lyrics": "[Verse 1]\nSomebody once told me the world is gonna roll me\nI ain't the sharpest tool in the shed\nShe was looking kind of dumb with her finger and her thumb\nIn the shape of an \"L\" on her forehead\n\n[Pre-Chorus]\nWell, the years start comin' and they don't stop comin'\nFed to the rules and I hit the ground runnin'\nDidn't make sense not to live for fun\nYour brain gets smart but your head gets dumb\nSo much to do, so much to see\nSo what's wrong with taking the backstreets?\nYou'll never know if you don't go\nYou'll never shine if you don't glow\n\n[Chorus]\nHey now, you're an all star\nGet your game on, go play\nHey now, you're a rock star\nGet the show on, get paid\n(And all that glitters is gold)\nOnly shootin' stars break the mold\n\n[Verse 2]\nIt's a cool place, and they say it gets colder\nYou're bundled up now, wait 'til you get older\nBut the meteor men beg to differ\nJudging by the hole in the satellite picture\nThe ice we skate is gettin' pretty thin\nThe water's gettin' warm so you might as well swim\nMy world's on fire, how 'bout yours?\nThat's the way I like it and I'll never get bored\n\n[Chorus]\nHey now, you're an all star\nGet your game on, go play\nHey now, you're a rock star\nGet the show on, get paid\n(All that glitters is gold)\nOnly shootin' stars break the mold\n\n[Interlude]\nGo for the moon\nG-g-g-go for the moon\nGo for the moon\nGo-go-go for the moon\n\n[Chorus]\nHey now, you're an all star\nGet your game on, go play\nHey now, you're a rock star\nGet the show on, get paid\n(And all that glitters is gold)\nOnly shooting stars\n\n[Bridge]\nSomebody once asked, \"Could I spare some change for gas?\nI need to get myself away from this place\"\nI said, \"Yep, what a concept\nI could use a little fuel myself and we could all use a little change\"\n[Pre-Chorus]\nWell, the years start comin' and they don't stop comin'\nFed to the rules and I hit the ground runnin'\nDidn't make sense not to live for fun\nYour brain gets smart but your head gets dumb\nSo much to do, so much to see\nSo what's wrong with taking the backstreets?\nYou'll never know if you don't go (Go)\nYou'll never shine if you don't glow\n\n[Chorus]\nHey now, you're an all star\nGet your game on, go play\nHey now, you're a rock star\nGet the show on, get paid\n(And all that glitters is gold)\nOnly shootin' stars break the mold\n\n[Outro]\n(And all that glitters is gold)\nOnly shootin' stars break the mold",
       "markers": [],
       "sheets": [],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Pre-Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "F",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "F",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "F",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Verse 3",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "D",
+                "beats": 2
+              },
+              {
+                "c": "Am",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Pre-Chorus 2",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "C#dim",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 2
+              },
+              {
+                "c": "G",
+                "beats": 2
+              },
+              {
+                "c": "F",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T05:32:02.583Z"
+      "updatedAt": "2026-12-17T05:44:04.180Z"
     },
     {
       "id": "mr-brightside",
@@ -13355,7 +14159,7 @@
       "hash": "5ba0d75af3b785b0"
     }
   },
-  "version": "2026-12-17T05:32:02.674Z",
+  "version": "2026-12-17T05:44:04.262Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
