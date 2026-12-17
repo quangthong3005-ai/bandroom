@@ -5600,7 +5600,13 @@
       "notes": "",
       "lyrics": "[Verse 1]\nSomebody once told me the world is gonna roll me\nI ain't the sharpest tool in the shed\nShe was looking kind of dumb with her finger and her thumb\nIn the shape of an \"L\" on her forehead\n\n[Pre-Chorus]\nWell, the years start comin' and they don't stop comin'\nFed to the rules and I hit the ground runnin'\nDidn't make sense not to live for fun\nYour brain gets smart but your head gets dumb\nSo much to do, so much to see\nSo what's wrong with taking the backstreets?\nYou'll never know if you don't go\nYou'll never shine if you don't glow\n\n[Chorus]\nHey now, you're an all star\nGet your game on, go play\nHey now, you're a rock star\nGet the show on, get paid\n(And all that glitters is gold)\nOnly shootin' stars break the mold\n\n[Verse 2]\nIt's a cool place, and they say it gets colder\nYou're bundled up now, wait 'til you get older\nBut the meteor men beg to differ\nJudging by the hole in the satellite picture\nThe ice we skate is gettin' pretty thin\nThe water's gettin' warm so you might as well swim\nMy world's on fire, how 'bout yours?\nThat's the way I like it and I'll never get bored\n\n[Chorus]\nHey now, you're an all star\nGet your game on, go play\nHey now, you're a rock star\nGet the show on, get paid\n(All that glitters is gold)\nOnly shootin' stars break the mold\n\n[Interlude]\nGo for the moon\nG-g-g-go for the moon\nGo for the moon\nGo-go-go for the moon\n\n[Chorus]\nHey now, you're an all star\nGet your game on, go play\nHey now, you're a rock star\nGet the show on, get paid\n(And all that glitters is gold)\nOnly shooting stars\n\n[Bridge]\nSomebody once asked, \"Could I spare some change for gas?\nI need to get myself away from this place\"\nI said, \"Yep, what a concept\nI could use a little fuel myself and we could all use a little change\"\n[Pre-Chorus]\nWell, the years start comin' and they don't stop comin'\nFed to the rules and I hit the ground runnin'\nDidn't make sense not to live for fun\nYour brain gets smart but your head gets dumb\nSo much to do, so much to see\nSo what's wrong with taking the backstreets?\nYou'll never know if you don't go (Go)\nYou'll never shine if you don't glow\n\n[Chorus]\nHey now, you're an all star\nGet your game on, go play\nHey now, you're a rock star\nGet the show on, get paid\n(And all that glitters is gold)\nOnly shootin' stars break the mold\n\n[Outro]\n(And all that glitters is gold)\nOnly shootin' stars break the mold",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/all-stars/scores/score-mxr4wl6p.json",
+          "type": "score",
+          "title": "All Stars"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -6408,7 +6414,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T05:44:04.180Z"
+      "updatedAt": "2026-12-17T05:45:07.159Z"
     },
     {
       "id": "mr-brightside",
@@ -14077,6 +14083,257 @@
       "durationManual": 0,
       "duration": 0,
       "updatedAt": "2026-12-17T03:31:16.723Z"
+    },
+    {
+      "id": "boulevard-of-broken-dream",
+      "title": "Boulevard of broken dream",
+      "artist": "Green Day",
+      "key": "Fm",
+      "bpm": 86,
+      "timeSig": "4/4",
+      "offset": 5.581,
+      "preroll": 2,
+      "countIn": 2,
+      "notes": "",
+      "lyrics": "[Verse 1]\nI walk a lonely road\nThe only one that I have ever known\nDon't know where it goes\nBut it's home to me, and I walk alone\nI walk this empty street\nOn the Boulevard of Broken Dreams\nWhere the city sleeps\nAnd I'm the only one, and I walk alone\n\n[Pre-Chorus]\nI walk alone, I walk alone\nI walk alone, and I walk a—\n\n[Chorus]\nMy shadow's the only one that walks beside me\nMy shallow heart's the only thing that's beatin'\nSometimes, I wish someone out there will find me\n'Til then, I walk alone\n\n[Post-Chorus]\nAh-ah, ah-ah, ah-ah, ah-ah\nAh-ah, ah-ah, ah-ah\n\n[Verse 2]\nI'm walkin' down the line\nThat divides me somewhere in my mind\nOn the borderline\nOf the edge and where I walk alone\nRead between the lines\nWhat's fucked up and everything's all right\nCheck my vital signs\nTo know I'm still alive, and I walk alone\n\n[Pre-Chorus]\nI walk alone, I walk alone\nI walk alone, and I walk a—\n\n[Chorus]\nMy shadow's the only one that walks beside me\nMy shallow heart's the only thing that's beatin'\nSometimes, I wish someone out there will find me\n'Til then, I walk alone\n\n[Post-Chorus]\nAh-ah, ah-ah, ah-ah, ah-ah\nAh-ah, ah-ah\nI walk alone, and I walk a—\n\n[Guitar Solo]\n\n[Bridge]\nI walk this empty street\nOn the Boulevard of Broken Dreams\nWhere the city sleeps\nAnd I'm the only one, and I walk a—\n\n[Chorus]\nMy shadow's the only one that walks beside me\nMy shallow heart's the only thing that's beatin'\nSometimes, I wish someone out there will find me\n'Til then, I walk alone\n[Instrumental Outro]",
+      "markers": [],
+      "sheets": [],
+      "chart": {
+        "pickup": 0,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Verse 1",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Bb",
+                "beats": 1.5
+              },
+              {
+                "c": "C",
+                "beats": 0.5
+              }
+            ]
+          },
+          {
+            "name": "Chorus",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "Eb",
+                "beats": 2
+              },
+              {
+                "c": "Fm",
+                "beats": 2
+              },
+              {
+                "c": "Db",
+                "beats": 2
+              },
+              {
+                "c": "Ab",
+                "beats": 2
+              },
+              {
+                "c": "C",
+                "beats": 5
+              }
+            ]
+          }
+        ]
+      },
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-17T05:54:35.444Z"
     }
   ],
   "setlists": [
@@ -14130,6 +14387,10 @@
       "size": 24550,
       "hash": "4e35915d1f019fb9"
     },
+    "songs/all-stars/scores/score-mxr4wl6p.json": {
+      "size": 24242,
+      "hash": "6ad35b2262c426ff"
+    },
     "songs/sultans-of-swing/scores/score-mxqz78vw.json": {
       "size": 56159,
       "hash": "33a48922bf147f3a"
@@ -14159,7 +14420,7 @@
       "hash": "5ba0d75af3b785b0"
     }
   },
-  "version": "2026-12-17T05:44:04.262Z",
+  "version": "2026-12-17T05:54:35.536Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
