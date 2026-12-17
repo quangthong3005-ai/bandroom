@@ -1,6 +1,13 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"Hợp âm — gõ L để ghi dấu lặng": "Chord — type L for a rest",
+"e": {"theo backing": "from backing",
+"nhập tay": "manual",
+"ước tính theo chords chart + tempo": "estimated from chord chart + tempo",
+"Thời lượng": "Length",
+"Thời lượng: chưa ước tính được (cần chords chart + BPM, hoặc backing)": "Length: can't estimate yet (needs a chord chart + BPM, or a backing)",
+"tổng ·": "total \u00b7",
+"Dài": "Length",
+"Hợp âm — gõ L để ghi dấu lặng": "Chord — type L for a rest",
 "= lặng 2 phách,": "= 2-beat rest,",
 "= lặng 1 ô.": "= 1-bar rest.",
 "L:2 lặng": "L:2 rest",

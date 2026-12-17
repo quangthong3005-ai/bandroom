@@ -420,3 +420,5 @@ select.cg-say { height: 30px; font-size: 13px; padding: 0 6px; max-width: 190px;
 
 .songhead { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
 .songhead h2 { margin: 0; }
+
+.durline { margin: 4px 0 2px; font-size: 15px; } .durline span { color: var(--muted); font-size: 13px; }

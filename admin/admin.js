@@ -1,7 +1,7 @@
 import { StemPlayer, unlockAudio, GridMetronome, getCtx, TapTempo, parseRate } from '/app/js/audio.js';
 import { renderOutputPanel } from '/app/js/outputs.js';
 import { renderChart, chartPrintHtml } from '/app/js/chart.js';
-import { chartLayout, transposeChord, transposeKey, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart } from '/app/js/theory.js';
+import { chartLayout, transposeChord, transposeKey, timing, parseTimeSig, buildTimeline, barAt, tempoMarkers, breakSong, prerollDur, chartToText, textToChart, songEstimate, fmtDurS, durSrcLabel } from '/app/js/theory.js';
 import { openScoreEditor } from './score-editor.js';
 import * as CG from '/app/js/countgen.js';
 import { lyricBars } from '/app/js/lyrics.js';
@@ -94,7 +94,7 @@ function renderList() {
       .sort((a, b) => a.title.localeCompare(b.title, 'vi'))
       .map(s => `<div class="item ${sel?.kind === 'song' && sel.id === s.id ? 'active' : ''}" data-id="${esc(s.id)}">
         <span class="dots">${s.sheets.length ? '📄' : ''}${s.stems.length ? ' 🎚' + s.stems.length : ''}</span>
-        <b>${esc(s.title)}</b><small>${esc(s.artist || '—')} · ${s.key || '?'} · ${s.bpm || '?'} BPM${s.duration ? ' · ' + fmtT(s.duration) : ''}</small></div>`).join('') || '<div class="placeholder">Chưa có bài</div>';
+        <b>${esc(s.title)}</b><small>${esc(s.artist || '—')} · ${s.key || '?'} · ${s.bpm || '?'} BPM${songEstimate(s).sec ? ' · ' + fmtT(songEstimate(s).sec) : ''}</small></div>`).join('') || '<div class="placeholder">Chưa có bài</div>';
   } else {
     list.innerHTML = lib.setlists.filter(s => !f || s.name.toLowerCase().includes(f))
       .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
@@ -156,7 +156,7 @@ function songEditor(song) {
   disposeMixer();
   const main = freshMain();
   main.innerHTML = `
-    <div class="songhead"><h2>${esc(song.title)}</h2><button class="btn danger small owner-only" id="delsong2" title="Xoá bài khỏi thư viện">🗑 Xoá bài</button></div><div class="help">ID: ${esc(song.id)} · thư mục public/content/songs/${esc(song.id)}/</div>
+    <div class="songhead"><h2>${esc(song.title)}</h2><button class="btn danger small owner-only" id="delsong2" title="Xoá bài khỏi thư viện">🗑 Xoá bài</button></div><div class="durline" id="durline"></div><div class="help">ID: ${esc(song.id)} · thư mục public/content/songs/${esc(song.id)}/</div>
     <div class="card"><h3>Thông tin</h3>
     <div class="grid">
       <label class="c3">Tên bài<input data-f="title" value="${esc(song.title)}"></label>
@@ -263,7 +263,9 @@ function songEditor(song) {
     const mo = $('#mxoff', main); if (mo) mo.value = song.offset;
     if (adminPlayer) adminPlayer.setSongInfo(song);
   }
-  function renderPreview() {
+  function showDur() { const el = $('#durline', main); if (!el) return; const e = songEstimate(song);
+    el.innerHTML = e.sec ? `Thời lượng ${e.src === 'chart' ? '≈ ' : ''}<b>${fmtDurS(e.sec)}</b> <span>(${durSrcLabel(e.src)}${e.src !== 'chart' && e.chart ? ` · chart ≈ ${fmtDurS(e.chart)}` : ''})</span>` : 'Thời lượng: chưa ước tính được (cần chords chart + BPM, hoặc backing)'; }
+  function renderPreview() { showDur();
     syncPreroll();
     preview = renderChart($('#chprev', main), song, { onBarClick: (bar, fromT) => {
       if (adminPlayer?.duration && (adminPlayer.playing || !adminMm)) { adminPlayer.seek(Math.max(0, (+song.offset || 0) + fromT)); return; }
@@ -744,18 +746,18 @@ function setlistEditor(sl) {
             <label>Nhịp <select data-k="timeSig"><option value="">theo bài sau (${esc(bs.timeSig)})</option>${['2/4', '3/4', '4/4', '6/8', '7/8', '12/8'].map(t => `<option ${it.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
             <label>BPM <input type="number" min="20" max="400" data-k="bpm" value="${it.bpm || ''}" placeholder="${bs.bpm}"></label>
             <label class="ck"><input type="checkbox" data-k="click" ${it.click !== false ? 'checked' : ''}> Click</label>
-            <span class="bdur">${+it.bars > 0 ? fmtT(bdur) : 'tự do'}</span></div>
+            <span class="bdur">${+it.bars > 0 ? fmtDurS(bdur) : 'tự do'}</span></div>
           <button class="x" data-rm="${i}">×</button></div>`;
       }
-      const s = lib.songs.find(x => x.id === it.songId); const tlS = s ? buildTimeline(s) : null; total += s?.duration || (tlS && !tlS.noTempo ? tlS.end : 0);
+      const s = lib.songs.find(x => x.id === it.songId); const est = songEstimate(s); total += est.sec;
       const tm = s ? tempoMarkers(s) : [];
       return `<div class="it" draggable="true" data-i="${i}"><span class="handle">⋮⋮</span><span class="n">${++n}</span>
-        <b>${esc(s?.title || '(bài đã xoá)')}<small>${esc(s?.key || '?')} · ${tm.map((x, k) => (k ? `ô ${x.bar}: ` : '') + x.bpm + ' ' + x.timeSig).join(' → ') || '? BPM'} · ${fmtT(s?.duration || (tlS && !tlS.noTempo ? tlS.end : 0))}</small></b>
+        <b>${esc(s?.title || '(bài đã xoá)')}<small>${esc(s?.key || '?')} · ${tm.map((x, k) => (k ? `ô ${x.bar}: ` : '') + x.bpm + ' ' + x.timeSig).join(' → ') || '? BPM'} · <span title="${esc(durSrcLabel(est.src))}">${est.src === 'chart' ? '≈ ' : ''}${fmtDurS(est.sec)}</span></small></b>
         <input data-k="key" value="${esc(it.key)}" placeholder="${esc(s?.key || 'Key')}" title="Transpose cho buổi này">
         <input data-k="note" value="${esc(it.note)}" placeholder="Ghi chú (VD: nối liền bài sau)">
         <button class="x" data-rm="${i}">×</button></div>`;
     }).join('') || '<div class="placeholder">Bấm bài bên phải để thêm vào setlist</div>';
-    $('#total').innerHTML = `<b>${n}</b> bài · tổng thời lượng (gồm đoạn nghỉ có đếm ô) <b>${fmtT(total)}</b>`;
+    $('#total').innerHTML = `<b>${n}</b> bài · tổng thời lượng (gồm đoạn nghỉ có đếm ô) <b>${fmtDurS(total)}</b>`;
     $$('#items .it').forEach(el => {
       el.addEventListener('dragstart', () => { dragFrom = +el.dataset.i; el.classList.add('dragging'); });
       el.addEventListener('dragend', () => el.classList.remove('dragging'));
@@ -768,7 +770,7 @@ function setlistEditor(sl) {
   const renderPicker = () => {
     const f = $('#pf').value.toLowerCase();
     $('#plist').innerHTML = lib.songs.filter(s => !f || `${s.title} ${s.artist}`.toLowerCase().includes(f)).sort((a, b) => a.title.localeCompare(b.title, 'vi'))
-      .map(s => `<div class="p" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><small>${esc(s.key)} · ${s.bpm || ''}${sl.items.some(i => i.songId === s.id) ? ' ✓' : ''}</small></div>`).join('');
+      .map(s => `<div class="p" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><small>${esc(s.key)} · ${s.bpm || ''}${songEstimate(s).sec ? ' · ' + fmtT(songEstimate(s).sec) : ''}${sl.items.some(i => i.songId === s.id) ? ' ✓' : ''}</small></div>`).join('');
   };
   $('#pf').oninput = renderPicker;
   $('#plist').onclick = (e) => { const p = e.target.closest('.p'); if (!p) return; sl.items.push({ songId: p.dataset.id, key: '', note: '' }); renderItems(); renderPicker(); save(); };

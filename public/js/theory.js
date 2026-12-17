@@ -252,6 +252,18 @@ export function songMarkers(song) {
 
 export const fmtT = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
 
+/** estimated length of a song in seconds: the backing (or the manual length) if there is one, else the chord
+ *  chart played at its tempo map (pickup included). src: 'backing' | 'manual' | 'chart' | '' */
+export function songEstimate(song) {
+  if (!song) return { sec: 0, src: '' };
+  let chart = 0; try { const tl = buildTimeline(song); chart = tl.bars.length && !tl.noTempo ? tl.end + (tl.pickup ? -tl.pickup.t : 0) : 0; } catch {}
+  if (+song.duration > 0) return { sec: +song.duration, src: +song.durationManual > 0 && +song.duration === +song.durationManual ? 'manual' : 'backing', chart };
+  return { sec: chart, src: chart > 0 ? 'chart' : '', chart };
+}
+/** "3:42 · 222 s" */
+export const fmtDurS = (sec) => (sec > 0 ? `${fmtT(Math.round(sec))} · ${Math.round(sec)} s` : '—');
+export const durSrcLabel = (src) => ({ backing: 'theo backing', manual: 'nhập tay', chart: 'ước tính theo chords chart + tempo' })[src] || '';
+
 /** 'L' (lặng) in a chord chart = a rest: no chord is played for its beats (e.g. L:2 = 2-beat rest) */
 export const isRest = (c) => /^l$/i.test(String(c ?? '').trim());
 

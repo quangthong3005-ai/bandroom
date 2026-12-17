@@ -699,3 +699,5 @@ html .sheet.dark .cc { --cc-ink: #E8EAF2; --cc-line: #2A2F40; --cc-mu: #8C93A8; 
 .trchip .trst { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; opacity: .7; }
 .trchip .trst.on { opacity: 1; color: var(--accent); }
 .lyr-empty { text-align: center; padding: 48px 16px; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
+
+.row-tags .tag.dur { font-variant-numeric: tabular-nums; background: transparent; color: var(--muted); border: 1px solid var(--line); }

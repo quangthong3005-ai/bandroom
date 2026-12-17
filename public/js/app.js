@@ -1,6 +1,6 @@
 import { StemPlayer, Metronome, GridMetronome, TapTempo, unlockAudio, parseTimeSig, getCtx, preloadStems, routingOn, RATES, parseRate } from './audio.js';
 import { renderOutputPanel } from './outputs.js';
-import { songMarkers, timing, semitonesBetween, transposeChord, transposeKey, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur, chartToText, textToChart, parseTimeSig as parseTS } from './theory.js';
+import { songMarkers, timing, semitonesBetween, transposeChord, transposeKey, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur, chartToText, textToChart, parseTimeSig as parseTS, songEstimate, fmtDurS, durSrcLabel } from './theory.js';
 import { renderChart } from './chart.js';
 import * as L from './live.js';
 import * as S from './sync.js';
@@ -167,7 +167,7 @@ function route() {
 
 /* ---------------- helpers ---------------- */
 const songItems = (sl) => (sl.items || []).filter(it => !it.type || it.type === 'song');
-const songLen = (song) => { if (!song) return 0; const tl = buildTimeline(song); return song.duration || (tl.bars.length && !tl.noTempo ? tl.end + (tl.pickup ? -tl.pickup.t : 0) : 0); };
+const songLen = (song) => songEstimate(song).sec;
 const nextSongAfter = (sl, idx) => { const it = sl.items.slice(idx + 1).find(x => !x.type || x.type === 'song'); return it && S.songById(it.songId); };
 const breakLen = (sl, idx) => { const it = sl.items[idx]; return +it.bars > 0 ? buildTimeline(breakSong(it, nextSongAfter(sl, idx))).end : 0; };
 const setlistDuration = (sl) => (sl.items || []).reduce((n, it, idx) => n + (it.type === 'break' ? breakLen(sl, idx) : songLen(S.songById(it.songId))), 0);
@@ -198,7 +198,7 @@ function viewSetlists(view) {
       <div class="date-block">${d ? `<span class="dow">${DOW[d.getDay()]}</span><b>${d.getDate()}</b><span>TH${d.getMonth() + 1}</span>` : '<b>—</b>'}</div>
       <div class="sl-main"><h3>${esc(s.name)}</h3>
         <p>${esc([s.venue, s.time].filter(Boolean).join(' · ')) || '&nbsp;'}</p>
-        <p class="meta">${songItems(s).length} bài · ${fmtLong(setlistDuration(s))}</p></div>
+        <p class="meta">${songItems(s).length} bài · ${fmtLong(setlistDuration(s))} · ${Math.round(setlistDuration(s))} s</p></div>
       ${badge}</a>`;
   };
   view.innerHTML = `
@@ -229,7 +229,7 @@ function viewSetlist(view, id) {
     return `<a class="row" href="#/song/${encodeURIComponent(song.id)}?sl=${encodeURIComponent(sl.id)}&i=${idx}">
       <span class="num">${idx + 1}</span>
       <div class="row-main"><b>${esc(song.title)}</b><small>${esc([song.artist, it.note].filter(Boolean).join(' · '))}</small>${tempoLine(song) ? `<span class="tline">${tempoLine(song)}</span>` : ''}</div>
-      <div class="row-tags">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${offlineDot(song)}</div></a>`;
+      <div class="row-tags">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${songLen(song) ? `<span class="tag dur" title="${esc(durSrcLabel(songEstimate(song).src))}">${fmtDurS(songLen(song))}</span>` : ''}${offlineDot(song)}</div></a>`;
   }).join('');
   view.innerHTML = `
     <header class="bar"><button class="icon-btn" data-act="back" data-to="#/setlists">${ICON.back}</button>
@@ -237,7 +237,7 @@ function viewSetlist(view, id) {
     <div class="content">
       <div class="sl-head">
         ${sl.venue ? `<div class="venue">${esc(sl.venue)}</div>` : ''}
-        <div class="sl-stats"><span><b>${songItems(sl).length}</b> bài</span><span><b>${fmtLong(setlistDuration(sl))}</b> tổng</span></div>
+        <div class="sl-stats"><span><b>${songItems(sl).length}</b> bài</span><span><b>${fmtLong(setlistDuration(sl))}</b> tổng · ${Math.round(setlistDuration(sl))} s</span></div>
         ${sl.notes ? `<p class="notes">${esc(sl.notes)}</p>` : ''}
         <a class="btn primary wide" href="#/live/${encodeURIComponent(sl.id)}/0">${ICON.stage} Chế độ diễn</a>
         <label class="set-row chainrow"><div><b>Chạy liền setlist</b><small>Hết bài → bài sau tự vào đúng phách (kèm đoạn nghỉ nếu có). Bấm ▶ ở bài đầu.</small></div><input type="checkbox" class="sw" id="chainsw" ${S.getPrefs().chain ? 'checked' : ''}></label>
@@ -266,7 +266,7 @@ function viewSongs(view, q) {
     const list = lib.songs.filter(s => !t || norm(`${s.title} ${s.artist} ${s.key}`).includes(t)).sort((a, b) => a.title.localeCompare(b.title, 'vi'));
     rowsEl.innerHTML = list.map(s => `<a class="row" href="#/song/${encodeURIComponent(s.id)}">
       <span class="num ico" style="--c:${PALETTE[[...s.title].reduce((h, c) => h + c.charCodeAt(0), 0) % PALETTE.length]}">${esc((s.title || '?')[0])}</span>
-      <div class="row-main"><b>${esc(s.title)}</b><small>${esc(s.artist || '')}${s.duration ? ' · ' + fmtT(s.duration) : ''}${s.stems?.length ? ` · ${s.stems.length} stems` : ''}</small></div>
+      <div class="row-main"><b>${esc(s.title)}</b><small>${esc(s.artist || '')}${songLen(s) ? ' · ' + fmtDurS(songLen(s)) : ''}${s.stems?.length ? ` · ${s.stems.length} stems` : ''}</small></div>
       <div class="row-tags">${s.key ? `<span class="tag key">${esc(s.key)}</span>` : ''}${s.bpm ? `<span class="tag">${s.bpm}</span>` : ''}${offlineDot(s)}</div></a>`).join('')
       || (lib.songs.length ? '<div class="empty">Không có kết quả</div>' : '');
   };
@@ -592,7 +592,7 @@ function viewSong(view, id, q) {
       ${song.bpm && !liveOn ? `<span class="chip cichip" title="Số ô đếm vào khi tập (chỉ trên máy này)"><i>Đếm vào</i><button data-cic="-1" aria-label="Bớt">−</button><input id="cichipv" type="number" inputmode="numeric" min="0" max="16" step="1"><button data-cic="1" aria-label="Thêm">+</button><i>ô</i></span>` : ''}
       ${(() => { const tm = tempoMarkers(song); return tm.length > 1 ? `<span class="chip tmk"><i>Đổi</i>${tm.slice(1).map(x => `ô ${x.bar}: ${x.bpm} · ${x.timeSig}`).join(' → ')}</span>` : ''; })()}
       ${nav ? `<button class="chip chainbtn ${S.getPrefs().chain ? 'on' : ''}" data-act="chain"><i>Chạy liền</i>${S.getPrefs().chain ? 'Bật' : 'Tắt'}</button>` : ''}
-      ${song.duration ? `<span class="chip"><i>Dài</i>${fmtT(song.duration)}</span>` : ''}
+      ${songLen(song) ? `<span class="chip" title="${esc(durSrcLabel(songEstimate(song).src))}"><i>Dài</i>${songEstimate(song).src === 'chart' ? '≈ ' : ''}${fmtDurS(songLen(song))}</span>` : ''}
       ${nav?.item?.note ? `<span class="chip note">${esc(nav.item.note)}</span>` : ''}
     </div>
     ${liveOn ? `<div class="livebar" id="livebar"></div>` : ''}
@@ -1727,7 +1727,7 @@ function viewSync(view) {
         html.push(ciLine(sl, i, sg));
         html.push(`<div class="row lvrow"><button class="lvload" data-load="${i}"><span class="num">${i + 1}</span><div class="row-main"><b>${esc(sg.title)}</b><small>${esc([it.key || sg.key, sg.bpm ? sg.bpm + ' BPM' : '', sg.timeSig, it.note].filter(Boolean).join(' · '))}</small>${badge(sg)}</div></button><button class="lvgo" data-start="${i}" aria-label="Bắt đầu từ bài này" title="Bắt đầu từ bài này">${ICON.play}</button></div>`);
       });
-      box.innerHTML = html.join('') + `<div class="lvtotal">${i + 1} bài · khoảng ${fmtT(total)} (gồm đếm vào và đoạn nghỉ có số ô)</div>`;
+      box.innerHTML = html.join('') + `<div class="lvtotal">${i + 1} bài · khoảng ${fmtDurS(total)} (gồm đếm vào và đoạn nghỉ có số ô)</div>`;
       const first = songItems(sl)[0]; const fs = first && S.songById(first.songId); const c0 = fs && getCi(sl.id, 0, fs.id);
       $('#lvstartsub', view).textContent = fs ? `Bài 1: ${fs.title} · ${c0 ? `đếm vào ${c0.bars} ô ở ${c0.bpm || fs.bpm} BPM` : 'không đếm vào (bấm "＋ Thêm đếm vào" để thêm)'} · chạy liền tới hết setlist` : 'Setlist chưa có bài';
       $('#lvstart', view).disabled = !fs; preloadSong(fs);
