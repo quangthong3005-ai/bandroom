@@ -5,6 +5,16 @@
 //   No room        : name on beat 1 of the count bar, then "2 3 4"
 import { buildTimeline, barAt, isCompound } from './theory.js';
 // counting pulse of a bar: compound meters (6/8, 9/8, 12/8) are counted on the dotted quarter (12/8 = 1 2 3 4)
+// compound meters (6/8, 12/8): the count is "1 . . 2 . . 1 2 3 1 2 3" — big beats first, then the last 6 eighths
+// spelled out up to the downbeat (6/8: two bars, 12/8: one bar). Earlier bars count their big beats.
+const compoundNums = (b, bars, start) => {
+  const E = b.beatDur, n8 = Math.round(b.full), total = bars * n8, out = [];
+  for (let k = 0; k < total; k++) {
+    if (k >= total - 6) out.push({ t: start + k * E, key: String((k - (total - 6)) % 3 + 1), slot: E, kind: 'num' });
+    else if (k % 3 === 0) out.push({ t: start + k * E, key: String((k % n8) / 3 + 1), slot: 3 * E, kind: 'num' });
+  }
+  return out;
+};
 const pulse = (b) => { const n = Math.round(b.full); const g = isCompound({ beats: n, unit: b.unit }) ? 3 : 1; return { n: n / g, bt: b.beatDur * g }; };
 import { getCtx, stereoGain, connectRoute, routeFor, routingOn } from './audio.js';
 
@@ -111,13 +121,16 @@ export function planSong(song, { countBars = 1, leadBeats = 1, halfBar = true } 
     rows.push(row); if (note) warns.push(note);
     let ci = i === 0 || guess(name)?.startsWith('intro');
     let pre = countBars + (ci && halfBar ? 1 : 0); const squeeze = false;
+    // 6/8: the count needs two bars (1 . . 2 . . | 1 2 3 1 2 3) when the section before is long enough
+    if (Math.round(pb.full) === 6 && isCompound({ beats: 6, unit: pb.unit }) && pre < 2 && (i === 0 || S.t - 2 * bl - (words.length ? leadBeats * bt : 0) >= tl.sections[i - 1].t - 1e-6)) pre = 2;
     const lead = words.length ? leadBeats * bt : 0;
     const pr = i === 0 ? Math.round(+song.preroll || 0) : 0;
     if (pr > 0) { pre = pr; ci = pr >= 2 && halfBar; if (!note) row.note = `“${row.words.join(' ')}” 1 phách trước ô click có sẵn, rồi 1 2 3 4`; }
     else if (T - pre * bl - lead < -1e-4 && !note) row.note = 'đầu file chưa đủ chỗ → app tự chờ trước khi phát backing';
     row.countin = ci;
     const start = T - pre * bl;
-    for (let b = 0; b < pre; b++) {
+    if (isCompound({ beats: Math.round(pb.full), unit: pb.unit })) cues.push(...compoundNums(pb, pre, start));
+    else for (let b = 0; b < pre; b++) {
       const b0 = start + b * bl;
       let nums = ci && halfBar && b === 0 && n % 2 === 0 && n >= 4 ? [[0, '1'], [n / 2, '2']] : Array.from({ length: n }, (_, k) => [k, String(k + 1)]);
       if (squeeze && b === 0) nums = nums.slice(1);
@@ -165,7 +178,8 @@ export async function speakBreak(c, dest, tl, ctxOf, { bars = 2, next = null } =
   if (words.length && use === B.length && use > 1) use--;
   const last = B.slice(-use);
   const cues = [];
-  last.forEach((b, j) => {
+  if (last.length && isCompound({ beats: Math.round(last[0].full), unit: last[0].unit })) cues.push(...compoundNums(last[0], last.length, last[0].t));
+  else last.forEach((b, j) => {
     const { n, bt } = pulse(b); const half = last.length > 1 && j === 0 && n % 2 === 0 && n >= 4;
     const nums = half ? [[0, '1'], [n / 2, '2']] : Array.from({ length: n }, (_, k) => [k, String(k + 1)]);
     for (const [k, key] of nums) cues.push({ t: b.t + k * bt, key, slot: bt * (half ? n / 2 : 1) });
@@ -200,9 +214,12 @@ export class CountVoice {
     const tl = this.tl; const si = tl.sections.findIndex(x => Math.abs(x.t - to) < 1e-3); const S = tl.sections[si]; const out = [];
     const b = barAt(tl, to - 1e-6); const { n, bt } = pulse(b), bl = n * bt;
     const words = S ? wordsFor(S.name || '', this.song.chart?.sections?.[si]?.say).words : [];
-    const two = n % 2 === 0 && n >= 4 && to - from >= 2 * bl - 1e-3; const start = to - (two ? 2 : 1) * bl;
+    const two = n % 2 === 0 && n >= 4 && to - from >= 2 * bl - 1e-3; let start = to - (two ? 2 : 1) * bl;
+    if (isCompound({ beats: Math.round(b.full), unit: b.unit })) { const nb = Math.round(b.full) === 6 && to - from >= 2 * bl - 1e-3 ? 2 : 1; start = to - nb * bl; out.push(...compoundNums(b, nb, start)); }
+    else {
     if (two) out.push({ t: start, key: '1', slot: bl / 2 }, { t: start + bl / 2, key: '2', slot: bl / 2 });
     for (let k = 0; k < n; k++) out.push({ t: to - bl + k * bt, key: String(k + 1), slot: bt });
+    }
     const sl = bt / Math.max(1, words.length); words.forEach((w, j) => out.push({ t: start - bt + j * sl, key: w, slot: sl, kind: 'word' })); // name: one beat BEFORE the "1"
     return out.sort((a, b) => a.t - b.t);
   }
