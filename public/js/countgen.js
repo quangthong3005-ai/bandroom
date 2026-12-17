@@ -76,14 +76,18 @@ function wordsFor(text, say) {
   return { words: [], note: `chưa có giọng đọc cho “${text}” → chỉ đếm số` };
 }
 
-/* ---- cue samples: decoded once per context, aligned on the point where the word is heard (10 ms RMS reaches 50 %), 10 ms early ---- */
+/* ---- cue samples: decoded once per context. Every file has its heard onset (P-center) exactly at cues.json "pc"
+   seconds, so all words land on the beat the same way; each word also has a shorter take in cues/short/ for fast beats ---- */
 const BASE = new URL('../cues/', import.meta.url).href;
 const cache = new Map();
-async function loadCue(c, key) {
-  const name = CUE_KEY[key] || key; const id = c.sampleRate + '|' + name;
+let manifest = null;
+const getManifest = () => (manifest ??= fetch(BASE + 'cues.json').then(r => (r.ok ? r.json() : null)).catch(() => null));
+async function loadOne(c, file) {
+  const id = c.sampleRate + '|' + file;
   if (!cache.has(id)) cache.set(id, (async () => {
-    const r = await fetch(BASE + encodeURIComponent(name) + '.wav'); if (!r.ok) return null;
-    const buf = await c.decodeAudioData(await r.arrayBuffer());
+    const r = await fetch(BASE + file.split('/').map(encodeURIComponent).join('/') + '.wav'); if (!r.ok) return null;
+    const buf = await c.decodeAudioData(await r.arrayBuffer()); const m = await getManifest();
+    if (m?.pc) return { buf, pc: m.pc };
     const d = buf.getChannelData(0); const w = Math.max(1, Math.round(0.01 * buf.sampleRate)); let acc = 0, peak = 0; const env = new Float32Array(d.length);
     for (let i = 0; i < d.length; i++) { acc += d[i] * d[i]; if (i >= w) acc -= d[i - w] * d[i - w]; env[i] = Math.sqrt(Math.max(0, acc) / w); if (env[i] > peak) peak = env[i]; }
     let pc = 0; while (pc < env.length && env[pc] < 0.5 * peak) pc++;
@@ -91,17 +95,24 @@ async function loadCue(c, key) {
   })());
   return cache.get(id);
 }
+async function loadCue(c, key) {
+  const name = CUE_KEY[key] || key; const [cue, short] = await Promise.all([loadOne(c, name), loadOne(c, 'short/' + name)]);
+  return cue ? { ...cue, short } : short;
+}
 export async function loadCues(c, keys) { const out = {}; await Promise.all([...new Set(keys)].map(async k => { out[k] = await loadCue(c, k); })); return out; }
 
-// play one cue so that its heard onset lands on ctx time `at`, cut to `slot` seconds
+// play one cue so that its heard onset lands exactly on ctx time `at`, sounding at most `slot` seconds
 function playCue(c, dest, cue, at, slot, kind) {
   if (!cue) { if (kind === 'num') { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 1500; g.gain.setValueAtTime(0.7, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.06); o.connect(g); g.connect(dest); o.start(at); o.stop(at + 0.07); return o; } return null; }
-  // one voice, never re-pitched: a long word ("Pre Chorus") starts earlier so it still ends before the next count; numbers are trimmed to their beat
+  // fast beats use the shorter take (same voice and pitch, never sped up), so the word is whole instead of chopped
+  const body = (q) => q.buf.duration - q.pc;
+  if (cue.short && body(cue) > slot + 0.02) cue = cue.short;
   const src = c.createBufferSource(); src.buffer = cue.buf; const g = c.createGain();
   const len = cue.buf.duration; let t0 = at - cue.pc, play = len;
-  if (kind === 'word') { const end = at + slot - 0.03; if (t0 + len > end) t0 = Math.max(at - cue.pc - slot, end - len); }
-  else play = Math.min(len, slot + cue.pc);
-  g.gain.setValueAtTime(1, Math.max(0, t0)); g.gain.setValueAtTime(1, Math.max(0, t0 + play - 0.008)); g.gain.linearRampToValueAtTime(0, Math.max(0, t0 + play));
+  if (kind === 'word') { const end = at + slot - 0.02; if (t0 + len > end) t0 = Math.max(at - cue.pc - slot, end - len); }
+  else play = Math.min(len, cue.pc + Math.max(0.1, slot - 0.015));
+  const rel = play < len - 1e-3 ? 0.025 : 0.004; // cut short: a smooth 25 ms release, never a click
+  g.gain.setValueAtTime(1, Math.max(0, t0)); g.gain.setValueAtTime(1, Math.max(0, t0 + play - rel)); g.gain.linearRampToValueAtTime(0, Math.max(0, t0 + play));
   src.connect(g); g.connect(dest);
   if (t0 >= 0) src.start(t0, 0, play + 0.01); else src.start(0, -t0, Math.max(0.01, play + t0));
   return src;
@@ -231,13 +242,17 @@ export class CountVoice {
     else if (this.ci && t >= this.ci.to) { /* keep until passed */ } else this.ci = null;
     if (this.schedT == null || t < this.schedT - 0.3 || t > this.schedT + 0.6) { if (this.schedT != null) this.cut(); this.schedT = t - 0.01; }
     const until = t + 0.25 * scale; const now = c.currentTime;
-    const play = (q) => { const at = now + (q.t - t) / scale; if (at < now - 0.01) return; this.live.push(playCue(c, this.out, this.lib[q.key], Math.max(now, at), q.slot / scale, q.kind || (/^\d$/.test(q.key) ? 'num' : 'word'))); };
+    // one fixed song-time → audio-clock mapping while playback runs smoothly, so every count lands on the grid
+    // (no frame-to-frame jitter); re-anchored only on a seek, tempo change or drift over 15 ms
+    const A = this.anchor; const pred = A && A.scale === scale ? A.t + (now - A.ctx) * scale : null;
+    if (pred == null || Math.abs(pred - t) > 0.015 * scale) this.anchor = { t, ctx: now, scale };
+    const play = (q) => { const at = this.anchor.ctx + (q.t - this.anchor.t) / scale; if (at < now - 0.01) return; this.live.push(playCue(c, this.out, this.lib[q.key], Math.max(now, at), q.slot / scale, q.kind || (/^\d$/.test(q.key) ? 'num' : 'word'))); };
     for (const q of this.cues) { if (q.t < this.schedT) continue; if (q.t >= until) break; if (this.ci && q.t < this.ci.to - 1e-3) continue; play(q); }
     if (this.ci) for (const q of this.ci.cues) if (q.t >= this.schedT && q.t < until) play(q);
     this.schedT = until;
     if (this.live.length > 120) this.live = this.live.slice(-60);
   }
-  cut() { for (const s of this.live) try { s?.stop(); } catch {} this.live = []; this.schedT = null; }
+  cut() { for (const s of this.live) try { s?.stop(); } catch {} this.live = []; this.schedT = null; this.anchor = null; }
   dispose() { this.cut(); window.removeEventListener('br-routing', this._wire); this._un?.(); }
 }
 // for the score editor: cues of a song in timeline seconds (bar 1 = 0)
