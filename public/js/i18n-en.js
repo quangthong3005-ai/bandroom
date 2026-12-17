@@ -1,6 +1,15 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"Card nhiều cổng (vd Midas): Backing ra FOH, Count + click ra in-ear. Hoặc trên laptop: click ra tai nghe, sheet ra loa máy": "Multi-output interface (e.g. Midas): Backing to FOH, Count + click to in-ears. Or on a laptop: click to the headphones, sheet to the speakers",
+"e": {"Bài từ thành viên": "Songs from members",
+"Chưa cài cloudflared — trong Terminal chạy: brew install cloudflared": "cloudflared is not installed — in Terminal run: brew install cloudflared",
+"Không mở được link internet": "Couldn't open the internet link",
+"Đang mở link internet… thử lại sau vài giây": "Opening the internet link… try again in a few seconds",
+"Link mời": "Invite link",
+"Giảm tempo": "Tempo down",
+"Tăng tempo": "Tempo up",
+"Bớt ô đếm vào": "Fewer count-in bars",
+"Thêm ô đếm vào": "More count-in bars",
+"Card nhiều cổng (vd Midas): Backing ra FOH, Count + click ra in-ear. Hoặc trên laptop: click ra tai nghe, sheet ra loa máy": "Multi-output interface (e.g. Midas): Backing to FOH, Count + click to in-ears. Or on a laptop: click to the headphones, sheet to the speakers",
 "Card nhiều cổng (vd Midas): Backing ra FOH, Count + click ra in-ear. Hoặc trên laptop: click ra tai nghe, sheet ra loa máy (cắm thêm tai nghe / card để chọn)": "Multi-output interface (e.g. Midas): Backing to FOH, Count + click to in-ears. Or on a laptop: click to the headphones, sheet to the speakers (plug in headphones / an interface to choose)",
 "Quay lại": "Back",
 "Bài tiếp theo": "Next song",

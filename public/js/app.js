@@ -162,7 +162,15 @@ function withSongs(view, ids, draw) {
   });
   return () => { dead = true; if (typeof inner === 'function') inner(); };
 }
+// how many app pages are behind this one in the tab's history (← uses history.back() only inside the app)
+let navDepth = -1, navReplace = false;
+function trackDepth() {
+  const st = history.state;
+  if (st?.brDepth == null) { try { history.replaceState({ ...(st && typeof st === 'object' ? st : {}), brDepth: navReplace ? Math.max(0, navDepth) : navDepth + 1 }, ''); } catch {} }
+  navReplace = false; navDepth = history.state?.brDepth ?? 0;
+}
 function route() {
+  trackDepth();
   const hash = location.hash.slice(1) || '/setlists';
   const [pathPart, qs] = hash.split('?');
   const parts = pathPart.split('/').filter(Boolean);
@@ -205,7 +213,7 @@ function syncButton() { return `<button class="icon-btn sync-btn ${S.isSyncing()
 function bindCommon(view) {
   view.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act="sync"]'); if (b) { runSync(); }
-    const bk = e.target.closest('[data-act="back"]'); if (bk) { history.length > 1 ? history.back() : (location.hash = bk.dataset.to || '#/setlists'); }
+    const bk = e.target.closest('[data-act="back"]'); if (bk) { if (navDepth > 0) history.back(); else { navReplace = true; location.replace('#' + (bk.dataset.to || '#/setlists').replace(/^#/, '')); } } // opened from a link: ← goes up inside the app, never back to the previous website
   });
 }
 function offlineDot(song) {
@@ -318,7 +326,7 @@ function viewSongs(view, q) {
     drawW(); C.pushQueued().then(drawW).catch(() => {}); C.refreshShared().then(drawW).catch(() => {});
   }
   let typing = 0;
-  $('.search input', view).addEventListener('input', (e) => { clearTimeout(typing); const v = e.target.value; typing = setTimeout(() => { draw(v); history.replaceState(null, '', '#/songs?q=' + encodeURIComponent(v)); }, 120); });
+  $('.search input', view).addEventListener('input', (e) => { clearTimeout(typing); const v = e.target.value; typing = setTimeout(() => { draw(v); history.replaceState(history.state, '', '#/songs?q=' + encodeURIComponent(v)); }, 120); });
   bindCommon(view);
   return () => { io.disconnect(); clearTimeout(typing); };
 }
@@ -381,11 +389,11 @@ function viewEdit(view, id, q) {
           <button class="edmm-more" data-m="more" aria-label="Tuỳ chỉnh">⋯</button>
         </div>
         <div class="edmm-ext">
-          <div class="edmm-row"><span>Tempo bài</span><div class="edmm-ctl"><button data-m="-">−</button><button data-m="+">+</button><button class="tap" data-m="tap">Tap</button><button class="tap" data-m="half">½ / ×2</button></div></div>
+          <div class="edmm-row"><span>Tempo bài</span><div class="edmm-ctl"><button data-m="-" aria-label="Giảm tempo">−</button><button data-m="+" aria-label="Tăng tempo">+</button><button class="tap" data-m="tap">Tap</button><button class="tap" data-m="half">½ / ×2</button></div></div>
           <div class="edmm-row"><span>Tốc độ tập</span><div class="seg small">${SPEEDS.map(v => `<button data-speed="${v}" class="${v === 100 ? 'active' : ''}">${v}%</button>`).join('')}</div></div>
           <div class="edmm-row"><span>Click</span><div class="seg small">${RATES.map(([r, l]) => `<button data-rate="${r}" class="${r === 1 ? 'active' : ''}">${l}</button>`).join('')}</div></div>
           <div class="edmm-row"><span>Chạy từ</span><div class="edmm-ctl"><button class="tap" data-m="from0">Đầu bài</button><b id="edm-from">đầu bài</b><button class="tap" data-m="loop">Lặp đoạn: <b id="edm-loop">tắt</b></button></div></div>
-          <div class="edmm-row"><span>Đếm vào</span><div class="edmm-ctl"><button data-m="ci-">−</button><b id="edm-ci">0 ô</b><button data-m="ci+">+</button></div></div>
+          <div class="edmm-row"><span>Đếm vào</span><div class="edmm-ctl"><button data-m="ci-" aria-label="Bớt ô đếm vào">−</button><b id="edm-ci">0 ô</b><button data-m="ci+" aria-label="Thêm ô đếm vào">+</button></div></div>
           <div class="edmm-row"><span>Âm lượng</span><input type="range" min="0" max="1.5" step="0.01" id="edm-vol" value="0.9"><button class="tap" data-m="acc">Nhấn phách 1: <b id="edm-acc">bật</b></button></div>
         </div>
       </div>
@@ -589,7 +597,7 @@ function viewEdit(view, id, q) {
       const r = C.sharedRow(saved.id); if (r) { base.song = r.song; base.at = r.updated_at; } }
     catch (err) { toast('Đã lưu trên máy. Chưa gửi được: ' + err.message, 4500); }
     e.target.disabled = false; e.target.textContent = 'Lưu & gửi';
-    if (isNew) history.replaceState(null, '', '#/edit/' + encodeURIComponent(saved.id));
+    if (isNew) history.replaceState(history.state, '', '#/edit/' + encodeURIComponent(saved.id));
   };
   return () => { stop(); window.removeEventListener('br-cloud-merged', onMerged); };
 }
@@ -792,7 +800,7 @@ function viewSong(view, id, q) {
     tab = t; view.dataset.tab = t;
     $$('.seg button', view).forEach(b => b.classList.toggle('active', b.dataset.tab === t));
     const u = new URL(location.href); const p = new URLSearchParams(location.hash.split('?')[1] || ''); p.set('tab', t);
-    history.replaceState(null, '', '#/song/' + encodeURIComponent(song.id) + '?' + p.toString());
+    history.replaceState(history.state, '', '#/song/' + encodeURIComponent(song.id) + '?' + p.toString());
     if (t === 'mix') ensurePlayer();
   };
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b && b !== view) setTab(b.dataset.tab); });
@@ -831,7 +839,7 @@ function viewSong(view, id, q) {
   { const pin = () => { if (!view.isConnected) { ro?.disconnect(); removeEventListener('resize', pin); return; } const bar = $('.bar', view) || $('.bar'); const lb0 = $('#livebar', view); const lb = lb0 && getComputedStyle(lb0).position === 'sticky' ? lb0 : null; /* the docked live bar sits at the bottom */ const tools = $('.sheet-tools', view); if (!tools) return;
       const top = lb ? parseFloat(getComputedStyle(lb).top) + lb.offsetHeight + 6 : (bar ? bar.getBoundingClientRect().height : 64);
       view.style.setProperty('--tools-top', top + 'px'); view.style.setProperty('--mmet-top', (top + tools.offsetHeight + 6) + 'px'); };
-    const ro = window.ResizeObserver ? new ResizeObserver(() => pin()) : null; pin(); [$('.bar', view), $('#livebar', view), $('.sheet-tools', view)].forEach(n => n && ro?.observe(n));
+    const ro = window.ResizeObserver ? new ResizeObserver(() => pin()) : null; requestAnimationFrame(pin); // after this render (no forced layout mid-render) [$('.bar', view), $('#livebar', view), $('.sheet-tools', view)].forEach(n => n && ro?.observe(n));
     addEventListener('resize', pin); }
   if (liveOn) {
     const paint = () => renderLiveBar($('#livebar', view), song, nav);
@@ -1846,7 +1854,7 @@ if (new URLSearchParams(location.search).get('leader') === '1') localStorage.set
     localStorage.setItem('br.live.name', nm);
     if (qp.has('inst')) S.setPrefs({ role: qp.get('inst') });
     if (qp.has('minus')) localStorage.setItem('br.live.minus', qp.get('minus'));
-    history.replaceState(null, '', location.pathname + (location.hash || '#/sync'));
+    history.replaceState(history.state, '', location.pathname + (location.hash || '#/sync'));
     L.connect({ role: 'member', name: nm, inst: S.getPrefs().role, mode: 'lan' });
     const ov = document.createElement('button'); ov.id = 'tapaudio'; ov.textContent = 'Chạm để bật âm thanh và vào buổi diễn';
     ov.onclick = () => { unlockAudio(); ov.remove(); };

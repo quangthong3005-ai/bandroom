@@ -156,16 +156,19 @@ export function renderChart(el, song, opts = {}) {
     const slash = still.filter(x => x.tx.querySelector('.sl')); slash.forEach(x => x.sg.classList.add('stack'));
     still = still.filter(x => !slash.includes(x) || x.tx.scrollWidth > x.avail + 0.5);
     // keep every chord at its true share of the bar (Dm on the last half-beat stays narrow); shrink harder instead
-    for (const x of still) { x.sg.classList.remove('stack'); x.sg.classList.add('tight'); const av = x.sg.clientWidth - 3; x.sg.style.fontSize = Math.max(12, Math.floor(parseFloat(x.sg.style.fontSize || x.fs) * av / Math.max(1, x.tx.scrollWidth))) + 'px'; }
+    // (reads and writes in separate passes: one layout instead of one per chord)
+    for (const x of still) { x.sg.classList.remove('stack'); x.sg.classList.add('tight'); }
+    for (const x of still) { x.av = x.sg.clientWidth - 3; x.sw = Math.max(1, x.tx.scrollWidth); x.fs1 = parseFloat(x.sg.style.fontSize || x.fs); }
+    for (const x of still) x.sg.style.fontSize = Math.max(12, Math.floor(x.fs1 * x.av / x.sw)) + 'px';
     // a chord on a sliver of the bar (e.g. the last half-beat): keep its slot narrow and let the name
     // spill left over the previous chord's empty space, so the name stays readable and the rhythm stays true
     for (const x of still) if (x.tx.scrollWidth > x.sg.clientWidth - 2) x.sg.classList.add('over');
-    for (const x of still) { if (!x.sg.classList.contains('over')) continue; // don't cover the previous chord's name
+    const overs = still.filter(x => x.sg.classList.contains('over'));
+    for (const x of overs) { // don't cover the previous chord's name — measure all first, then resize
       const prev = x.sg.previousElementSibling?.classList.contains('cc-seg') ? x.sg.previousElementSibling : null, ptx = prev?.querySelector('.tx'); // the bar number is not a chord
       const free = prev ? prev.clientWidth - (ptx ? ptx.getBoundingClientRect().width + 7 : 0) : 0;
-      const room = x.sg.clientWidth - 1 + Math.max(0, free); const w = x.tx.getBoundingClientRect().width;
-      x.room = room; if (!prev) x.sg.classList.add('first');
-      if (w > room) x.sg.style.fontSize = Math.max(9, Math.floor(parseFloat(x.sg.style.fontSize || x.fs) * room / w)) + 'px'; }
+      x.room = x.sg.clientWidth - 1 + Math.max(0, free); x.tw = x.tx.getBoundingClientRect().width; x.first = !prev; x.fs2 = parseFloat(x.sg.style.fontSize || x.fs); }
+    for (const x of overs) { if (x.first) x.sg.classList.add('first'); if (x.tw > x.room) x.sg.style.fontSize = Math.max(9, Math.floor(x.fs2 * x.room / x.tw)) + 'px'; }
     // a bar too busy for that (e.g. 7 chords in one bar on a phone): its chords flow onto 2 lines at a readable size, in order
     const busy = new Set(still.filter(x => x.sg.classList.contains('over') && x.tx.getBoundingClientRect().width > x.room + 1).map(x => x.sg.parentElement));
     for (const bar of busy) { bar.classList.add('wrapped'); for (const sg of bar.querySelectorAll('.cc-seg')) { sg.classList.remove('tight', 'over', 'first', 'stack'); sg.classList.add('nat'); sg.style.fontSize = ''; } }

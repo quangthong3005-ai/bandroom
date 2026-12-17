@@ -28,6 +28,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--base', default='http://127.0.0.1:8796')
 ap.add_argument('--only', choices=['member', 'admin'])
 ap.add_argument('--quick', action='store_true', help='click crawl only on phone/VI/light')
+ap.add_argument('--click', help='comma list of combos to click-crawl, e.g. phone-light-vi,desktop-dark-en (default both)')
 ap.add_argument('--no-click', action='store_true', help='only scan page states (layout/i18n/a11y)')
 ap.add_argument('--per-sig', type=int, default=2, help='click at most N controls of the same kind per page')
 ap.add_argument('--route', action='append', help='only routes whose name contains this (repeatable)')
@@ -146,7 +147,7 @@ LAYOUT = r"""([lang, pos]) => {
       const lab = t.closest('label'); if (lab && (lab.contains(el) || lab.control === el)) continue;
       let fa = null; for (let e = t; e && e.nodeType === 1; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') { fa = e; break; } }
       if (fa && fa.contains(el)) continue;
-      if (fa) { const fr = fa.getBoundingClientRect(); if (fr.width * fr.height > W * H * 0.8 || fa.matches('dialog[open], .modal, .se, .sheet-modal')) continue; // a modal over the page
+      if (fa) { const fr = fa.getBoundingClientRect(); if (fr.width * fr.height > W * H * 0.8 || fa.matches('dialog[open], .modal, .se, .sheet-modal, #breakov')) continue; // a modal over the page
         if (pos === 'top' && y > H / 2) continue; if (pos === 'bottom' && y < H / 2) continue; if (pos === 'mid') continue; } // reachable by scrolling
       covered.push('covered by ' + path(t) + ': ' + path(el) + ' ' + name(el)); }
   }
@@ -207,7 +208,7 @@ def attach(pg, tag, errs):
         if m.type != 'error': return
         t = m.text
         if 'Failed to load resource' in t and ('supabase' in t or '404' in t and 'favicon' in t): return
-        if 'supabase.co' in t or 'ERR_TUNNEL_CONNECTION_FAILED' in t: return
+        if 'supabase.co' in t or 'ERR_TUNNEL_CONNECTION_FAILED' in t or '0.peerjs.com' in t: return  # internet services are blocked in CI sandboxes
         errs.append(f'{tag}: console: {t[:300]}')
     pg.on('console', con)
     pg.on('dialog', lambda d: (d.dismiss() if d.type in ('confirm', 'prompt', 'beforeunload') else d.accept()))
@@ -299,7 +300,7 @@ def crawl_state(br, ctxopts, url, setup, lang, where, click, routes_seen, is_adm
         stats['clicks'] += 1
         pg = page()
         try:
-            pg.add_init_script("if (!sessionStorage.getItem('qa.init')) { sessionStorage.setItem('qa.init', '1'); const o = " + ls + "; localStorage.clear(); for (const k in o) localStorage.setItem(k, o[k]); }")
+            pg.add_init_script("if (location.protocol.startsWith('http') && !sessionStorage.getItem('qa.init')) { sessionStorage.setItem('qa.init', '1'); const o = " + ls + "; localStorage.clear(); for (const k in o) localStorage.setItem(k, o[k]); }")
             pg.goto(B + url); settle(pg, 450)
             if setup: pg.evaluate(setup); pg.wait_for_timeout(700)
             ok = pg.evaluate(ENUM, [10**6, it['key']])
@@ -356,6 +357,7 @@ COMBOS = [(vp, th, lg) for vp in ('phone', 'desktop') for th in ('light', 'dark'
 VP = {'phone': {'viewport': {'width': 390, 'height': 844}, 'is_mobile': True, 'has_touch': True, 'device_scale_factor': 2},
       'desktop': {'viewport': {'width': 1280, 'height': 900}}}
 CLICK = {('phone', 'light', 'vi'), ('desktop', 'dark', 'en')} if not A.quick else {('phone', 'light', 'vi')}
+if A.click: CLICK = {tuple(c.split('-')) for c in A.click.split(',')}
 if A.no_click: CLICK = set()
 
 def want(name): return not A.route or any(r in name for r in A.route)

@@ -859,7 +859,7 @@ async function shareUI(action) {
   const box = $('#shareui'); if (!box) return;
   const j = await (await fetch('/api/share', action ? { method: 'POST', body: JSON.stringify({ action }) } : {})).json();
   const links = j.on ? [...(j.tunnel ? [j.tunnel + '/?key=' + j.key] : []), ...j.lan.map(u => u + '?key=' + j.key)] : [];
-  box.innerHTML = j.on ? `${links.map((u, i) => `<div class="sharelink"><small>${i === 0 && j.tunnel ? 'Qua internet (mọi nơi)' : 'Cùng Wi-Fi với Mac'}</small><input readonly value="${esc(u)}"><button class="btn tiny" data-copy="${esc(u)}">Copy</button></div>`).join('') || '<div class="help">Mac chưa có mạng Wi-Fi/LAN.</div>'}
+  box.innerHTML = j.on ? `${links.map((u, i) => `<div class="sharelink"><small>${i === 0 && j.tunnel ? 'Qua internet (mọi nơi)' : 'Cùng Wi-Fi với Mac'}</small><input readonly value="${esc(u)}" aria-label="Link mời"><button class="btn tiny" data-copy="${esc(u)}">Copy</button></div>`).join('') || '<div class="help">Mac chưa có mạng Wi-Fi/LAN.</div>'}
       ${j.tunnelErr ? `<div class="help warn">${esc(j.tunnelErr)}</div>` : ''}
       <div class="row-actions" style="margin-top:6px">${j.tunnel ? '<button class="btn tiny" data-sh="tunnel-stop">Tắt link internet</button>' : `<button class="btn tiny" data-sh="tunnel">Tạo link qua internet</button>`}<button class="btn tiny" data-sh="renew" title="Link cũ hết hiệu lực">Đổi link</button><button class="btn tiny danger" data-sh="off">Tắt chia sẻ</button></div>
       <div class="help">Link internet chỉ chạy khi Mac đang mở Admin.</div>`
