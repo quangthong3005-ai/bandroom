@@ -17185,19 +17185,15 @@
       "key": "Bb",
       "bpm": 85,
       "timeSig": "4/4",
-      "offset": 0,
-      "preroll": 0,
-      "countIn": 0,
+      "offset": 5.648,
+      "preroll": 2,
+      "countIn": 2,
       "notes": "",
+      "lyrics": "[Verse 1]\nSome people live their dreams\nSome people close their eyes\nSome people's destiny\nPasses by\n\nThere are no guarantees\nThere are no alibis\nThat's how our love must be\nDon't ask why\n\n[Pre-Chorus 1]\nIt takes some time\nGod knows how long\nI know that I can forget you\n\n[Chorus 1]\nAs soon as my heart stops breakin'\nAnticipating\nAs soon as forever is through\nI'll be over you\n\n[Verse 2]\nRemembering times gone by\nPromises we once made\nWhat are the reasons why\nNothing stays the same\n\n[Pre-Chorus 2]\nThere were the nights\nHolding you close\nSomeday I'll try to forget them\n\n[Chorus 2]\nAs soon as my heart stops breakin'\nAnticipating\nAs soon as forever is through\nI'll be over you\n\n[Guitar Solo]\n\n[Chorus]\nAs soon as my heart stops breakin'\nAnticipating\n(Anticipating)\nSomeday I'll be over you\n\nAs soon as my heart stops breakin'\nAnticipating\n(Anticipating)\nSomeday I'll be over you\nAs soon as my heart\n(As soon as my heart stops breakin')\n(Anticipating)\n[Guitar solo until fade-out]",
       "markers": [],
       "sheets": [
         {
-          "file": "songs/i-ll-be-over-you/scores/score-mxrfdhdv.json",
-          "type": "score",
-          "title": "I'll be over you"
-        },
-        {
-          "file": "songs/i-ll-be-over-you/scores/score-mxrfibyy.json",
+          "file": "songs/i-ll-be-over-you/scores/score-mxrfuj39.json",
           "type": "score",
           "title": "I'll be over you"
         }
@@ -17763,7 +17759,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T10:41:40.208Z"
+      "updatedAt": "2026-12-17T10:56:07.341Z"
     }
   ],
   "setlists": [
@@ -17865,16 +17861,12 @@
       "size": 19348,
       "hash": "494ed3ad2fad7fa7"
     },
-    "songs/i-ll-be-over-you/scores/score-mxrfdhdv.json": {
-      "size": 20988,
-      "hash": "830e710038dfad95"
-    },
-    "songs/i-ll-be-over-you/scores/score-mxrfibyy.json": {
+    "songs/i-ll-be-over-you/scores/score-mxrfuj39.json": {
       "size": 22551,
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-17T10:41:40.287Z",
+  "version": "2026-12-17T10:56:07.387Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
