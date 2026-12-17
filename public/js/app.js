@@ -824,6 +824,12 @@ function viewSong(view, id, q) {
   };
   // local "chạy liền": after a manual start, plan the rest of the setlist
   ctx.chainLocal = (m) => { if (nav && S.getPrefs().chain && !L.isActive()) { chainClear(); planChain(song, { ...m, songId: song.id, sl: nav.sl.id, i: nav.i, chain: true }); } };
+  // pin the view switcher right under the header / live bar, and the mini metronome right under it
+  { const pin = () => { if (!view.isConnected) { ro?.disconnect(); removeEventListener('resize', pin); return; } const bar = $('.bar', view) || $('.bar'); const lb = $('#livebar', view); const tools = $('.sheet-tools', view); if (!tools) return;
+      const top = lb ? parseFloat(getComputedStyle(lb).top) + lb.offsetHeight + 6 : (bar ? bar.getBoundingClientRect().height : 64);
+      view.style.setProperty('--tools-top', top + 'px'); view.style.setProperty('--mmet-top', (top + tools.offsetHeight + 6) + 'px'); };
+    const ro = window.ResizeObserver ? new ResizeObserver(() => pin()) : null; pin(); [$('.bar', view), $('#livebar', view), $('.sheet-tools', view)].forEach(n => n && ro?.observe(n));
+    addEventListener('resize', pin); }
   if (liveOn) {
     const paint = () => renderLiveBar($('#livebar', view), song, nav);
     paint();
