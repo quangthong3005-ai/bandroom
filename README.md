@@ -174,13 +174,20 @@ public/                 ← app thành viên (deploy lên Pages)
   index.html, app.css, sw.js, manifest.webmanifest, config.js
   js/app.js             giao diện + router
   js/audio.js           engine Web Audio: phát stems khớp mẫu, click, loop, metronome
-  js/sync.js            đồng bộ offline (Cache Storage, so sánh hash từng file)
+  js/sync.js            đồng bộ offline: mục lục + chi tiết bài (IndexedDB), sheet/stems (Cache Storage), so sánh hash
   js/sheet.js           hiển thị PNG/JPG + PDF (pdf.js vendored)
-  content/library.json  toàn bộ bài/setlist + danh sách file (size, sha1)
+  content/index.json    mục lục nhẹ: mọi bài (tên, key, BPM, thời lượng, hash) + setlist + danh sách file — app tải cái này
+  content/songs/<id>/song.json   chi tiết từng bài (hợp âm, lời…) — app chỉ tải bài nào đổi hash
+  content/library.json  toàn bộ thư viện: nơi Admin lưu, và cho app bản cũ (trước khi tách)
   content/songs/<id>/sheets|stems/
 admin/                  ← công cụ admin chạy local (Node, không cần cài thêm gì)
-tools/library.mjs       `npm run rebuild`: tính lại hash nếu bạn sửa file bằng tay
+tools/library.mjs       `npm run rebuild`: tính lại hash + index.json nếu bạn sửa file bằng tay
+tools/gen-test-library.mjs, perf-test.py, smoke-test.py   thử tải với thư viện lớn (KHÔNG commit dữ liệu tạo ra)
 ```
+
+Thư viện lớn (hàng nghìn bài): app thành viên tải `index.json` (~0,7 MB cho 3000 bài, nén còn ~100 KB), rồi tải chi tiết
+bài trong các setlist sắp diễn + bài mở gần đây ngay khi đồng bộ, phần còn lại tải dần trong nền (vài bài một lúc) để
+dùng offline được hết. Lần sau chỉ tải những bài có hash đổi.
 
 Nội dung demo (Demo Ballad, Demo Rock, 3 setlist) có thể xoá trong Admin.
 
