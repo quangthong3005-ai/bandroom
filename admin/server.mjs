@@ -7,8 +7,9 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFile, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { promisify } from 'node:util';
-import { ROOT, PUB, CONTENT, MEDIA, readLibrary, writeLibrary, rebuild, slugify } from '../tools/library.mjs';
+import { ROOT, PUB, CONTENT, MEDIA, INDEX, readLibrary, writeLibrary, rebuild, rebuildSongs, slugify } from '../tools/library.mjs';
 import { attachLive } from './live-server.mjs';
 
 // Supervisor: the process started from Terminal keeps the window attached and re-launches the server
@@ -152,6 +153,41 @@ async function checkUpdate() {
 setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 15 * 60e3);
 
 async function libSave(lib) { const r = await rebuild(lib); await writeLibrary(r.lib); return r.lib; }
+// one change at a time (two quick saves from Admin + an editor must not interleave read → merge → write)
+let libLock = Promise.resolve();
+const locked = (fn) => { const p = libLock.then(fn); libLock = p.catch(() => {}); return p; };
+// change counter for Admin's polling: song id -> seq of its last change (GET /api/library?since=seq returns only those)
+const BOOT = Date.now().toString(36); let seq = 0; const songSeq = new Map(); const goneSeq = new Map();
+const bump = (ids, gone = []) => { seq++; for (const id of ids) { songSeq.set(id, seq); goneSeq.delete(id); } for (const id of gone) { goneSeq.set(id, seq); songSeq.delete(id); } };
+// Admin sends only what changed: {patch:1, songs:[changed songs], deleted:[ids], setlists, ...top-level fields}
+async function applyPatch(patch, role) {
+  const lib = await readLibrary();
+  const byId = new Map(lib.songs.map(s => [s.id, s]));
+  const t = (s) => Date.parse(s?.updatedAt || 0) || 0;
+  const touched = [], gone = [];
+  for (const inc of patch.songs || []) {
+    if (!inc || !inc.id) continue;
+    const cur = byId.get(inc.id);
+    if (role === 'editor') {
+      if (!cur) { if (deletedIds.has(inc.id)) continue; const ns = { id: inc.id, sheets: [], stems: [], markers: [] }; for (const f of EDITOR_FIELDS) if (inc[f] !== undefined) ns[f] = inc[f]; lib.songs.push(ns); byId.set(ns.id, ns); editorTouched.add(inc.id); touched.push(inc.id); continue; }
+      if (t(inc) > t(cur)) { const ns = { ...cur }; for (const f of EDITOR_FIELDS) if (inc[f] !== undefined) ns[f] = inc[f]; lib.songs[lib.songs.indexOf(cur)] = ns; byId.set(ns.id, ns); editorTouched.add(inc.id); touched.push(inc.id); }
+      continue;
+    }
+    if (cur && editorTouched.has(inc.id) && t(cur) > t(inc)) continue; // an editor changed it more recently
+    if (cur) lib.songs[lib.songs.indexOf(cur)] = inc; else lib.songs.push(inc);
+    byId.set(inc.id, inc); touched.push(inc.id);
+  }
+  if (role !== 'editor') {
+    const del = new Set((patch.deleted || []).filter(id => byId.has(id)));
+    if (del.size) { lib.songs = lib.songs.filter(s => !del.has(s.id)); gone.push(...del); }
+    if (Array.isArray(patch.setlists)) lib.setlists = patch.setlists;
+    for (const [k, v] of Object.entries(patch)) if (!['patch', 'songs', 'deleted', 'setlists', 'files', 'version', 'schema'].includes(k)) lib[k] = v;
+  }
+  const r = await rebuildSongs(lib, touched);
+  await writeLibrary(r.lib);
+  bump(touched, gone);
+  return { version: r.lib.version, files: r.lib.files, seq: BOOT + '.' + seq, songs: r.songs };
+}
 
 /* ---------- roles ----------
    owner  = this Mac (direct localhost, not through a tunnel): everything.
@@ -228,7 +264,22 @@ async function api(req, res, url) {
     }
     return send(res, 200, { converter: tools.afconvert ? 'afconvert' : tools.ffmpeg ? 'ffmpeg' : null, git, lan: lanUrls(), update: { behind: upd.behind } });
   }
-  if (p === '/api/library' && req.method === 'GET') return send(res, 200, await readLibrary());
+  if (p === '/api/library' && req.method === 'GET') {
+    const since = url.searchParams.get('since');
+    if (since != null) { // polling: only songs changed after `since` (whole library if the server restarted meanwhile)
+      const lib = await readLibrary(); const [boot, ns] = since.split('.'); const n = +ns;
+      if (boot !== BOOT || !(n >= 0) || n > seq) return send(res, 200, { seq: BOOT + '.' + seq, reset: true });
+      return send(res, 200, { seq: BOOT + '.' + seq, songs: lib.songs.filter(s => (songSeq.get(s.id) || 0) > n), deleted: [...goneSeq].filter(([, v]) => v > n).map(([k]) => k) });
+    }
+    const lib = await readLibrary();
+    const body = JSON.stringify({ ...lib, seq: BOOT + '.' + seq });
+    // editors through the internet link / Wi-Fi: a big library goes gzipped (not worth it on this Mac itself)
+    if (role === 'editor' && body.length > 2e5 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      const gz = await promisify(zlib.gzip)(body, { level: 5 });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', 'Cache-Control': 'no-store' }); return res.end(gz);
+    }
+    return send(res, 200, body);
+  }
   if (p === '/api/media-check') { // track files present on this Mac?
     const lib = await readLibrary(); const out = {};
     for (const s of lib.songs) for (const [k, t] of Object.entries(s.tracks || {})) { try { const st = await fsp.stat(path.join(MEDIA, s.id, t.file)); out[s.id + '/' + k] = st.size; } catch { out[s.id + '/' + k] = 0; } }
@@ -236,8 +287,10 @@ async function api(req, res, url) {
   }
   if (p === '/api/library' && req.method === 'PUT') {
     const incoming = JSON.parse((await readBody(req)).toString('utf8'));
-    const lib = mergeLibrary(await readLibrary(), incoming, role);
-    return send(res, 200, await libSave(lib));
+    if (incoming.patch) return send(res, 200, await locked(() => applyPatch(incoming, role)));
+    // whole library (older Admin page still open): same merge as before
+    const saved = await locked(async () => { const lib = await libSave(mergeLibrary(await readLibrary(), incoming, role)); bump(lib.songs.map(s => s.id)); return lib; });
+    return send(res, 200, saved);
   }
   if (p === '/api/new-id') {
     const lib = await readLibrary(); const base = slugify(url.searchParams.get('title'));
@@ -336,7 +389,7 @@ async function api(req, res, url) {
     const log = [];
     const sh = async (args) => { log.push('$ git ' + args.join(' ')); try { const { stdout, stderr } = await run('git', args, { cwd: ROOT, maxBuffer: 1 << 24 }); log.push((stdout + stderr).trim()); return true; } catch (e) { log.push((e.stdout || '') + (e.stderr || e.message)); return false; } };
     if (!tools.git) return send(res, 200, { ok: false, log: ['Chưa cài git.'] });
-    await libSave(await readLibrary());
+    await locked(async () => libSave(await readLibrary())); // normalizes + hashes; song contents unchanged (no bump for polling)
     await sh(['add', '-A', '--', 'public']);
     const committed = await sh(['commit', '-m', message || `Cập nhật thư viện ${new Date().toLocaleString('vi-VN')}`]);
     const pushed = await sh(['push']);
@@ -354,6 +407,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (url.pathname === '/app') { res.writeHead(302, { Location: '/app/' }); return res.end(); }
+    if (url.pathname.startsWith('/app/content/')) return await serveStatic(res, CONTENT, url.pathname.slice(13), req);
     if (url.pathname.startsWith('/app/')) return await serveStatic(res, PUB, url.pathname.slice(5), req);
     if (url.pathname.startsWith('/content/')) return await serveStatic(res, CONTENT, url.pathname.slice(9), req);
     const role = roleOf(req, url);
@@ -367,6 +421,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 attachLive(server);
+// first start after the split publish format: make index.json + song details from library.json
+(async () => { try { const lib = await readLibrary(); let idx = null; try { idx = JSON.parse(await fsp.readFile(INDEX, 'utf8')); } catch {}
+  if (lib.songs.length && (!idx || idx.version !== lib.version)) { const r = await writeLibrary(lib); console.log(`  index.json: ${lib.songs.length} bài (${r.details} file chi tiết mới)`); } } catch (e) { console.error(e); } })();
 let listenTries = 0;
 server.on('error', (e) => { if (e.code === 'EADDRINUSE' && process.env.BR_RESTART && listenTries++ < 40) setTimeout(() => server.listen(PORT), 250); else { console.error(e.message); process.exit(1); } });
 server.listen(PORT, () => {
