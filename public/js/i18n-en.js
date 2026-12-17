@@ -1,6 +1,7 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"Bài từ thành viên": "Songs from members",
+"e": {"Không mở được thiết bị ra đã chọn (đã rút?) — kênh đó đang phát ra thiết bị mặc định": "Couldn't open the chosen output device (unplugged?) — that channel is playing on the default output",
+"Bài từ thành viên": "Songs from members",
 "Chưa cài cloudflared — trong Terminal chạy: brew install cloudflared": "cloudflared is not installed — in Terminal run: brew install cloudflared",
 "Không mở được link internet": "Couldn't open the internet link",
 "Đang mở link internet… thử lại sau vài giây": "Opening the internet link… try again in a few seconds",

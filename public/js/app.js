@@ -1867,6 +1867,7 @@ if (new URLSearchParams(location.search).get('leader') === '1') localStorage.set
 }
 window.addEventListener('hashchange', route);
 // the audio engine was frozen (phone call, lock screen, another app…) and got rebuilt: drop everything bound to the old one and redraw
+window.addEventListener('br-devfail', () => toast('Không mở được thiết bị ra đã chọn (đã rút?) — kênh đó đang phát ra thiết bị mặc định'));
 window.addEventListener('br-ctx-reset', () => {
   try { haltAll(); } catch {}
   try { player?.dispose?.(); } catch {} player = null; playerSongId = null;
