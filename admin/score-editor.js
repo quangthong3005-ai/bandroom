@@ -4,6 +4,7 @@ import { getCtx, unlockAudio, stereoOut } from '/app/js/audio.js';
 import { renderMixer, level as mixLevel } from '/app/js/mixer.js';
 import { songCueTimes, loadCues } from '/app/js/countgen.js';
 import { chartLayout, parseTimeSig } from '/app/js/theory.js';
+import { t } from '/app/js/i18n.js';
 
 const $ = (s, e = document) => e.querySelector(s);
 const $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -47,7 +48,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     <div class="se-pal">
       <div class="g"><button class="pb mode" data-a="mode" title="Chế độ nhập nốt (N)">✎ Nhập nốt<small>N</small></button></div>
       <div class="g"><button class="pb slashb" data-a="slash" title="Ký hiệu tiết tấu (/) — chỉ thể hiện nhịp, không cần cao độ. Gõ A–G lên một dấu tiết tấu để đổi thành nốt cụ thể."><svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 17 L13 7 L17 9 L9 19 Z" fill="currentColor"/><path d="M16.2 8.4V1.5" stroke="currentColor" stroke-width="1.8"/></svg> Tiết tấu<small>/</small></button></div>
-      <div class="g">${SC.DUR_ORDER.map(d => `<button class="pb" data-dur="${d}" title="${SC.DUR_NAMES[d]} (${DKEY_OF[d]})">${SC.DUR_NAMES[d].replace('Nốt ', '')}<small>${DKEY_OF[d]}</small></button>`).join('')}
+      <div class="g">${SC.DUR_ORDER.map(d => `<button class="pb" data-dur="${d}" title="${SC.DUR_NAMES[d]} (${DKEY_OF[d]})">${t(SC.DUR_NAMES[d]).replace(/^Nốt | note$/g, '')}<small>${DKEY_OF[d]}</small></button>`).join('')}
         <button class="pb big" data-a="dot" title="Chấm dôi (.)">•<small>.</small></button></div>
       <div class="g"><button class="pb" data-a="rest" title="Dấu lặng (0)">Lặng<small>0</small></button>
         <button class="pb big" data-acc="1" title="Thăng">♯</button><button class="pb big" data-acc="-1" title="Giáng">♭</button><button class="pb big" data-acc="0" title="Bình">♮</button>
@@ -56,7 +57,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
       <div class="g"><button class="pb" data-a="ch" title="Hợp âm trên nốt (Ctrl/⌘+K)">Hợp âm<small>⌘K</small></button><button class="pb" data-a="ly" title="Lời bài hát (Ctrl/⌘+L)">Lời<small>⌘L</small></button><button class="pb" data-a="txt" title="Chữ (Ctrl/⌘+T)">Chữ<small>⌘T</small></button></div>
       <div class="g"><button class="pb" data-a="addm" title="Thêm ô nhịp cuối (Ctrl/⌘+B)">+ Ô<small>⌘B</small></button><button class="pb" data-a="insm" title="Chèn ô trước ô đang chọn">Chèn ô</button><button class="pb" data-a="delm" title="Xoá ô đang chọn">Xoá ô</button></div>
       <div class="g"><button class="pb big" data-a="undo" title="Hoàn tác (⌘Z)">↶</button><button class="pb big" data-a="redo" title="Làm lại (⇧⌘Z)">↷</button>
-        <button class="pb" data-a="zout">−</button><button class="pb" data-a="zin">+</button></div>
+        <button class="pb" data-a="zout" aria-label="Thu nhỏ">−</button><button class="pb" data-a="zin" aria-label="Phóng to">+</button></div>
     </div>
     <div class="se-body"><div class="se-page"><div class="se-svg"></div><div class="se-hl"></div><div class="se-hov"></div><div class="se-mr"></div><div class="se-ctx" hidden></div></div>
       <div class="se-text"><span></span><input><button class="btn tiny" data-a="textok">OK</button></div>
@@ -98,7 +99,7 @@ export async function openScoreEditor({ song, score, onSave, toast }) {
     const pos = st.input ? st.cur : st.sel;
     const ev = st.input ? null : e;
     const bn = S().firstBar != null ? pos.m - S().firstBar + 1 : pos.m + (S().pickupTicks ? 0 : 1);
-    $('#se-pos', root).innerHTML = `${bn >= 1 ? `Ô <b>${bn}</b>` : bn === 0 && S().measures[pos.m]?.cap ? '<b>Ô lấy đà</b>' : '<b>Đếm vào</b>'} · Khuông <b>${pos.s + 1}</b>${st.input ? ' · <b style="color:var(--hl)">Đang nhập ' + (st.slash ? 'tiết tấu' : 'nốt') + '</b> (' + SC.DUR_NAMES[st.dur] + (st.dots ? ' chấm' : '') + ')' : ev ? ' · ' + (ev.r ? 'Dấu lặng' : ev.sl ? 'Tiết tấu' : ev.keys.map(k => k.s + (k.a > 0 ? '♯' : k.a < 0 ? '♭' : '') + k.o).join(' ')) + ' · ' + SC.DUR_NAMES[ev.d] + (ev.dots ? ' chấm' : '') + (ev.ch ? ' · hợp âm ' + esc(ev.ch) : '') : ''}${st.dirty ? ' · <i>chưa lưu</i>' : ''}`;
+    $('#se-pos', root).innerHTML = `${bn >= 1 ? `Ô <b>${bn}</b>` : bn === 0 && S().measures[pos.m]?.cap ? '<b>Ô lấy đà</b>' : '<b>Đếm vào</b>'} · ${t('Khuông')} <b>${pos.s + 1}</b>${st.input ? ' · <b style="color:var(--hl)">' + t(st.slash ? 'Đang nhập tiết tấu' : 'Đang nhập nốt') + '</b> (' + t(SC.DUR_NAMES[st.dur]) + (st.dots ? ' ' + t('chấm') : '') + ')' : ev ? ' · ' + (ev.r ? t('Dấu lặng') : ev.sl ? t('Tiết tấu') : ev.keys.map(k => k.s + (k.a > 0 ? '♯' : k.a < 0 ? '♭' : '') + k.o).join(' ')) + ' · ' + t(SC.DUR_NAMES[ev.d]) + (ev.dots ? ' ' + t('chấm') : '') + (ev.ch ? ' · ' + t('hợp âm') + ' ' + esc(ev.ch) : '') : ''}${st.dirty ? ' · <i>' + t('chưa lưu') + '</i>' : ''}`;
     $('.ttl', root).value = S().title;
   }
   const curDur = () => st.input ? st.dur : (selEv()?.d || st.dur);

@@ -6,7 +6,7 @@ import { openScoreEditor } from './score-editor.js';
 import * as CG from '/app/js/countgen.js';
 import { lyricBars } from '/app/js/lyrics.js';
 import * as SC from '/app/js/score.js';
-import { startI18n, getLang, setLang, LANGS } from '/app/js/i18n.js';
+import { startI18n, getLang, setLang, LANGS, t } from '/app/js/i18n.js';
 startI18n();
 { const ls = document.getElementById('lang'); if (ls) { ls.value = getLang(); ls.onchange = () => setLang(ls.value); } }
 const $ = (s, e = document) => e.querySelector(s);
@@ -318,7 +318,7 @@ function songEditor(song) {
       tl.sections.map(x => `<option value="${x.t}">Từ ${esc(x.name || 'đoạn')} (ô ${x.startBar})</option>`).join('');
     if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
     const to = $('#amtapto', main); if (!to) return; const curTo = to.value;
-    to.innerHTML = `<option value="song">BPM bài</option>` + (chart().sections || []).map((x, i) => `<option value="${i}">Đoạn ${esc(x.name || i + 1)}${x.bpm ? ' (' + x.bpm + ')' : ''}</option>`).join('');
+    to.innerHTML = `<option value="song">BPM bài</option>` + (chart().sections || []).map((x, i) => `<option value="${i}">${t('Đoạn')} ${esc(x.name || i + 1)}${x.bpm ? ' (' + x.bpm + ')' : ''}</option>`).join('');
     if ([...to.options].some(o => o.value === curTo)) to.value = curTo;
   }
   function amStart(fromT, keep = false) {
@@ -398,7 +398,7 @@ function songEditor(song) {
   function renderChartEditor() {
     const el = $('#cheditor', main); const c = chart(); const bpb = bpbOf();
     if (textMode) {
-      el.innerHTML = `<textarea class="ch-text" rows="16">${esc(chartToText(c, bpb))}</textarea>
+      el.innerHTML = `<textarea class="ch-text" rows="16" aria-label="Hợp âm dạng chữ">${esc(chartToText(c, bpb))}</textarea>
         <div class="help">Mỗi đoạn mở đầu bằng <b>[Tên]</b>. Hợp âm cách nhau bằng dấu cách; mặc định mỗi hợp âm = 1 ô (${bpb} phách). Ghi <b>Am:2</b> = 2 phách, <b>Am:0.5</b> = nửa phách (chia tới 0.25), <b>%</b> = lặp hợp âm trước 1 ô. <b>L:2</b> = lặng 2 phách, <b>L</b> = lặng 1 ô. <b>[Lấy đà 1] G</b> = ô lấy đà 1 phách. <b>[Solo 8 ô]</b> = đoạn 8 ô không ghi hợp âm. Marker: <b>[Verse 6/8 150bpm]</b> = từ đoạn này đổi sang 6/8, 150 BPM.</div>
         <div class="row-actions"><button class="btn small primary" id="chapply">Áp dụng</button><button class="btn small" id="chcancel">Huỷ</button></div>`;
       $('#chapply', el).onclick = () => { song.chart = textToChart($('textarea', el).value, bpb); textMode = false; $('#chtext', main).textContent = 'Nhập nhanh bằng chữ'; renderChartEditor(); save(); };
@@ -412,7 +412,7 @@ function songEditor(song) {
     const chipsOf = (arr, si) => { const bpb = TL.sections[si]?.ts.beats || bpbOf(); let cum = 0; return arr.map((ch, ci) => { cum += ch.beats; return chipHtml(ch, si, ci, cum, bpb); }).join(''); };
     const TS_OPTS = ['2/4', '3/4', '4/4', '5/4', '6/4', '6/8', '7/8', '9/8', '12/8'];
     el.innerHTML = `
-      <div class="ch-pick"><b>Ô lấy đà</b><select id="pk"><option value="0">Không có</option>${Array.from({ length: bpb * 4 - 1 }, (_, i) => (i + 1) / 4).map(v => `<option value="${v}" ${c.pickup === v ? 'selected' : ''}>${v} phách</option>`).join('')}</select>
+      <div class="ch-pick"><b>Ô lấy đà</b><select id="pk" aria-label="Ô lấy đà"><option value="0">Không có</option>${Array.from({ length: bpb * 4 - 1 }, (_, i) => (i + 1) / 4).map(v => `<option value="${v}" ${c.pickup === v ? 'selected' : ''}>${v} phách</option>`).join('')}</select>
         ${c.pickup ? `<input id="pkch" placeholder="Hợp âm trong ô lấy đà (tuỳ chọn)" value="${esc((c.pickupChords || []).map(x => x.c + (x.beats !== c.pickup ? ':' + x.beats : '')).join(' '))}">` : ''}</div>
       <div class="secs">${(c.sections || []).map((s, si) => {
         const ls = TL.sections[si]; const prev = si ? TL.sections[si - 1] : null;
@@ -490,7 +490,7 @@ function songEditor(song) {
   const renderSheetsList = () => {
     $('#sheets').innerHTML = song.sheets.map((sh, i) => `<div class="sheet">
       <div class="thumb">${sh.type === 'pdf' ? 'PDF' : sh.type === 'score' ? `🎼<br>${esc(sh.title || 'Bản nhạc')}` : `<img src="/content/${sh.file}" alt="">`}</div>
-      <div class="bar"><button class="btn tiny" data-mv="-1" data-i="${i}">◀</button>${sh.type === 'score' ? `<button class="btn tiny blue" data-edit="${i}">Sửa</button>` : `<a class="btn tiny" href="/content/${sh.file}" target="_blank">Mở</a>`}<button class="btn tiny" data-mv="1" data-i="${i}">▶</button><button class="btn tiny danger" data-del="${i}">✕</button></div></div>`).join('');
+      <div class="bar"><button class="btn tiny" data-mv="-1" data-i="${i}" aria-label="Lên trước">◀</button>${sh.type === 'score' ? `<button class="btn tiny blue" data-edit="${i}">Sửa</button>` : `<a class="btn tiny" href="/content/${sh.file}" target="_blank">Mở</a>`}<button class="btn tiny" data-mv="1" data-i="${i}" aria-label="Ra sau">▶</button><button class="btn tiny danger" data-del="${i}" aria-label="Xoá sheet">✕</button></div></div>`).join('');
   };
   renderSheetsList();
   async function editScore(idx, preset) {
@@ -539,7 +539,7 @@ function songEditor(song) {
     $('#tracks').innerHTML = TRK.map(([k, label, color, sub]) => {
       const t = tr[k]; const missing = t && mediaHere[song.id + '/' + k] === 0;
       return `<div class="slot ${t ? '' : 'empty'}" style="--c:${color}" data-k="${k}">
-        <div class="head"><b>${label}</b><button class="btn tiny" data-pick>${t ? 'Thay' : 'Chọn file'}</button>${t ? '<button class="btn tiny danger" data-rm>✕</button>' : ''}</div>
+        <div class="head"><b>${label}</b><button class="btn tiny" data-pick>${t ? 'Thay' : 'Chọn file'}</button>${t ? '<button class="btn tiny danger" data-rm aria-label="Xoá file">✕</button>' : ''}</div>
         ${t ? `<div class="meta"><b style="color:var(--tx)">${esc(t.name)}</b><br>${esc(trkLine(t))}${missing ? '<br><span style="color:var(--bad);font-weight:700">Không có file trên máy này — hãy chọn lại</span>' : ''}</div>` : `<div class="meta">${sub}. Kéo thả WAV / AIFF / FLAC vào ô này</div>`}
         <div class="progress" hidden><i></i></div>
         <input type="file" accept=".wav,.aif,.aiff,.flac,.caf,.m4a,.mp3,audio/*" hidden></div>`;
@@ -781,7 +781,7 @@ function setlistEditor(sl) {
             <label>BPM <input type="number" min="20" max="400" data-k="bpm" value="${it.bpm || ''}" placeholder="${bs.bpm}"></label>
             <label class="ck"><input type="checkbox" data-k="click" ${it.click !== false ? 'checked' : ''}> Click</label>
             <span class="bdur">${+it.bars > 0 ? fmtDurS(bdur) : 'tự do'}</span></div>
-          <button class="x" data-rm="${i}">×</button></div>`;
+          <button class="x" data-rm="${i}" aria-label="Bỏ khỏi setlist">×</button></div>`;
       }
       const s = byId.get(it.songId); const est = songEstimateCached(s); total += est.sec;
       const tm = s ? tempoMarkersCached(s) : [];
@@ -789,7 +789,7 @@ function setlistEditor(sl) {
         <b>${esc(s?.title || '(bài đã xoá)')}<small>${esc(s?.key || '?')} · ${tm.map((x, k) => (k ? `ô ${x.bar}: ` : '') + x.bpm + ' ' + x.timeSig).join(' → ') || '? BPM'} · <span title="${esc(durSrcLabel(est.src))}">${est.src === 'chart' ? '≈ ' : ''}${fmtDurS(est.sec)}</span></small></b>
         <input data-k="key" value="${esc(it.key)}" placeholder="${esc(s?.key || 'Key')}" title="Transpose cho buổi này">
         <input data-k="note" value="${esc(it.note)}" placeholder="Ghi chú (VD: nối liền bài sau)">
-        <button class="x" data-rm="${i}">×</button></div>`;
+        <button class="x" data-rm="${i}" aria-label="Bỏ khỏi setlist">×</button></div>`;
     }).join('') || '<div class="placeholder">Bấm bài bên phải để thêm vào setlist</div>';
     $('#total').innerHTML = `<b>${n}</b> bài · tổng thời lượng (gồm đoạn nghỉ có đếm ô) <b>${fmtDurS(total)}</b>`;
     $$('#items .it').forEach(el => {
@@ -859,7 +859,7 @@ async function shareUI(action) {
   const box = $('#shareui'); if (!box) return;
   const j = await (await fetch('/api/share', action ? { method: 'POST', body: JSON.stringify({ action }) } : {})).json();
   const links = j.on ? [...(j.tunnel ? [j.tunnel + '/?key=' + j.key] : []), ...j.lan.map(u => u + '?key=' + j.key)] : [];
-  box.innerHTML = j.on ? `${links.map((u, i) => `<div class="sharelink"><small>${i === 0 && j.tunnel ? 'Qua internet (mọi nơi)' : 'Cùng Wi-Fi với Mac'}</small><input readonly value="${esc(u)}"><button class="btn tiny" data-copy="${esc(u)}">Copy</button></div>`).join('') || '<div class="help">Mac chưa có mạng Wi-Fi/LAN.</div>'}
+  box.innerHTML = j.on ? `${links.map((u, i) => `<div class="sharelink"><small>${i === 0 && j.tunnel ? 'Qua internet (mọi nơi)' : 'Cùng Wi-Fi với Mac'}</small><input readonly value="${esc(u)}" aria-label="Link mời"><button class="btn tiny" data-copy="${esc(u)}">Copy</button></div>`).join('') || '<div class="help">Mac chưa có mạng Wi-Fi/LAN.</div>'}
       ${j.tunnelErr ? `<div class="help warn">${esc(j.tunnelErr)}</div>` : ''}
       <div class="row-actions" style="margin-top:6px">${j.tunnel ? '<button class="btn tiny" data-sh="tunnel-stop">Tắt link internet</button>' : `<button class="btn tiny" data-sh="tunnel">Tạo link qua internet</button>`}<button class="btn tiny" data-sh="renew" title="Link cũ hết hiệu lực">Đổi link</button><button class="btn tiny danger" data-sh="off">Tắt chia sẻ</button></div>
       <div class="help">Link internet chỉ chạy khi Mac đang mở Admin.</div>`

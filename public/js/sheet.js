@@ -63,7 +63,7 @@ function scoreController(box, score, layout, tl, onBarClick) {
       if (mi !== last) {
         last = mi;
         const now = performance.now(); const r = hl.getBoundingClientRect();
-        if (now - lastScroll > 500 && (r.top < 120 || r.bottom > innerHeight - 160)) { hl.scrollIntoView({ block: 'center', behavior: 'smooth' }); lastScroll = now; }
+        if (now - lastScroll > 500 && (r.top < Math.max(120, (parseFloat(getComputedStyle(box).getPropertyValue('--mmet-top')) || 0) + 48) || r.bottom > innerHeight - 160)) { hl.scrollIntoView({ block: 'center', behavior: 'smooth' }); lastScroll = now; }
       }
     },
   };

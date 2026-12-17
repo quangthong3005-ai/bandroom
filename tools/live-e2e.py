@@ -106,9 +106,18 @@ def fixture():
             f = f'songs/{id}/stems/backing.wav'; secs = bars * 4 * 60 / bpm + 0.5
             wav(CONTENT / f, secs, bpm); s['stems'] = [{'name': 'backing', 'label': 'Backing', 'file': f}]; s['duration'] = secs
         return s
-    lib['songs'] = [x for x in lib['songs'] if not x['id'].startswith('lt-')] + [song('lt-a', 'LT A', 120, 20, True), song('lt-b', 'LT B', 120, 5, True), song('lt-c', 'LT C', 100, 4, False)]
+    a = song('lt-a', 'LT A', 120, 20, True)
+    # lyrics + a score sheet: a member switches Hợp âm / Sheet / Lời during the show
+    a['chart']['sections'] = [{'name': 'Verse', 'bars': 10, 'chords': [{'c': 'C', 'beats': 4}] * 10}, {'name': 'Chorus', 'bars': 10, 'chords': [{'c': 'G', 'beats': 4}] * 10}]
+    a['lyrics'] = '[Verse]\n' + '\n'.join(f'verse line {i}' for i in range(30)) + '\n\n[Chorus]\n' + '\n'.join(f'chorus line {i}' for i in range(30))
+    src = next(iter(sorted((CONTENT / 'songs').glob('*/scores/*.json'))), None)
+    if src:
+        f = 'songs/lt-a/scores/lt-score.json'; (CONTENT / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(src, CONTENT / f)
+        a['sheets'] = [{'file': f, 'type': 'score', 'title': 'LT score'}]
+    lib['songs'] = [x for x in lib['songs'] if not x['id'].startswith('lt-')] + [a, song('lt-b', 'LT B', 120, 5, True), song('lt-c', 'LT C', 100, 4, False)]
     lib['setlists'] = [x for x in lib['setlists'] if x['id'] != 'lt-set'] + [{'id': 'lt-set', 'name': 'LT', 'date': '2000-01-01', 'time': '', 'venue': '', 'notes': '',
         'items': [{'songId': 'lt-a'}, {'type': 'break', 'label': 'Nghỉ', 'bars': 2, 'bpm': 120, 'click': True}, {'songId': 'lt-b'}, {'songId': 'lt-c'}]}]
+    lib['version'] = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())  # new version → the server rebuilds index.json + song details on start
     LIB.write_text(json.dumps(lib, ensure_ascii=False, indent=2))
 
 backup = LIB.read_bytes()
@@ -218,6 +227,50 @@ try:
         time.sleep(3)
         m2 = measure(); R['play+3s'] = {**spread(m2, 'audio'), 'drift': {k: v.get('track') for k, v in m2.items()}, 'clockErrMs': {k: v.get('clkErr') for k, v in m2.items()}}
         print('play', R['play'], R['play+3s'], flush=True)
+
+        # --- 2b. a member switches Hợp âm / Sheet / Lời while the leader plays: chords + sheet follow the leader, Lời is free
+        mp = pages[members[0]]
+        VIEWS_JS = """() => { const cur = document.querySelector('#sheet .cc-bar.cur'); const hl = document.querySelector('#sheet .score-hl'); return { view: document.body.dataset.view, vm: document.querySelector('[data-vm].on')?.dataset.vm || null,
+            bar: cur ? +cur.dataset.bar : null, from: cur ? +cur.dataset.from : null, to: cur ? +cur.dataset.to : null,
+            score: !!(hl && hl.style.display === 'block'), lyr: !!document.querySelector('#sheet .lyr'), lyrCur: document.querySelectorAll('#sheet .lyr-sec.cur').length,
+            lyfs: document.querySelector('#sheet .lyr')?.style.getPropertyValue('--lyfs') || null, y: Math.round(scrollY), toast: document.getElementById('toast')?.textContent || '' }; }"""
+        def vstate(pg): return pg.evaluate(VIEWS_JS)
+        def lead_bar():
+            v = vstate(L0); return v.get('bar')
+        R['memberViews'] = {}
+        try:
+            mp.wait_for_selector('[data-vm]', timeout=8000)
+            mp.evaluate("document.getElementById('toast').textContent = ''")
+            for vm in ('lyrics', 'sheet', 'chords', 'lyrics', 'chords'):
+                if not mp.locator(f'[data-vm="{vm}"]').count(): R['memberViews'][vm] = 'missing'; continue
+                mp.click(f'[data-vm="{vm}"]')
+                if vm == 'lyrics':
+                    mp.wait_for_selector('#sheet .lyr', timeout=3000)
+                    fs0 = vstate(mp)['lyfs']; mp.click('[data-lyfs="2"]'); mp.click('[data-lyfs="2"]'); time.sleep(0.2); fs1 = vstate(mp)['lyfs']
+                    mp.click('[data-lyfs="-2"]'); time.sleep(0.2); fs2 = vstate(mp)['lyfs']
+                    mp.evaluate("scrollTo(0, 400)"); time.sleep(0.3); y0 = vstate(mp)['y']; mp.mouse.wheel(0, 300); time.sleep(1.5); v = vstate(mp)
+                    R['memberViews'].setdefault('lyrics', []).append({'fontUp': fs0 != fs1, 'fontDown': fs1 != fs2, 'scrolledByMember': v['y'] != y0, 'noAutoScroll': v['y'] >= y0 + 200, 'noHighlight': v['lyrCur'] == 0, 'lockToast': '🔒' in v['toast']})
+                elif vm == 'sheet':
+                    ok_s = wait(lambda: vstate(mp)['score'], 8, 0.1)
+                    R['memberViews']['sheet'] = {'playheadShown': bool(ok_s), 'lockToast': '🔒' in vstate(mp)['toast']}
+                else:
+                    ok_c = wait(lambda: vstate(mp)['bar'], 3, 0.05)
+                    v = vstate(mp); lb = lead_bar(); pos = measure([members[0]])[members[0]].get('pos')
+                    inside = v['from'] is not None and pos is not None and v['from'] - 0.25 <= pos <= v['to'] + 0.25
+                    R['memberViews'].setdefault('chords', []).append({'playheadBack': bool(ok_c), 'bar': v['bar'], 'leaderBar': lb, 'sameBarAsLeader': lb is None or abs((v['bar'] or 0) - lb) <= 1, 'barMatchesAudio': bool(inside), 'lockToast': '🔒' in v['toast']})
+            # quick Sheet → Lời: the slow score render must not land on the lyrics page
+            mp.click('[data-vm="sheet"]'); mp.click('[data-vm="lyrics"]'); time.sleep(2.5)
+            R['memberViews']['fastSwitch'] = mp.evaluate("() => !!document.querySelector('#sheet .lyr') && !document.querySelector('#sheet .score-box')")
+            # switcher pinned on top while the playhead scrolls the page (Adam: no scrolling up to switch)
+            mp.click('[data-vm="chords"]'); time.sleep(0.5); mp.evaluate("scrollTo(0, document.documentElement.scrollHeight)"); time.sleep(0.4)
+            R['memberViews']['switcherPinned'] = mp.evaluate("""() => [...document.querySelectorAll('[data-vm]')].every(b => { const r = b.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && t && b.contains(t); })""")
+        except Exception as e:
+            R['memberViews']['error'] = str(e)[:200]
+        mv = R['memberViews']
+        R['memberViews']['ok'] = bool(mv.get('fastSwitch') and mv.get('switcherPinned') and mv.get('lyrics') and all(x['fontUp'] and x['fontDown'] and x['noAutoScroll'] and x['noHighlight'] and not x['lockToast'] for x in mv['lyrics'])
+            and isinstance(mv.get('sheet'), dict) and mv['sheet']['playheadShown'] and not mv['sheet']['lockToast']
+            and mv.get('chords') and all(x['playheadBack'] and x['sameBarAsLeader'] and x['barMatchesAudio'] and not x['lockToast'] for x in mv['chords']))
+        print('memberViews', R['memberViews'], flush=True)
 
         # --- 3. stop
         L0.click('#lbplay')
