@@ -49,7 +49,8 @@ function doText(node) { if (!node.nodeValue || skipEl(node.parentNode)) return; 
 function doAttrs(el) { if (el.isContentEditable || el.namespaceURI === 'http://www.w3.org/2000/svg' || el.hasAttribute('data-noi18n') || skipEl(el.parentNode)) return; for (const a of ATTRS) { const v = el.getAttribute(a); if (v) { const w = t(v); if (w !== v) el.setAttribute(a, w); } } }
 function walk(root) {
   if (root.nodeType === 3) return doText(root);
-  if (root.nodeType !== 1 || skipEl(root)) return;
+  if (root.nodeType !== 1) return;
+  if (skipEl(root)) { if (/^(TEXTAREA|INPUT)$/.test(root.tagName)) doAttrs(root); return; } // a textarea added on its own still gets its placeholder/aria-label translated
   doAttrs(root); root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(doAttrs);
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) doText(n);
 }

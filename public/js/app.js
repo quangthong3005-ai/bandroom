@@ -246,7 +246,7 @@ function emptyLibrary() {
 
 function viewSetlist(view, id) {
   const sl = S.setlistById(id);
-  if (!sl) { view.innerHTML = `<header class="bar"><button class="icon-btn" data-act="back">${ICON.back}</button><h1>Không tìm thấy</h1></header>`; bindCommon(view); return; }
+  if (!sl) { view.innerHTML = `<header class="bar"><button class="icon-btn" aria-label="Quay lại" data-act="back">${ICON.back}</button><h1>Không tìm thấy</h1></header>`; bindCommon(view); return; }
   const d = parseDate(sl.date);
   let n = 0;
   const rows = (sl.items || []).map((it) => {
@@ -262,7 +262,7 @@ function viewSetlist(view, id) {
       <div class="row-tags">${(it.key || song.key) ? `<span class="tag key">${esc(it.key || song.key)}</span>` : ''}${songLen(song) ? `<span class="tag dur" title="${esc(durSrcLabel(songEstimate(song).src))}">${fmtDurS(songLen(song))}</span>` : ''}${offlineDot(song)}</div></a>`;
   }).join('');
   view.innerHTML = `
-    <header class="bar"><button class="icon-btn" data-act="back" data-to="#/setlists">${ICON.back}</button>
+    <header class="bar"><button class="icon-btn" aria-label="Quay lại" data-act="back" data-to="#/setlists">${ICON.back}</button>
       <div class="bar-title"><h1>${esc(sl.name)}</h1><small>${d ? `${DOW[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}` : ''}${sl.time ? ' · ' + esc(sl.time) : ''}</small></div>${syncButton()}</header>
     <div class="content">
       <div class="sl-head">
@@ -328,7 +328,7 @@ const slugId = (t) => (String(t || 'bai').normalize('NFD').replace(/[\u0300-\u03
 const EPOCH = '1970-01-01T00:00:00Z';
 const fmtWhen = (t) => t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
 function viewEdit(view, id, q) {
-  if (!C.canEdit()) { view.innerHTML = `<header class="bar"><button class="icon-btn" data-act="back" data-to="#/songs">${ICON.back}</button><h1>Soạn bài</h1></header><div class="content"><div class="empty">Cần mã mời của Admin — nhập trong <a href="#/settings">Cài đặt</a>.</div></div>`; bindCommon(view); return; }
+  if (!C.canEdit()) { view.innerHTML = `<header class="bar"><button class="icon-btn" aria-label="Quay lại" data-act="back" data-to="#/songs">${ICON.back}</button><h1>Soạn bài</h1></header><div class="content"><div class="empty">Cần mã mời của Admin — nhập trong <a href="#/settings">Cài đặt</a>.</div></div>`; bindCommon(view); return; }
   const isNew = id === 'new';
   // what this edit starts from: my unsent draft › the band's pending version › the approved library song
   const row = isNew ? null : C.sharedRow(id);
@@ -338,13 +338,13 @@ function viewEdit(view, id, q) {
   const startFrom = draft?.song || pendingRow?.song || (libSong && C.pick(libSong)) || row?.song || null;
   const base = draft?.base || (pendingRow ? { song: pendingRow.song, at: pendingRow.updated_at } : { song: libSong ? C.pick(libSong) : (row?.song || null), at: row?.updated_at || EPOCH });
   const song = startFrom ? JSON.parse(JSON.stringify(startFrom)) : { id: '', title: '', artist: '', key: '', bpm: 0, timeSig: '4/4', notes: '', countIn: 0, createdBy: C.myName(), chart: { pickup: 0, pickupChords: [], sections: [] } };
-  if (!isNew && !startFrom) { view.innerHTML = `<header class="bar"><button class="icon-btn" data-act="back" data-to="#/songs">${ICON.back}</button><h1>Soạn bài</h1></header><div class="content"><div class="empty">Không tìm thấy bài này — thử Đồng bộ.</div></div>`; bindCommon(view); return; }
+  if (!isNew && !startFrom) { view.innerHTML = `<header class="bar"><button class="icon-btn" aria-label="Quay lại" data-act="back" data-to="#/songs">${ICON.back}</button><h1>Soạn bài</h1></header><div class="content"><div class="empty">Không tìm thấy bài này — thử Đồng bộ.</div></div>`; bindCommon(view); return; }
   const status = draft ? ['warn', 'Chưa gửi'] : pendingRow ? ['', 'Chờ duyệt'] : libSong ? ['ok', 'Đã duyệt'] : ['', 'Bài mới'];
   const who = row ? `${row.song?.createdBy ? 'Tạo: ' + esc(row.song.createdBy) + ' · ' : ''}${(row.editors || []).length ? 'Đã sửa: ' + esc(row.editors.join(', ')) + ' · ' : ''}${fmtWhen(row.updated_at)}` : (libSong ? 'Sửa bài đã duyệt — gửi Admin duyệt lại' : 'Bài mới — cả band thấy trong “Chờ duyệt” sau khi gửi');
   const TS = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'];
   const SPEEDS = [50, 75, 90, 100];
   view.innerHTML = `
-    <header class="bar"><button class="icon-btn" data-act="back" data-to="#/songs">${ICON.back}</button>
+    <header class="bar"><button class="icon-btn" aria-label="Quay lại" data-act="back" data-to="#/songs">${ICON.back}</button>
       <div class="bar-title"><h1>${isNew ? 'Bài mới' : 'Sửa bài'} <span class="tag ${status[0]}">${status[1]}</span></h1><small>${who}</small></div>
       <button class="btn small primary" id="ed-save">Lưu & gửi</button></header>
     <div class="content edit">
@@ -607,7 +607,7 @@ function setlistNav(q) {
 
 function viewSong(view, id, q) {
   const song = S.songById(id);
-  if (!song) { view.dataset.missing = '1'; view.innerHTML = `<header class="bar"><button class="icon-btn" data-act="back">${ICON.back}</button><h1>Không tìm thấy bài</h1></header><div class="content"><div class="empty">Đang đồng bộ… nếu bài vừa được thêm, chờ vài giây.</div></div>`; bindCommon(view); return; }
+  if (!song) { view.dataset.missing = '1'; view.innerHTML = `<header class="bar"><button class="icon-btn" aria-label="Quay lại" data-act="back">${ICON.back}</button><h1>Không tìm thấy bài</h1></header><div class="content"><div class="empty">Đang đồng bộ… nếu bài vừa được thêm, chờ vài giây.</div></div>`; bindCommon(view); return; }
   delete view.dataset.missing;
   const nav = setlistNav(q);
   const prefs = S.getPrefs();
@@ -619,7 +619,7 @@ function viewSong(view, id, q) {
 
   view.innerHTML = `
     <header class="bar">
-      <button class="icon-btn" data-act="back" data-to="${nav ? '#/setlist/' + encodeURIComponent(nav.sl.id) : '#/songs'}">${ICON.back}</button>
+      <button class="icon-btn" aria-label="Quay lại" data-act="back" data-to="${nav ? '#/setlist/' + encodeURIComponent(nav.sl.id) : '#/songs'}">${ICON.back}</button>
       <div class="bar-title"><h1>${esc(song.title)}</h1><small>${nav ? `${nav.i + 1}/${nav.count} · ${esc(nav.sl.name)}` : esc(song.artist || '')}</small></div>
       <span class="beat-dot" id="beatdot"></span>
     </header>
@@ -628,7 +628,7 @@ function viewSong(view, id, q) {
       ${song.bpm ? `<span class="chip" title="${esc(tempoLabel(ts, song.bpm))}"><i>BPM</i>${song.bpm}${isCompound(ts) ? `<small class="bpmu">♩. ${dottedBpm(song.bpm)}</small>` : ''}</span>` : ''}
       <span class="chip"><i>Nhịp</i>${ts.beats}/${ts.unit}</span>
       ${C.canEdit() && !liveOn ? `<a class="chip editchip" href="#/edit/${encodeURIComponent(song.id)}">${ICON.pencil}Sửa hợp âm & lời</a>` : ''}
-      ${song.bpm && !liveOn ? `<span class="chip cichip" title="Số ô đếm vào khi tập (chỉ trên máy này)"><i>Đếm vào</i><button data-cic="-1" aria-label="Bớt">−</button><input id="cichipv" type="number" inputmode="numeric" min="0" max="16" step="1"><button data-cic="1" aria-label="Thêm">+</button><i>ô</i></span>` : ''}
+      ${song.bpm && !liveOn ? `<span class="chip cichip" title="Số ô đếm vào khi tập (chỉ trên máy này)"><i>Đếm vào</i><button data-cic="-1" aria-label="Bớt">−</button><input id="cichipv" aria-label="Số ô đếm vào" type="number" inputmode="numeric" min="0" max="16" step="1"><button data-cic="1" aria-label="Thêm">+</button><i>ô</i></span>` : ''}
       ${(() => { const tm = tempoMarkers(song); return tm.length > 1 ? `<span class="chip tmk"><i>Đổi</i>${tm.slice(1).map(x => `ô ${x.bar}: ${x.bpm} · ${x.timeSig}`).join(' → ')}</span>` : ''; })()}
       ${nav ? `<button class="chip chainbtn ${S.getPrefs().chain ? 'on' : ''}" data-act="chain"><i>Chạy liền</i>${S.getPrefs().chain ? 'Bật' : 'Tắt'}</button>` : ''}
       ${songLen(song) ? `<span class="chip" title="${esc(durSrcLabel(songEstimate(song).src))}"><i>Dài</i>${songEstimate(song).src === 'chart' ? '≈ ' : ''}${fmtDurS(songLen(song))}</span>` : ''}
@@ -1128,9 +1128,9 @@ function viewLive(view, slId, i) {
       <div class="live-sheet"><div class="sheet ${prefs.darkSheet ? 'dark' : ''}" id="lsheet"></div>
         <div class="tapzone up" data-scroll="-1"></div><div class="tapzone down" data-scroll="1"></div></div>
       <footer class="live-foot">
-        <a class="lbtn ${i ? '' : 'dis'}" href="#/live/${encodeURIComponent(sl.id)}/${i - 1}">${ICON.prev}</a>
+        <a class="lbtn ${i ? '' : 'dis'}" aria-label="Bài trước" href="#/live/${encodeURIComponent(sl.id)}/${i - 1}">${ICON.prev}</a>
         <div class="live-next">${next ? `<small>Tiếp theo</small><b>${esc(next.title)}</b>` : '<small>Bài cuối</small><b>Hết setlist 🎉</b>'}</div>
-        <a class="lbtn ${next ? '' : 'dis'}" href="#/live/${encodeURIComponent(sl.id)}/${i + 1}">${ICON.next}</a>
+        <a class="lbtn ${next ? '' : 'dis'}" aria-label="Bài tiếp theo" href="#/live/${encodeURIComponent(sl.id)}/${i + 1}">${ICON.next}</a>
       </footer>
     </div>`;
   const sheetEl = $('#lsheet', view);
@@ -1182,19 +1182,19 @@ function viewMetronome(view, q) {
     <div class="content metro">
       <div class="beats" id="beats"></div>
       <div class="bpm-row">
-        <button class="round" data-d="-1">−</button>
-        <div class="bpm-big"><input id="bpm" type="number" inputmode="numeric" min="30" max="300" value="${metro.bpm}"><small>BPM</small></div>
-        <button class="round" data-d="1">+</button>
+        <button class="round" data-d="-1" aria-label="Giảm BPM">−</button>
+        <div class="bpm-big"><input id="bpm" aria-label="BPM" type="number" inputmode="numeric" min="30" max="300" value="${metro.bpm}"><small>BPM</small></div>
+        <button class="round" data-d="1" aria-label="Tăng BPM">+</button>
       </div>
-      <input type="range" id="bpmr" min="30" max="260" value="${metro.bpm}" class="wide-range">
+      <input type="range" aria-label="BPM" id="bpmr" min="30" max="260" value="${metro.bpm}" class="wide-range">
       <div class="metro-btns">
         <button class="pill big" data-act="tap">Tap</button>
-        <button class="play-xl ${metro.running ? 'playing' : ''}" data-act="mtoggle">${metro.running ? ICON.pause : ICON.play}</button>
+        <button class="play-xl ${metro.running ? 'playing' : ''}" data-act="mtoggle" aria-label="Bật/tắt metronome">${metro.running ? ICON.pause : ICON.play}</button>
         <button class="pill big" data-act="half">½ / ×2</button>
       </div>
       <div class="field"><span>Nhịp</span><div class="seg small">${SIGS.map(s => `<button data-sig="${s}" class="${parseTimeSig(s).beats === metro.beats && s.endsWith(metro.unit || '4') ? 'active' : ''}">${s}</button>`).join('')}</div></div>
-      <div class="field"><span>Chia phách</span><div class="seg small">${SUBS.map(([n, l]) => `<button data-sub="${n}" class="${metro.sub === n ? 'active' : ''}">${l}</button>`).join('')}</div></div>
-      <div class="field"><span>Âm lượng</span><input type="range" min="0" max="1.5" step="0.01" value="${metro.vol}" id="mvol" class="wide-range"></div>
+      <div class="field"><span>Chia phách</span><div class="seg small">${SUBS.map(([n, l]) => `<button data-sub="${n}" class="${metro.sub === n ? 'active' : ''}" aria-label="Chia phách ${n}">${l}</button>`).join('')}</div></div>
+      <div class="field"><span>Âm lượng</span><input type="range" min="0" max="1.5" step="0.01" value="${metro.vol}" id="mvol" aria-label="Âm lượng" class="wide-range"></div>
       <div class="field"><span>Nhấn phách 1</span><button class="pill ${metro.accent ? 'on' : ''}" data-act="acc">${metro.accent ? 'Bật' : 'Tắt'}</button></div>
     </div>`;
   const drawBeats = () => { $('#beats', view).innerHTML = Array.from({ length: metro.beats }, (_, i) => `<i class="${i === 0 && metro.accent ? 'a' : ''}"></i>`).join(''); };
@@ -1716,7 +1716,7 @@ function viewSync(view) {
     body = `
       <div class="card show-open"><div class="set-row"><div><b><span class="ldot on"></span> Buổi diễn đang mở · ${st.mode === 'lan' ? 'mạng nội bộ' : 'online'}</b><small>${st.mode === 'lan' ? 'Thành viên quét mã bên dưới (cùng Wi-Fi với Mac).' : 'Thành viên mở app → tab Live → <b>Vào buổi diễn</b>.'} · Đã vào: <span class="cnt" id="lvcount2">${st.members.filter(m => m.role === 'member').length}</span> người</small></div><button class="btn ghost small" data-sx="endshow">Kết thúc</button></div></div>
       <div class="card"><b>Setlist</b>
-        <select id="lvsl" class="txt">${lib.setlists.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(sl => `<option value="${esc(sl.id)}">${esc(sl.name)} · ${esc(sl.date)}</option>`).join('')}</select>
+        <select id="lvsl" class="txt" aria-label="Setlist">${lib.setlists.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(sl => `<option value="${esc(sl.id)}">${esc(sl.name)} · ${esc(sl.date)}</option>`).join('')}</select>
         ${player?.playing && playerSongId ? `<a class="btn wide nowbtn" href="#/song/${encodeURIComponent(playerSongId)}${nowPlaying?.songId === playerSongId && nowPlaying.sl != null ? `?sl=${encodeURIComponent(nowPlaying.sl)}&i=${nowPlaying.i}` : ''}"><span class="ldot on"></span> Đang diễn: ${esc(S.songById(playerSongId)?.title || '')} — mở trang bài</a>` : ''}
         <button class="btn primary wide startbtn" id="lvstart">▶ Bắt đầu buổi diễn<small id="lvstartsub"></small></button>
         <div class="rows" id="lvsongs" style="margin-top:12px"></div>
