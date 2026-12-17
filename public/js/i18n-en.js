@@ -1,6 +1,19 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"Không mở được thiết bị ra đã chọn (đã rút?) — kênh đó đang phát ra thiết bị mặc định": "Couldn't open the chosen output device (unplugged?) — that channel is playing on the default output",
+"e": {"Đang tìm buổi diễn…": "Looking for a show…",
+"App tự kiểm tra xem Leader đã mở buổi diễn chưa": "The app checks whether the Leader has opened the show",
+"Buổi diễn đang mở": "Show is open",
+"Vào ngay": "Join now",
+"người đã vào": "people joined",
+"Chưa thấy Leader": "Leader not found yet",
+"Có thể mạng đang chặn kết nối trực tiếp — thử cùng Wi-Fi với Leader. App tự kiểm tra lại.": "The network may be blocking direct connections — try the same Wi-Fi as the Leader. The app keeps checking.",
+"Chưa có mạng": "No network",
+"Cần 4G hoặc Wi-Fi có internet để thấy buổi diễn.": "You need 4G or Wi-Fi with internet to see the show.",
+"Chưa có buổi diễn nào đang mở": "No show is open yet",
+"Khi Leader mở, buổi diễn hiện ở đây — app tự kiểm tra mỗi vài giây.": "When the Leader opens it, the show appears here — the app checks every few seconds.",
+"Không nối thẳng được tới máy Leader (mạng đang chặn kết nối trực tiếp). Thử cho điện thoại và Leader cùng một Wi-Fi, hoặc đổi qua lại 4G/Wi-Fi — app tự thử lại.": "Couldn't connect directly to the Leader's device (the network is blocking direct connections). Put the phone and the Leader on the same Wi-Fi, or switch between 4G/Wi-Fi — the app keeps trying.",
+"Không tới được máy chủ kết nối — kiểm tra internet (4G hoặc Wi-Fi có mạng). App tự thử lại.": "Couldn't reach the connection server — check the internet (4G or Wi-Fi). The app keeps trying.",
+"Không mở được thiết bị ra đã chọn (đã rút?) — kênh đó đang phát ra thiết bị mặc định": "Couldn't open the chosen output device (unplugged?) — that channel is playing on the default output",
 "Bài từ thành viên": "Songs from members",
 "Chưa cài cloudflared — trong Terminal chạy: brew install cloudflared": "cloudflared is not installed — in Terminal run: brew install cloudflared",
 "Không mở được link internet": "Couldn't open the internet link",
@@ -801,7 +814,8 @@ export default {
 "＋ Thêm đếm vào": "＋ Add count-in",
 "＋ Tạo bài": "＋ New song"
 },
-"p": [
+"p": [["Leader: \u0001 · \u0001 người đã vào", "Leader: {0} · {1} joined"],
+
 ["Định tuyến cổng ra (\u0001 cổng · \u0001 thiết bị)","Output routing ({0} outputs · {1} devices)"],
 ["→ Thiết bị khác \u0001","→ Other device {0}"],
 ["(\u0001)","({0})"],

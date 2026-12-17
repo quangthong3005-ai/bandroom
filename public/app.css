@@ -716,3 +716,10 @@ body[data-view="song"] .sheet-tools { position: sticky; top: var(--tools-top, ca
 body[data-view="song"] .mmet { top: var(--mmet-top, calc(110px + var(--safe-t))); }
 /* phones: zoom · dark · Hợp âm/Sheet/Lời · mixer fit on one pinned row (more room for the chart) */
 @media (max-width: 430px) { body[data-view="song"] .sheet-tools { gap: 2px; } .sheet-tools .viewseg { margin-left: 4px; } .viewseg button { padding: 0 9px; } }
+
+.showfind { display: flex; align-items: center; gap: 12px; }
+.showfind > div { flex: 1; min-width: 0; } .showfind small { display: block; color: var(--muted); }
+.showfind .ldot { width: 10px; height: 10px; border-radius: 50%; background: var(--line2, #cbd5e1); flex: none; }
+.showfind.open { border-color: var(--good, #16a34a); box-shadow: 0 0 0 2px color-mix(in srgb, var(--good, #16a34a) 25%, transparent); }
+.showfind.open .ldot { background: var(--good, #16a34a); animation: lvpulse 1.4s ease-in-out infinite; }
+@keyframes lvpulse { 50% { opacity: .35; } }

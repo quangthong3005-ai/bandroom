@@ -95,6 +95,10 @@ class Room {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'ping') { const s2 = hubNow(); return c.send({ t: 'pong', c0: m.c0, s: rx > 0 && rx <= s2 && s2 - rx < 1000 ? rx : s2, s2 }); }
     if (m.t === 'hb') return;
+    if (m.t === 'probe') { // a member's Live page asking "is a show open?" — answer and hang up (not a member)
+      c.send({ t: 'probeinfo', leader: this.leaderName || 'Leader', n: [...this.clients.values()].filter(o => o.hello).length });
+      setTimeout(() => c.close(), 300); return;
+    }
     if (m.t === 'hello') {
       if (m.cid) for (const o of this.clients.values()) if (o !== c && o.cid === m.cid) o.close();
       Object.assign(c, { hello: true, cid: String(m.cid || '').slice(0, 40), name: String(m.name || '').slice(0, 40) || 'Thành viên', inst: String(m.inst || '').slice(0, 20) });
@@ -135,6 +139,30 @@ const loadPeer = () => peerReady ||= new Promise((res, rej) => {
   const s = document.createElement('script'); s.src = new URL('../vendor/peerjs.min.js', import.meta.url).href;
   s.onload = () => res(window.Peer); s.onerror = () => { peerReady = null; rej(new Error('peerjs')); }; document.head.appendChild(s);
 });
+/* ---- "is a show open?" for the member's Live page: one quiet peer, a short data connection every few seconds ---- */
+let probePeer = null;
+export async function probeShow(code) {
+  if (!code) return { open: false };
+  let Peer; try { Peer = await loadPeer(); } catch { return { open: false, err: 'lib' }; }
+  if (!probePeer || probePeer.destroyed) {
+    probePeer = new Peer({ debug: 0 });
+    await new Promise((res) => { probePeer.once('open', res); probePeer.once('error', res); setTimeout(res, 8000); });
+  }
+  if (probePeer.disconnected && !probePeer.destroyed) { try { probePeer.reconnect(); } catch {} await new Promise(r => setTimeout(r, 800)); }
+  if (!probePeer.open) return { open: false, err: 'net' };
+  return new Promise((res) => {
+    let done = false, conn = null;
+    const fin = (r) => { if (done) return; done = true; probePeer?.off?.('error', onErr); try { conn?.close(); } catch {} res(r); };
+    const onErr = (e) => { if (e?.type === 'peer-unavailable') fin({ open: false }); };
+    probePeer.on('error', onErr);
+    conn = probePeer.connect(roomPeerId(code), { reliable: true, serialization: 'json', metadata: { probe: 1 } });
+    conn.on('open', () => { try { conn.send({ t: 'probe' }); } catch {} setTimeout(() => fin({ open: true }), 2500); }); // older leaders don't answer: still open
+    conn.on('data', (m) => { if (m?.t === 'probeinfo') fin({ open: true, leader: m.leader, n: m.n }); });
+    setTimeout(() => fin({ open: false, unsure: true }), 7000); // room exists but no direct path, or broker slow
+  });
+}
+export function stopProbe() { try { probePeer?.destroy(); } catch {} probePeer = null; }
+
 export const roomPeerId = (code) => 'bandroom-' + String(code).toLowerCase().replace(/[^a-z0-9]/g, '');
 
 // receive time of the message being handled = its event timestamp (taken before it waited behind other main-thread work)
@@ -233,7 +261,12 @@ async function connectOnline(opts) {
     close: () => { clearTimeout(my.to); try { peer.destroy(); } catch {} },
     lost: () => lost(my),
   };
-  my.to = setTimeout(() => { if (!conn?.open) lost(my); }, 15000); // broker or ICE never answered
+  my.to = setTimeout(() => { // broker or ICE never answered
+    if (conn?.open) return;
+    if (peer.open && conn) st.error = 'Không nối thẳng được tới máy Leader (mạng đang chặn kết nối trực tiếp). Thử cho điện thoại và Leader cùng một Wi-Fi, hoặc đổi qua lại 4G/Wi-Fi — app tự thử lại.';
+    else if (!peer.open) st.error = 'Không tới được máy chủ kết nối — kiểm tra internet (4G hoặc Wi-Fi có mạng). App tự thử lại.';
+    emit('change'); lost(my);
+  }, 15000);
   peer.on('open', () => {
     if (T !== my) return;
     conn = peer.connect(roomId, { reliable: true, serialization: 'json' });

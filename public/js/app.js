@@ -1705,6 +1705,7 @@ function viewSync(view) {
   let body;
   if (!st.connected) {
     body = `
+      ${code && !connecting ? '<div class="card showfind" id="lvfind" aria-live="polite"><span class="ldot"></span><div><b>Đang tìm buổi diễn…</b><small>App tự kiểm tra xem Leader đã mở buổi diễn chưa</small></div></div>' : ''}
       <div class="card">
         <div class="set-row" style="display:block"><b>Vào buổi diễn</b><small>${connecting ? '<b style="color:var(--hl)">Đang kết nối…</b>' : 'Leader mở buổi diễn trước, sau đó bạn bấm vào. Dùng 4G hoặc Wi-Fi có internet.'}</small></div>
         <label class="set-row"><div><b>Tên của bạn</b></div><input class="txt" id="lvname" value="${esc(name)}" placeholder="VD: Minh bass"></label>
@@ -1743,6 +1744,24 @@ function viewSync(view) {
       <div class="card"><b>Đang kết nối (<span id="lvcount">${st.members.length}</span>)</b><div class="rows" id="lvmem" style="margin-top:8px">${memberRows()}</div></div>`;
   }
   view.innerHTML = `<header class="bar"><div class="bar-title"><h1>Live</h1><small>Cả band chạy chung một đồng hồ</small></div></header><div class="content settings">${body}</div>`;
+  // member, not in a show yet: keep checking whether the Leader has opened it, and offer a one-tap join
+  if ($('#lvfind', view)) {
+    const box = $('#lvfind', view); let timer = 0;
+    const paintFind = (r) => {
+      if (!box.isConnected) return;
+      if (r.open) box.innerHTML = `<span class="ldot on"></span><div><b>Buổi diễn đang mở</b><small>Leader: ${esc(r.leader || 'Leader')}${r.n != null ? ` · ${r.n} người đã vào` : ''}</small></div><button class="btn primary" data-sx="join">Vào ngay</button>`;
+      else if (r.unsure) box.innerHTML = `<span class="ldot"></span><div><b>Chưa thấy Leader</b><small>Có thể mạng đang chặn kết nối trực tiếp — thử cùng Wi-Fi với Leader. App tự kiểm tra lại.</small></div>`;
+      else if (r.err === 'net') box.innerHTML = `<span class="ldot"></span><div><b>Chưa có mạng</b><small>Cần 4G hoặc Wi-Fi có internet để thấy buổi diễn.</small></div>`;
+      else box.innerHTML = `<span class="ldot"></span><div><b>Chưa có buổi diễn nào đang mở</b><small>Khi Leader mở, buổi diễn hiện ở đây — app tự kiểm tra mỗi vài giây.</small></div>`;
+      box.classList.toggle('open', !!r.open);
+    };
+    const tick = async () => {
+      if (!box.isConnected || L.live.state.connected || L.live.state.want) { L.stopProbe(); return; }
+      if (!document.hidden && navigator.onLine !== false) { try { paintFind(await L.probeShow(code)); } catch {} } else if (navigator.onLine === false) paintFind({ err: 'net' });
+      if (box.isConnected) timer = setTimeout(tick, 5000); else L.stopProbe();
+    };
+    tick();
+  }
 
   view.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sx]'); if (!b) return;
