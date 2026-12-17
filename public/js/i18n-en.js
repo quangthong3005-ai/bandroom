@@ -1,6 +1,8 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"Sửa hợp âm & lời": "Edit chords & lyrics",
+"e": {"Leader mất kết nối…": "Leader disconnected…",
+"Đang mở lại buổi diễn…": "Reopening the show…",
+"Sửa hợp âm & lời": "Edit chords & lyrics",
 "✎ Sửa lời": "✎ Edit lyrics",
 "▶ Từ ô": "▶ From bar",
 "BPM luôn tính theo nốt đen như Logic Pro (6/8 ở 80 BPM = ♩. 53.3, 2 phách mạnh trùng click 2/4 ở 53.3).": "BPM is always quarter notes, as in Logic Pro (6/8 at 80 BPM = ♩. 53.3: the 2 strong beats match a 2/4 click at 53.3).",
