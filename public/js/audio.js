@@ -6,13 +6,18 @@ let unlocked = false;
 
 /* ---------------- output device & routing (leader Mac → audio interface) ----------------
    br.out = { on: bool, sinkId: '', routes: { backing: '1-2', count: '3-4', click: 'count', sheet: 'click' } }
-   route spec: '1-2' = stereo pair to outputs 1/2 · '3' = mono to output 3 · 'off'            */
+   route spec: '1-2' = stereo pair to outputs 1/2 · '3' = mono to output 3 · 'off'
+               'dev:<deviceId>' = stereo to ANOTHER output device (e.g. click → wired headphones while the sheet
+               plays on the laptop speakers). That path goes AudioContext → MediaStream → <audio>.setSinkId(), which
+               adds a little latency; br.out.devComp (ms) delays the main device (or, if negative, the other devices)
+               so both line up — set it by ear with "Thử đồng bộ".                                         */
 export const DEFAULT_ROUTES = { backing: '1-2', count: '3-4', click: 'count', sheet: 'click' };
 export function outPrefs() { try { return JSON.parse(localStorage.getItem('br.out')) || {}; } catch { return {}; } }
 export function routingOn() { return !!outPrefs().on; }
 export function setOutPrefs(patch) {
   const before = outPrefs(); const next = { ...before, ...patch, routes: { ...DEFAULT_ROUTES, ...(before.routes || {}), ...(patch.routes || {}) } };
   localStorage.setItem('br.out', JSON.stringify(next));
+  if ((next.devComp ?? 0) !== (before.devComp ?? 0)) applyComp();
   if (ctx && (next.sinkId || '') !== (before.sinkId || '') && ctx.setSinkId) ctx.setSinkId(next.sinkId || '').catch(() => {}).finally(() => { router = null; window.dispatchEvent(new Event('br-routing')); });
   else { if (!next.on !== !before.on) router = null; window.dispatchEvent(new Event('br-routing')); }
   return next;
@@ -21,7 +26,7 @@ export function routeFor(name) {
   const r = { ...DEFAULT_ROUTES, ...(outPrefs().routes || {}) };
   let v = r[name] ?? r.backing;
   for (let i = 0; i < 4 && ['backing', 'count', 'click', 'sheet'].includes(v); i++) v = r[v]; // "follow another channel" chains (sheet → click → count)
-  return /^(\d+(-\d+)?|off)$/.test(v || '') ? v : '1-2';
+  return /^(\d+(-\d+)?|off|dev:.+)$/.test(v || '') ? v : '1-2';
 }
 
 export function getCtx() {
@@ -75,10 +80,36 @@ function getRouter() {
   const max = Math.max(2, Math.min(32, c.destination.maxChannelCount || 2));
   try { c.destination.channelCount = max; c.destination.channelCountMode = 'explicit'; c.destination.channelInterpretation = 'discrete'; } catch {}
   const n = c.destination.channelCount || 2;
-  router = { ctx: c, n, merger: c.createChannelMerger(n) };
-  router.merger.connect(c.destination);
+  router = { ctx: c, n, merger: c.createChannelMerger(n), delay: c.createDelay(1) };
+  try { router.delay.channelCount = n; router.delay.channelCountMode = 'explicit'; router.delay.channelInterpretation = 'discrete'; } catch {}
+  router.merger.connect(router.delay); router.delay.connect(c.destination);
+  applyComp();
   return router;
 }
+/* ---- other output devices (one stereo bus per device) ---- */
+const devBuses = new Map(); // deviceId -> { ctx, gain, delay, dest, el }
+function devBus(id) {
+  const c = getCtx(); let b = devBuses.get(id);
+  if (b && b.ctx === c) return b;
+  if (b) { try { b.el.pause(); b.el.srcObject = null; } catch {} }
+  const gain = stereoGain(c), delay = c.createDelay(1), dest = c.createMediaStreamDestination();
+  gain.connect(delay); delay.connect(dest);
+  const el = new Audio(); el.autoplay = true; el.srcObject = dest.stream;
+  if (el.setSinkId) el.setSinkId(id).catch(() => window.dispatchEvent(new CustomEvent('br-devfail', { detail: id })));
+  el.play().catch(() => {}); // resumed again by unlockAudio() on the next tap if the browser blocked it
+  b = { ctx: c, gain, delay, dest, el }; devBuses.set(id, b); applyComp();
+  return b;
+}
+export const canRouteToDevices = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
+// ms the other-device path lags; >0 → delay the main device, <0 → delay the other devices
+export function applyComp() {
+  const ms = +(outPrefs().devComp ?? 0) || 0; const t = (x) => Math.max(0, Math.min(0.5, x / 1000));
+  const anyDev = devBuses.size > 0;
+  if (router) router.delay.delayTime.value = anyDev ? t(ms) : 0;
+  for (const b of devBuses.values()) b.delay.delayTime.value = t(-ms);
+}
+function resumeDevBuses() { for (const b of devBuses.values()) if (b.el.paused) b.el.play().catch(() => {}); }
+
 // number of physical outputs of the current device (2 when routing is off)
 export function outChannels() { return routingOn() ? getRouter().n : 2; }
 export function deviceChannels() { try { return Math.max(2, getCtx().destination.maxChannelCount || 2); } catch { return 2; } }
@@ -89,7 +120,9 @@ export function connectRoute(node, spec) {
   const c = getCtx();
   if (!routingOn()) { node.connect(c.destination); return () => { try { node.disconnect(); } catch {} }; }
   const R = getRouter(); const extra = [];
-  const m = /^(\d+)(?:-(\d+))?$/.exec(spec || '');
+  if (/^dev:/.test(spec || '')) { const b = devBus(spec.slice(4)); node.connect(b.gain); return () => { try { node.disconnect(b.gain); } catch { try { node.disconnect(); } catch {} } }; }
+  let m = /^(\d+)(?:-(\d+))?$/.exec(spec || '');
+  if (m && (+m[1] > R.n || (m[2] && +m[2] > R.n))) m = /^(\d+)-(\d+)$/.exec('1-2'); // this device has fewer outputs (e.g. laptop): fall back to 1-2
   if (m && +m[1] <= R.n) {
     if (m[2] && +m[2] <= R.n) { const sp = c.createChannelSplitter(2); node.connect(sp); sp.connect(R.merger, 0, +m[1] - 1); sp.connect(R.merger, 1, +m[2] - 1); extra.push(sp); }
     else node.connect(R.merger, 0, +m[1] - 1); // mono: (L+R)/2
@@ -114,6 +147,7 @@ export function unlockAudio() {
   const c = getCtx();
   if (c.state !== 'running') c.resume().catch(() => {});
   if (keepAlive?.paused) keepAlive.play().catch(() => {}); // iOS pauses the keep-alive element after an interruption
+  resumeDevBuses();
   if (unlocked) { checkAudioAlive(); return c; }
   unlocked = true;
   try {

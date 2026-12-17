@@ -1,6 +1,13 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"Đang tải bài…": "Loading song…",
+"e": {"Bù lệch thiết bị": "Device offset",
+"Thử đồng bộ": "Sync test",
+"Phát tiếng tick cùng lúc ra mọi thiết bị đang dùng — kéo thanh tới khi nghe trùng nhau": "Plays a tick on every device in use at once — drag until they sound together",
+"Kênh ra thiết bị khác (vd tai nghe) đi qua đường phụ nên chậm hơn chút: bấm “Thử đồng bộ”, kéo thanh tới khi tiếng tick ở hai nơi trùng nhau.": "Channels sent to another device (e.g. headphones) take a slightly slower path: press “Sync test” and drag until the ticks line up.",
+"Chia kênh ra nhiều cổng / nhiều thiết bị": "Split channels to outputs / devices",
+"Thiết bị khác (đang không cắm)": "Other device (not connected)",
+"Máy này có 2 cổng ra — cắm tai nghe hoặc card nhiều kênh để chia từng kênh ra nơi riêng.": "This device has 2 outputs — plug in headphones or a multichannel interface to send channels to different places.",
+"Đang tải bài…": "Loading song…",
 "Có bài chưa tải hợp âm/lời về máy — cần có mạng": "Some songs' chords/lyrics aren't on this device yet — needs a connection",
 "Leader mất kết nối…": "Leader disconnected…",
 "Đang mở lại buổi diễn…": "Reopening the show…",
