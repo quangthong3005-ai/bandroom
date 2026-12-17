@@ -706,3 +706,5 @@ html .sheet.dark .cc { --cc-ink: #E8EAF2; --cc-line: #2A2F40; --cc-mu: #8C93A8; 
 
 .score-box.tappable { cursor: pointer; }
 .cc-bar { cursor: pointer; }
+
+.lyr-tools .btn { margin-right: auto; }

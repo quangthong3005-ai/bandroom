@@ -362,6 +362,7 @@ function viewEdit(view, id, q) {
   };
   /* ---- chord chart editor, same model as Admin: sections (marker, meter, tempo) → chords with beats ---- */
   const G = { mode: localStorage.getItem('br.edmode') || 'grid', chart: JSON.parse(JSON.stringify(song.chart?.sections ? song.chart : { pickup: 0, pickupChords: [], sections: [] })) };
+  G.chart.pickupChords ||= []; G.chart.sections.forEach(x => { x.chords ||= []; }); // sections may hold only a bar count
   G.chart.pickupChords ||= []; G.chart.sections ||= [];
   const MARKS = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Post-Chorus', 'Bridge', 'Interlude', 'Solo', 'Guitar solo', 'Keyboard solo', 'Break', 'Outro', 'Ending'];
   const TSO = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
@@ -393,7 +394,7 @@ function viewEdit(view, id, q) {
     if (m === G.mode) return;
     const ts = $('#ed-ts', view).value;
     if (m === 'text') $('#ed-text', view).value = chartToText(G.chart, parseTS(ts).beats);
-    else { G.chart = textToChart($('#ed-text', view).value, parseTS(ts).beats); G.chart.pickupChords ||= []; }
+    else { G.chart = textToChart($('#ed-text', view).value, parseTS(ts).beats); G.chart.pickupChords ||= []; G.chart.sections.forEach(x => { x.chords ||= []; }); }
     G.mode = m; localStorage.setItem('br.edmode', m); showMode(); drawPrev();
   };
   const showMode = () => { $('#ed-grid', view).hidden = G.mode !== 'grid'; $('#ed-textwrap', view).hidden = G.mode !== 'text'; $$('[data-edm]', view).forEach(b => b.classList.toggle('active', b.dataset.edm === G.mode)); if (G.mode === 'grid') drawGrid(); };
@@ -588,7 +589,7 @@ function viewSong(view, id, q) {
       ${key0 ? `<span class="chip key trchip" title="Transpose theo semitone (chỉ trên máy này)"><i>Key</i><b id="trkey">${esc(transposeKeyName(key0, 0))}</b><span class="trsep"></span><button data-tr="-1" aria-label="Hạ 1 semitone">−</button><b id="trst" class="trst">0 st</b><button data-tr="1" aria-label="Nâng 1 semitone">+</button><button class="trreset" data-tr="0" hidden aria-label="Về key gốc">↺</button></span>` : ''}
       ${song.bpm ? `<span class="chip" title="${esc(tempoLabel(ts, song.bpm))}"><i>BPM</i>${song.bpm}${isCompound(ts) ? `<small class="bpmu">♩. ${dottedBpm(song.bpm)}</small>` : ''}</span>` : ''}
       <span class="chip"><i>Nhịp</i>${ts.beats}/${ts.unit}</span>
-      ${C.canEdit() && !liveOn ? `<a class="chip editchip" href="#/edit/${encodeURIComponent(song.id)}">${ICON.pencil}Sửa hợp âm</a>` : ''}
+      ${C.canEdit() && !liveOn ? `<a class="chip editchip" href="#/edit/${encodeURIComponent(song.id)}">${ICON.pencil}Sửa hợp âm & lời</a>` : ''}
       ${song.bpm && !liveOn ? `<span class="chip cichip" title="Số ô đếm vào khi tập (chỉ trên máy này)"><i>Đếm vào</i><button data-cic="-1" aria-label="Bớt">−</button><input id="cichipv" type="number" inputmode="numeric" min="0" max="16" step="1"><button data-cic="1" aria-label="Thêm">+</button><i>ô</i></span>` : ''}
       ${(() => { const tm = tempoMarkers(song); return tm.length > 1 ? `<span class="chip tmk"><i>Đổi</i>${tm.slice(1).map(x => `ô ${x.bar}: ${x.bpm} · ${x.timeSig}`).join(' → ')}</span>` : ''; })()}
       ${nav ? `<button class="chip chainbtn ${S.getPrefs().chain ? 'on' : ''}" data-act="chain"><i>Chạy liền</i>${S.getPrefs().chain ? 'Bật' : 'Tắt'}</button>` : ''}
@@ -644,7 +645,7 @@ function viewSong(view, id, q) {
   const drawLyrics = () => {
     const fs = +localStorage.getItem('br.lyfs') || 20; const bl = parseLyrics(song.lyrics);
     if (!song.lyrics?.trim()) { sheetEl.innerHTML = `<div class="lyr-empty"><p>Bài này chưa có lời.</p>${C.canEdit() && !liveOn ? `<a class="btn small primary" href="#/edit/${encodeURIComponent(song.id)}?focus=lyrics">＋ Thêm lời</a>` : '<small>Admin hoặc thành viên có quyền soạn có thể thêm lời.</small>'}</div>`; ctx.ctrls = []; return; }
-    sheetEl.innerHTML = `<div class="lyr" style="--lyfs:${fs}px"><div class="lyr-tools"><button class="icon-btn sm" data-lyfs="-2" aria-label="Chữ nhỏ hơn">A−</button><button class="icon-btn sm" data-lyfs="2" aria-label="Chữ lớn hơn">A+</button></div>${bl.map((b, i) => `<section class="lyr-sec" data-sec="${i}">${b.name ? `<h3>${esc(b.name)}</h3>` : ''}${b.lines.map(l => l ? `<p>${esc(l)}</p>` : '<p class="gap"></p>').join('')}</section>`).join('')}</div>`;
+    sheetEl.innerHTML = `<div class="lyr" style="--lyfs:${fs}px"><div class="lyr-tools">${C.canEdit() && !liveOn ? `<a class="btn small" href="#/edit/${encodeURIComponent(song.id)}?focus=lyrics">✎ Sửa lời</a>` : ''}<button class="icon-btn sm" data-lyfs="-2" aria-label="Chữ nhỏ hơn">A−</button><button class="icon-btn sm" data-lyfs="2" aria-label="Chữ lớn hơn">A+</button></div>${bl.map((b, i) => `<section class="lyr-sec" data-sec="${i}">${b.name ? `<h3>${esc(b.name)}</h3>` : ''}${b.lines.map(l => l ? `<p>${esc(l)}</p>` : '<p class="gap"></p>').join('')}</section>`).join('')}</div>`;
     ctx.ctrls = [lyricsController(sheetEl, song)];
   };
   const drawSheets = () => viewMode() === 'lyrics' ? (drawLyrics(), Promise.resolve()) : renderSheets(sheetEl, song, { mode: viewMode(), chart: { semis, targetKey: key, onBarClick: (bar, fromT) => {
