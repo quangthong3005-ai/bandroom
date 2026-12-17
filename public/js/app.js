@@ -1,6 +1,6 @@
 import { StemPlayer, Metronome, GridMetronome, TapTempo, unlockAudio, parseTimeSig, getCtx, preloadStems, routingOn, RATES, parseRate } from './audio.js';
 import { renderOutputPanel } from './outputs.js';
-import { songMarkers, timing, semitonesBetween, transposeChord, transposeKey, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur, chartToText, textToChart, parseTimeSig as parseTS, songEstimate, fmtDurS, durSrcLabel, isCompound, bpmIsDotted, tempoLabel } from './theory.js';
+import { songMarkers, timing, semitonesBetween, transposeChord, transposeKey, buildTimeline, tempoMarkers, breakSong, barAt, prerollDur, chartToText, textToChart, parseTimeSig as parseTS, songEstimate, fmtDurS, durSrcLabel, isCompound, dottedBpm, tempoLabel } from './theory.js';
 import { renderChart } from './chart.js';
 import * as L from './live.js';
 import * as S from './sync.js';
@@ -317,7 +317,6 @@ function viewEdit(view, id, q) {
         <label><small>Key</small><input id="ed-key" value="${esc(song.key)}" placeholder="Am" autocapitalize="off"></label>
         <label><small>BPM</small><input id="ed-bpm" type="number" inputmode="decimal" step="0.5" min="20" max="320" value="${song.bpm || ''}" placeholder="120"></label>
         <label><small>Nhịp</small><select id="ed-ts">${TS.map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label title="Nhịp 6/8, 9/8, 12/8: BPM theo nốt đen chấm (♩.) hay nốt móc đơn (♪). Tự động: dưới 100 = ♩."><small>BPM 6/8·12/8</small><select id="ed-bu"><option value="">Tự động</option><option value="dq" ${song.bpmUnit === 'dq' ? 'selected' : ''}>♩.</option><option value="8" ${song.bpmUnit === '8' ? 'selected' : ''}>♪</option></select></label>
         <label><small>Đếm vào khi tập (ô)</small><input id="ed-ci" type="number" inputmode="numeric" min="0" max="16" value="${song.countIn || 0}"></label>
         <label class="span2"><small>Ghi chú hiện trên sheet</small><input id="ed-notes" value="${esc(song.notes)}" placeholder="VD: Capo 2"></label>
       </div>
@@ -357,7 +356,7 @@ function viewEdit(view, id, q) {
   if (q?.focus === 'lyrics') setTimeout(() => { const t = $('#ed-lyrics', view); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }, 50);
   const get = () => {
     const ts = $('#ed-ts', view).value;
-    return { ...song, title: $('#ed-title', view).value.trim(), artist: $('#ed-artist', view).value.trim(), key: $('#ed-key', view).value.trim(), bpm: Math.round((+$('#ed-bpm', view).value || 0) * 2) / 2, bpmUnit: $('#ed-bu', view)?.value || undefined,
+    return { ...song, title: $('#ed-title', view).value.trim(), artist: $('#ed-artist', view).value.trim(), key: $('#ed-key', view).value.trim(), bpm: Math.round((+$('#ed-bpm', view).value || 0) * 2) / 2,
       timeSig: ts, countIn: Math.max(0, Math.min(16, Math.round(+$('#ed-ci', view).value || 0))), notes: $('#ed-notes', view).value.trim(), lyrics: $('#ed-lyrics', view).value.replace(/\s+$/, ''),
       chart: G.mode === 'text' ? textToChart($('#ed-text', view).value, parseTS(ts).beats) : JSON.parse(JSON.stringify(G.chart)) };
   };
@@ -505,7 +504,6 @@ function viewEdit(view, id, q) {
   drawPrev(); showMode();
   let tPrev = 0;
   view.addEventListener('input', (e) => { if (e.target.id === 'edm-vol' || e.target.closest('#ed-grid')) return; dirty = true; clearTimeout(tPrev); tPrev = setTimeout(() => { drawPrev(); if (e.target.id !== 'ed-ci') restartHere(); }, 300); });
-  $('#ed-bu', view)?.addEventListener('change', () => { dirty = true; drawPrev(); restartHere(); });
   $('#ed-ts', view).addEventListener('change', () => { if (G.mode === 'grid') drawGrid(); drawPrev(); restartHere(); });
   $('#edm-vol', view).addEventListener('input', (e) => mm.setVol(+e.target.value));
   view.addEventListener('click', (e) => {
@@ -588,7 +586,7 @@ function viewSong(view, id, q) {
     </header>
     <div class="chips">
       ${key0 ? `<span class="chip key trchip" title="Transpose theo semitone (chỉ trên máy này)"><i>Key</i><b id="trkey">${esc(transposeKeyName(key0, 0))}</b><span class="trsep"></span><button data-tr="-1" aria-label="Hạ 1 semitone">−</button><b id="trst" class="trst">0 st</b><button data-tr="1" aria-label="Nâng 1 semitone">+</button><button class="trreset" data-tr="0" hidden aria-label="Về key gốc">↺</button></span>` : ''}
-      ${song.bpm ? `<span class="chip"${isCompound(ts) ? ` title="${esc(tempoLabel(ts, song.bpm, song.bpmUnit))}"` : ''}><i>BPM</i>${song.bpm}${isCompound(ts) ? `<small class="bpmu">${bpmIsDotted(ts, song.bpm, song.bpmUnit) ? '♩.' : '♪'}</small>` : ''}</span>` : ''}
+      ${song.bpm ? `<span class="chip" title="${esc(tempoLabel(ts, song.bpm))}"><i>BPM</i>${song.bpm}${isCompound(ts) ? `<small class="bpmu">♩. ${dottedBpm(song.bpm)}</small>` : ''}</span>` : ''}
       <span class="chip"><i>Nhịp</i>${ts.beats}/${ts.unit}</span>
       ${C.canEdit() && !liveOn ? `<a class="chip editchip" href="#/edit/${encodeURIComponent(song.id)}">${ICON.pencil}Sửa hợp âm</a>` : ''}
       ${song.bpm && !liveOn ? `<span class="chip cichip" title="Số ô đếm vào khi tập (chỉ trên máy này)"><i>Đếm vào</i><button data-cic="-1" aria-label="Bớt">−</button><input id="cichipv" type="number" inputmode="numeric" min="0" max="16" step="1"><button data-cic="1" aria-label="Thêm">+</button><i>ô</i></span>` : ''}

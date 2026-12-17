@@ -733,7 +733,7 @@ export function chartToScore(song, { countIn = 0 } = {}) {
     const sec = tl.sections.find(x => x.startBar === b.n);
     let text = sec?.name ? `[${sec.name}]` : '';
     const m = { staves: null, ...(sec ? { sec: true } : {}) };
-    if (b.bpm !== prevBpm) { text += (text ? ' ' : '') + (isCompound({ beats: b.full, unit: b.unit }) ? `♩.=${Math.round(qOf(b) / 1.5)}` : `${b.unit === 8 ? '♪' : '♩'}=${b.bpm}`); prevBpm = b.bpm; }
+    if (b.bpm !== prevBpm) { text += (text ? ' ' : '') + (isCompound({ beats: b.full, unit: b.unit }) ? `♩.=${Math.round(qOf(b) / 1.5 * 10) / 10}` : `♩=${b.bpm}`); prevBpm = b.bpm; }
     if (Math.abs(qOf(b) - prevQ) > 1e-6) { m.bpm = qOf(b); prevQ = m.bpm; }
     m.staves = [slashBar(b, text)];
     if (tsStr(b) !== ts0) m.ts = tsStr(b);

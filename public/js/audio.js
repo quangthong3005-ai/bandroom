@@ -511,7 +511,7 @@ export class Metronome {
       if (isBeat) scheduleClick(c, this.out, this.next, this.accent && beatIdx === 0, comp && beatIdx % 3 ? 0.7 : 1);
       else scheduleClick(c, this.out, this.next, false, this.sub === 1 ? 0.75 : 0.35);
       if (isBeat) this.queue.push({ t: this.next, beat: beatIdx });
-      this.next += beatSec({ beats: this.beats, unit: +this.unit || 4 }, this.bpm, this.bpmUnit) / perBeat;
+      this.next += beatSec({ beats: this.beats, unit: +this.unit || 4 }, this.bpm) / perBeat;
       this.step++;
     }
   }
@@ -524,7 +524,7 @@ export class Metronome {
 
 /* ---------------- click subdivisions ----------------
    rate 1 = every beat · 2 = eighths · 3 = triplets · 0.5 = every 2nd beat · 1/3 = every 3rd beat
-   (6/8, 12/8: BPM is the dotted-quarter pulse; clicks fall on the eighths, ÷3 clicks only the pulse 1 · 4 · 7 · 10)          */
+   (BPM = quarter notes, as in Logic; 6/8, 12/8: clicks fall on the eighths, ÷3 clicks only the dotted-quarter pulse 1 · 4 · 7 · 10)          */
 export const RATES = [[1, '×1'], [2, '×2'], [3, '×3'], [0.5, '÷2'], [1 / 3, '÷3']];
 export const rateLabel = (r) => (RATES.find(x => Math.abs(x[0] - r) < 1e-6) || [0, '×1'])[1];
 export const parseRate = (v) => { v = String(v); if (v === '1/3') return 1 / 3; const n = +v; return RATES.find(x => Math.abs(x[0] - n) < 1e-3)?.[0] || 1; };

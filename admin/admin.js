@@ -164,7 +164,6 @@ function songEditor(song) {
       <label class="c1">Key<input data-f="key" value="${esc(song.key)}" placeholder="Am"></label>
       <label class="c1">BPM<input data-f="bpm" type="number" step="0.01" value="${song.bpm || ''}"></label>
       <label class="c1">Nhịp<select data-f="timeSig">${['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'].map(t => `<option ${song.timeSig === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label class="c1" title="Nhịp 6/8, 9/8, 12/8: BPM tính theo nốt đen chấm (♩., cách đếm thông thường: 6/8 = 2 phách lớn) hay theo nốt móc đơn (♪). Tự động: dưới 100 = ♩., từ 100 trở lên = ♪.">BPM 6/8 · 12/8<select data-f="bpmUnit"><option value="" ${!song.bpmUnit ? 'selected' : ''}>Tự động</option><option value="dq" ${song.bpmUnit === 'dq' ? 'selected' : ''}>♩. đen chấm</option><option value="8" ${song.bpmUnit === '8' ? 'selected' : ''}>♪ móc đơn</option></select></label>
       <label class="c1" title="Số ô đếm vào mặc định khi thành viên tập bài này (mỗi thành viên tự đổi được trên máy mình). Buổi diễn dùng phần đếm vào của setlist.">Đếm vào khi tập (ô)<input data-f="countIn" type="number" min="0" max="16" step="1" value="${song.countIn || 0}"></label>
       <label class="c1 owner-only" title="Chỉ điền nếu chính file backing đã có sẵn N ô click/đếm trước intro. App tự cộng vào 'Ô 1 bắt đầu lúc'. Không có thì để 0.">Ô click có sẵn trong file<input data-f="preroll" type="number" min="0" max="64" step="1" value="${song.preroll || 0}"></label>
       <label class="c1 owner-only" title="Thời điểm (giây) của phách 1 ô 1 (đầu intro) trong file backing">Ô 1 bắt đầu lúc (giây)<input data-f="offset" type="number" step="0.001" value="${song.offset || 0}"></label>
@@ -227,7 +226,7 @@ function songEditor(song) {
     song[f] = v; song.updatedAt = new Date().toISOString();
     if (f === 'title') $('h2', main).textContent = v;
     if (f === 'lyrics') { clearTimeout(main._lyT); main._lyT = setTimeout(() => renderChartEditor(), 400); }
-    if (['timeSig', 'bpm', 'bpmUnit', 'offset', 'preroll'].includes(f)) { renderChartEditor(); if (adminPlayer) adminPlayer.setSongInfo(song); }
+    if (['timeSig', 'bpm', 'offset', 'preroll'].includes(f)) { renderChartEditor(); if (adminPlayer) adminPlayer.setSongInfo(song); }
     save();
   });
   main.addEventListener('click', (e) => {
@@ -399,7 +398,7 @@ function songEditor(song) {
       }).join('')}</div>
       <datalist id="secnames">${SECTION_NAMES.map(n => `<option value="${n}">`).join('')}</datalist>
       <div class="quick-secs"><span class="help" style="margin:0 6px 0 0">Thêm đoạn:</span>${SECTION_NAMES.slice(0, 8).map(n => `<button class="btn tiny" data-addsec="${n}">+ ${n}</button>`).join('')}</div>
-      <div class="help">Thêm hợp âm: mặc định <b>1 hợp âm = 1 ô</b> theo nhịp của đoạn; chỉnh bằng −/+ hoặc gõ số phách (bước 0.25). Vạch xanh đậm = vạch nhịp.<br><b>Marker</b>: đoạn nào đổi nhịp/tempo thì chọn ở dòng Marker của đoạn đó — áp dụng từ đoạn đó trở đi. BPM tính theo phách của nhịp: 6/8, 9/8, 12/8 → nốt đen chấm (♩., chỉnh ở ô “BPM 6/8 · 12/8”); 5/8, 7/8 → nốt móc đơn.</div>`;
+      <div class="help">Thêm hợp âm: mặc định <b>1 hợp âm = 1 ô</b> theo nhịp của đoạn; chỉnh bằng −/+ hoặc gõ số phách (bước 0.25). Vạch xanh đậm = vạch nhịp.<br><b>Marker</b>: đoạn nào đổi nhịp/tempo thì chọn ở dòng Marker của đoạn đó — áp dụng từ đoạn đó trở đi. BPM luôn tính theo nốt đen như Logic Pro (6/8 ở 80 BPM = ♩. 53.3, 2 phách mạnh trùng click 2/4 ở 53.3).</div>`;
     renderPreview();
   }
   const ce = $('#cheditor', main);

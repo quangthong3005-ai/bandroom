@@ -168,7 +168,7 @@ export function renderChart(el, song, opts = {}) {
   schedFit(0);
   if (window.ResizeObserver) { let w = 0; const ro = new ResizeObserver(() => { const cw = root.clientWidth; if (cw === w) return; const first = !w; w = cw; if (!first) schedFit(80); }); ro.observe(root); }
   if (document.fonts?.ready) document.fonts.ready.then(() => schedFit(0));
-  return { setTime, setBeat: (b) => setTime(b == null ? null : b * beatSec(tl.first.ts, tl.first.bpm, tl.mode)), timeline: tl, fit };
+  return { setTime, setBeat: (b) => setTime(b == null ? null : b * beatSec(tl.first.ts, tl.first.bpm)), timeline: tl, fit };
 }
 
 // Print-ready HTML document of a chart (admin: "Xuất PDF")
