@@ -49,19 +49,26 @@ export class ClockSync {
     if (S.length >= 3 && lo <= hi) this.offset = (lo + hi) / 2;
   }
   // ping cadence: fast burst to converge, a steadier phase, then every 2 s
-  // (and quick re-checks while a clock step is suspected)
-  pingDelay(n) { return n < 10 ? 50 : this._odd.length ? 150 : n < 30 ? 500 : 2000; }
+  // (and quick re-checks while a clock step is suspected).
+  // slow = relay (via the band's Supabase server): every message counts against a monthly quota and the 60–250 ms
+  // round trip makes a 50 ms burst pointless → gentle burst (10 phones reconnecting together stay near the 100 msgs/s
+  // project limit), ~40 s at 1.5 s, then every 10 s once converged (≈0.4 counted msgs/s per member).
+  pingDelay(n, slow = false) {
+    if (slow) return n < 6 ? 400 : this._odd.length ? 600 : n < 30 ? 1500 : 10000;
+    return n < 10 ? 50 : this._odd.length ? 150 : n < 30 ? 500 : 2000;
+  }
 }
 
 // Status updates are sent only when something a person would see changes, or as a slow heartbeat.
 export class StatusGate {
-  constructor({ every = 5000 } = {}) { this.every = every; this.last = null; this.at = 0; }
+  // relay links use a quieter gate: heartbeat every 20 s, drift changes ≥ 5 ms, at most one drift-only update per 5 s
+  constructor({ every = 5000, errStep = 3, minGap = 0 } = {}) { this.every = every; this.errStep = errStep; this.minGap = minGap; this.last = null; this.at = 0; }
   should(st, now = Date.now()) {
     const l = this.last;
     let send = !l || now - this.at >= this.every;
     if (!send) for (const k of Object.keys({ ...st, ...l })) {
       const a = st[k], b = l[k];
-      if (k === 'err' || k === 'rtt') { if ((a == null) !== (b == null) || (a != null && Math.abs(a - b) >= (k === 'err' ? 3 : Math.max(5, Math.abs(b) * 0.25)))) { send = true; break; } }
+      if (k === 'err' || k === 'rtt') { if ((a == null) !== (b == null) || (a != null && Math.abs(a - b) >= (k === 'err' ? this.errStep : Math.max(5, Math.abs(b) * 0.25))) && now - this.at >= this.minGap) { send = true; break; } }
       else if (a !== b) { send = true; break; }
     }
     if (send) { this.last = { ...st }; this.at = now; }
@@ -83,7 +90,8 @@ export function presencePolicy({ minGap = 1000, joinGap = 250, memberGap = 3000 
       clearTimeout(timer); due = at;
       timer = setTimeout(() => { timer = null; last = clock(); const j = joined; joined = false; if (flush(j)) this.poke(false, flush, clock); }, at - now);
     },
-    due(c, membership, json, now) { return c.presJson !== json && (c.role === 'leader' || membership || now - (c.presAt || 0) >= memberGap); },
+    // c.gap: a slower per-client cadence (relay members: every message counts against the server quota)
+    due(c, membership, json, now) { return c.presJson !== json && (c.role === 'leader' || membership || now - (c.presAt || 0) >= (c.gap || memberGap)); },
     stop() { clearTimeout(timer); timer = null; },
   };
 }

@@ -1681,7 +1681,7 @@ L.live.addEventListener('change', () => {
   document.body.classList.toggle('live-on', L.live.state.connected);
   document.body.classList.toggle('live-member', memberLocked());
   keepAwake(document.body.dataset.view === 'live' || L.isActive());
-  const st = L.live.state; const sig = [st.connected, st.role, st.mode, st.error].join('|');
+  const st = L.live.state; const sig = [st.connected, st.role, st.mode, st.error, st.path, st.relay].join('|');
   if (sig === liveSig) return; liveSig = sig;
   if (document.body.dataset.view === 'sync') route();
 });
@@ -1699,7 +1699,7 @@ function viewSync(view) {
   const instName = esc((ROLES.find(r => r[0] === prefs.role) || ROLES[0])[1]);
   const canLead = L.isLocalHost() || localStorage.getItem('br.live.leaderDevice') === '1';
   const memberRows = () => st.members.map(m => `<div class="row"><span class="num ico" style="--c:${m.role === 'leader' ? '#2563EB' : '#22C55E'}">${esc((m.name || '?')[0])}</span>
-      <div class="row-main"><b>${esc(m.name)}${m.role === 'leader' ? ' · Leader' : ''}</b><small>${esc(m.inst || '')}${m.status?.rtt != null && m.role !== 'leader' ? ' · ping ' + m.status.rtt + 'ms' : ''}${m.status?.err != null ? ' · lệch ' + (m.status.err > 0 ? '+' : '') + m.status.err + 'ms' : ''}${m.status?.lat ? ' · bù ' + m.status.lat + 'ms' : ''}${m.status?.sound === false ? ' · chỉ xem' : ''}</small></div>
+      <div class="row-main"><b>${esc(m.name)}${m.role === 'leader' ? ' · Leader' : ''}</b><small>${esc(m.inst || '')}${m.status?.via === 'relay' ? ' · qua máy chủ' : ''}${m.status?.rtt != null && m.role !== 'leader' ? ' · ping ' + m.status.rtt + 'ms' : ''}${m.status?.err != null ? ' · lệch ' + (m.status.err > 0 ? '+' : '') + m.status.err + 'ms' : ''}${m.status?.lat ? ' · bù ' + m.status.lat + 'ms' : ''}${m.status?.sound === false ? ' · chỉ xem' : ''}</small></div>
       <div class="row-tags">${m.role === 'member' ? (m.status?.ready ? '<span class="tag ok">Sẵn sàng</span>' : '<span class="tag">Đang nạp…</span>') : ''}</div></div>`).join('') || '<div class="empty small">Chưa có ai kết nối</div>';
   const connecting = !!st.want && !st.connected;
   let body;
@@ -1710,6 +1710,7 @@ function viewSync(view) {
         <div class="set-row" style="display:block"><b>Vào buổi diễn</b><small>${connecting ? '<b style="color:var(--hl)">Đang kết nối…</b>' : 'Leader mở buổi diễn trước, sau đó bạn bấm vào. Dùng 4G hoặc Wi-Fi có internet.'}</small></div>
         <label class="set-row"><div><b>Tên của bạn</b></div><input class="txt" id="lvname" value="${esc(name)}" placeholder="VD: Minh bass"></label>
         ${anyStems ? `        <label class="set-row"><div><b>Tự tắt phần của tôi</b><small>Nhạc cụ: ${instName} (đổi trong Cài đặt)</small></div><input type="checkbox" class="sw" id="lvminus" ${minusOn ? 'checked' : ''}></label>` : ''}
+        ${L.relayCfg() ? `        <label class="set-row"><div><b>Luôn dùng relay (dữ liệu di động)</b><small>Đi qua máy chủ của band thay vì nối thẳng tới máy Leader. Bật nếu 4G/5G vào không được — app cũng tự chuyển sau vài giây.</small></div><input type="checkbox" class="sw" id="lvrelay" ${L.relayForced() ? 'checked' : ''}></label>` : ''}
         ${connecting ? `<button class="btn wide" data-sx="leave">Huỷ</button>` : `<button class="btn primary wide" data-sx="join" ${code ? '' : 'disabled'}>Vào buổi diễn</button>`}
         ${st.error ? `<p class="muted" style="color:var(--bad);margin-top:10px">${esc(st.error)}</p>` : ''}
         ${!code ? `<p class="muted" style="margin-top:10px">App chưa có mã buổi diễn — Leader mở Admin rồi Publish, sau đó đồng bộ lại app.</p>` : ''}
@@ -1723,7 +1724,7 @@ function viewSync(view) {
       ${canLead && canTracks() ? '<div class="card"><b>Âm thanh ra (máy leader)</b><div id="outpanel" style="margin-top:8px"></div></div>' : ''}`;
   } else if (role === 'leader') {
     body = `
-      <div class="card show-open"><div class="set-row"><div><b><span class="ldot on"></span> Buổi diễn đang mở · ${st.mode === 'lan' ? 'mạng nội bộ' : 'online'}</b><small>${st.mode === 'lan' ? 'Thành viên quét mã bên dưới (cùng Wi-Fi với Mac).' : 'Thành viên mở app → tab Live → <b>Vào buổi diễn</b>.'} · Đã vào: <span class="cnt" id="lvcount2">${st.members.filter(m => m.role === 'member').length}</span> người</small></div><button class="btn ghost small" data-sx="endshow">Kết thúc</button></div></div>
+      <div class="card show-open"><div class="set-row"><div><b><span class="ldot on"></span> Buổi diễn đang mở · ${st.mode === 'lan' ? 'mạng nội bộ' : 'online'}</b><small>${st.mode === 'lan' ? 'Thành viên quét mã bên dưới (cùng Wi-Fi với Mac).' : 'Thành viên mở app → tab Live → <b>Vào buổi diễn</b>.'} · Đã vào: <span class="cnt" id="lvcount2">${st.members.filter(m => m.role === 'member').length}</span> người${st.mode !== 'lan' ? `<br>${st.relay === 'on' ? 'Dự phòng qua máy chủ: <b>sẵn sàng</b> (thành viên dùng 4G/5G vẫn vào được)' : st.relay === 'wait' ? 'Dự phòng qua máy chủ: đang kết nối…' : st.relay === 'taken' ? 'Dự phòng qua máy chủ: một Leader khác đang giữ' : st.relay === 'denied' || st.relay === 'err' ? 'Dự phòng qua máy chủ: <b style="color:var(--bad)">chưa nối được</b> — thành viên trên 4G có thể không vào được (app tự thử lại)' : 'Dự phòng qua máy chủ: chưa bật (Admin bật "Kho bài online" rồi Publish)'}` : ''}</small></div><button class="btn ghost small" data-sx="endshow">Kết thúc</button></div></div>
       <div class="card"><b>Setlist</b>
         <select id="lvsl" class="txt" aria-label="Setlist">${lib.setlists.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(sl => `<option value="${esc(sl.id)}">${esc(sl.name)} · ${esc(sl.date)}</option>`).join('')}</select>
         ${player?.playing && playerSongId ? `<a class="btn wide nowbtn" href="#/song/${encodeURIComponent(playerSongId)}${nowPlaying?.songId === playerSongId && nowPlaying.sl != null ? `?sl=${encodeURIComponent(nowPlaying.sl)}&i=${nowPlaying.i}` : ''}"><span class="ldot on"></span> Đang diễn: ${esc(S.songById(playerSongId)?.title || '')} — mở trang bài</a>` : ''}
@@ -1735,7 +1736,7 @@ function viewSync(view) {
       <div class="card"><b>Đang kết nối (<span id="lvcount">${st.members.length}</span>)</b><div class="rows" id="lvmem" style="margin-top:8px">${memberRows()}</div></div>`;
   } else {
     body = `
-      <div class="card"><div class="set-row"><div><b>Đã vào buổi diễn</b><small>${st.mode === 'lan' ? 'mạng nội bộ' : 'online'} · ping ${st.rtt != null ? Math.round(st.rtt) : '–'} ms · độ chính xác ±${st.rtt != null ? Math.max(1, Math.round(st.rtt / 2)) : '–'} ms</small></div><button class="btn danger" data-sx="leave">Rời</button></div>
+      <div class="card"><div class="set-row"><div><b>Đã vào buổi diễn</b><small>${st.mode === 'lan' ? 'mạng nội bộ' : st.path === 'relay' ? 'qua máy chủ' : 'trực tiếp'} · ping ${st.rtt != null ? Math.round(st.rtt) : '–'} ms · độ chính xác ±${st.rtt != null ? Math.max(1, Math.round(st.rtt / 2)) : '–'} ms</small></div><button class="btn danger" data-sx="leave">Rời</button></div>
         ${anyStems ? `        <label class="set-row"><div><b>Tự tắt phần của tôi</b><small>${instName}</small></div><input type="checkbox" class="sw" id="lvminus2" ${minusOn ? 'checked' : ''}></label>` : ''}
         <label class="set-row"><div><b>${anyStems ? 'Phát backing/click trên máy này' : 'Click trên máy này'}</b><small>${anyStems ? 'Tắt nếu chỉ muốn xem sheet + thanh chạy' : 'Nghe click qua tai nghe điện thoại. Tắt nếu chỉ cần xem sheet + thanh chạy'}</small></div><input type="checkbox" class="sw" id="lvsound" ${st.sound ? 'checked' : ''}></label>
         <div class="set-row" style="display:block"><div><b>Bù trễ máy này: <span id="latv">${st.manualMs > 0 ? '+' : ''}${st.manualMs}</span> ms</b><small>Nghe máy mình <b>chậm</b> hơn band → kéo sang +, <b>nhanh</b> hơn → kéo sang −</small></div>
@@ -1769,6 +1770,7 @@ function viewSync(view) {
     const nm = $('#lvname', view)?.value.trim() || name || 'Thành viên';
     localStorage.setItem('br.live.name', nm);
     const mi = $('#lvminus', view); if (mi) localStorage.setItem('br.live.minus', mi.checked ? '1' : '0');
+    const ri = $('#lvrelay', view); if (ri) L.setRelayForced(ri.checked);
     const a = b.dataset.sx;
     if (a === 'join') L.connect({ role: 'member', name: nm, inst: prefs.role, mode: 'online', code });
     if (a === 'joinlan') L.connect({ role: 'member', name: nm, inst: prefs.role, mode: 'lan' });
@@ -1781,6 +1783,7 @@ function viewSync(view) {
       location.href = `${base}/app/?join=1&name=${encodeURIComponent(nm)}&inst=${encodeURIComponent(prefs.role || '')}&minus=${localStorage.getItem('br.live.minus') || '0'}#/sync`;
     }
   });
+  $('#lvrelay', view)?.addEventListener('change', (e) => L.setRelayForced(e.target.checked));
   $('#lvminus2', view)?.addEventListener('change', (e) => { localStorage.setItem('br.live.minus', e.target.checked ? '1' : '0'); if (player) applyLiveToPlayer(player); });
   $('#lvsound', view)?.addEventListener('change', (e) => { L.setSound(e.target.checked); if (player) player.setOutput(e.target.checked); });
   $('#lvlat', view)?.addEventListener('input', (e) => { const v = +e.target.value; $('#latv', view).textContent = (v > 0 ? '+' : '') + v; L.setManualMs(v); });

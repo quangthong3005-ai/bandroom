@@ -1,6 +1,25 @@
 // English UI strings (Vietnamese source → English). Generated from the UI code; edit freely.
 export default {
-"e": {"Đang tìm buổi diễn…": "Looking for a show…",
+"e": {"qua máy chủ": "via server",
+"trực tiếp": "direct",
+"· qua máy chủ": "· via server",
+"Luôn dùng relay (dữ liệu di động)": "Always use relay (mobile data)",
+"Đi qua máy chủ của band thay vì nối thẳng tới máy Leader. Bật nếu 4G/5G vào không được — app cũng tự chuyển sau vài giây.": "Go through the band's server instead of connecting directly to the Leader's device. Turn on if 4G/5G can't get in — the app also switches automatically after a few seconds.",
+"Dự phòng qua máy chủ:": "Server fallback:",
+"sẵn sàng": "ready",
+"(thành viên dùng 4G/5G vẫn vào được)": "(members on 4G/5G can still join)",
+"Dự phòng qua máy chủ: đang kết nối…": "Server fallback: connecting…",
+"Dự phòng qua máy chủ: một Leader khác đang giữ": "Server fallback: held by another Leader",
+"chưa nối được": "not connected",
+"— thành viên trên 4G có thể không vào được (app tự thử lại)": "— members on 4G may not be able to join (the app keeps trying)",
+"Dự phòng qua máy chủ: chưa bật (Admin bật \"Kho bài online\" rồi Publish)": "Server fallback: off (in Admin, turn on \"Online song inbox\" and Publish)",
+" (Chưa có đường dự phòng qua máy chủ: Admin cần bật \"Kho bài online\" (Supabase) rồi Publish.)": " (No server fallback yet: in Admin, turn on \"Online song inbox\" (Supabase) and Publish.)",
+"Không nối thẳng được tới máy Leader (mạng đang chặn kết nối trực tiếp). Thử cho điện thoại và Leader cùng một Wi-Fi — app tự thử lại.": "Couldn't connect directly to the Leader's device (the network is blocking direct connections). Try the same Wi-Fi as the Leader — the app keeps trying.",
+"Không nối thẳng được tới máy Leader (mạng đang chặn kết nối trực tiếp). Thử cho điện thoại và Leader cùng một Wi-Fi, hoặc đổi qua lại 4G/Wi-Fi — app tự thử lại. (Chưa có đường dự phòng qua máy chủ: Admin cần bật \"Kho bài online\" (Supabase) rồi Publish.)": "Couldn't connect directly to the Leader's device (the network is blocking direct connections). Put the phone and the Leader on the same Wi-Fi, or switch between 4G/Wi-Fi — the app keeps trying. (No server fallback yet: in Admin, turn on \"Online song inbox\" (Supabase) and Publish.)",
+"Không nối thẳng được tới máy Leader (mạng đang chặn kết nối trực tiếp). Thử cho điện thoại và Leader cùng một Wi-Fi — app tự thử lại. (Chưa có đường dự phòng qua máy chủ: Admin cần bật \"Kho bài online\" (Supabase) rồi Publish.)": "Couldn't connect directly to the Leader's device (the network is blocking direct connections). Try the same Wi-Fi as the Leader — the app keeps trying. (No server fallback yet: in Admin, turn on \"Online song inbox\" (Supabase) and Publish.)",
+"Không nối được máy chủ dự phòng (Supabase) — kiểm tra internet (4G hoặc Wi-Fi có mạng). App tự thử lại.": "Couldn't reach the fallback server (Supabase) — check the internet (4G or Wi-Fi). The app keeps trying.",
+"Chưa thấy Leader — Leader cần mở buổi diễn (và cập nhật app mới nhất). App tự thử lại.": "Leader not found yet — the Leader needs to open the show (with the latest app). The app keeps trying.",
+"Đang tìm buổi diễn…": "Looking for a show…",
 "App tự kiểm tra xem Leader đã mở buổi diễn chưa": "The app checks whether the Leader has opened the show",
 "Buổi diễn đang mở": "Show is open",
 "Vào ngay": "Join now",
@@ -814,7 +833,8 @@ export default {
 "＋ Thêm đếm vào": "＋ Add count-in",
 "＋ Tạo bài": "＋ New song"
 },
-"p": [["Leader: \u0001 · \u0001 người đã vào", "Leader: {0} · {1} joined"],
+"p": [
+["Máy chủ dự phòng (Supabase) từ chối kết nối: \u0001. Leader kiểm tra Realtime trong dự án Supabase. App tự thử lại.", "The fallback server (Supabase) refused the connection: {0}. The Leader should check Realtime in the Supabase project. The app keeps trying."],["Leader: \u0001 · \u0001 người đã vào", "Leader: {0} · {1} joined"],
 
 ["Định tuyến cổng ra (\u0001 cổng · \u0001 thiết bị)","Output routing ({0} outputs · {1} devices)"],
 ["→ Thiết bị khác \u0001","→ Other device {0}"],

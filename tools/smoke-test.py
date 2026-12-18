@@ -15,7 +15,8 @@ with sync_playwright() as p:
     ctx = br.new_context(viewport={'width': 390, 'height': 844})
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: errors.append('member: ' + str(e)))
-    pg.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and errors.append('member console: ' + m.text[:200]))
+    # unreachable external hosts (sandbox / offline) are not app errors: PeerJS broker fetches, the Supabase relay socket
+    pg.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and not m.text.startswith("WebSocket connection to 'wss://") and errors.append('member console: ' + m.text[:200]))
     pg.goto(B + '/app/#/setlists')
     pg.wait_for_function("localStorage.getItem('br.lastSync')", timeout=60000)
     pg.wait_for_selector('.sl-card')

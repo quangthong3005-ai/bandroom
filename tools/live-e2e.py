@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """BandRoom Live Sync — end-to-end test in headless Chromium (LAN WebSocket transport).
 
-  python3 tools/live-e2e.py [--port 8793] [--pages 6] [--raw 3] [--mode lan|online] [--keep]
+  python3 tools/live-e2e.py [--port 8793] [--pages 6] [--raw 3] [--mode lan|online|relay] [--keep]
 
 Adds a temporary test setlist (2 songs with a generated backing stem, a click-only song, a 2-bar break) to
 public/content (restored on exit unless --keep), starts the admin server, opens 1 Leader page + N member pages
@@ -12,6 +12,13 @@ rejoins mid-song → late join → leader reload mid-song → second leader tab 
 --mode online exercises the PeerJS path (Leader browser = hub) with an in-page PeerJS mock (a tiny local relay WebSocket
 between tabs, order-preserving 3–23 ms delays, arrival event timestamps, unavailable-id / peer-unavailable errors), because the
 public PeerJS broker is not reachable from CI sandboxes.
+
+--mode relay = online + the Supabase Realtime relay fallback against tools/mock-realtime.mjs (one-way 30–100 ms latency
+with jitter): m1, m2, m3 and the late joiner use "Luôn dùng relay", m4's direct link never opens (symmetric NAT → automatic
+fallback after ~6 s), the rest go direct. Also: show discovery from a phone with no direct path, a relay server blip
+(all sockets dropped mid-song) and message counts (Supabase billing: 1 per send + 1 per recipient).
+In online mode the hub also listens on the mock relay (nobody uses it), so both paths coexist; every mode points the
+app's relay at the mock (localStorage br.relay.url), since the real Supabase is not reachable from test sandboxes.
 
 Agreement is measured on the *heard* timeline: every page converts "song position 0" into wall-clock ms via its
 AudioContext output timestamp (performance.timeOrigin based, common to all pages on this machine); the spread of
@@ -30,9 +37,13 @@ ap.add_argument('--pages', type=int, default=6, help='member pages (headless Chr
 ap.add_argument('--raw', type=int, default=3, help='extra raw WebSocket members (Node)')
 ap.add_argument('--keep', action='store_true')
 ap.add_argument('--json')
-ap.add_argument('--mode', default='lan', choices=['lan', 'online'])
+ap.add_argument('--mode', default='lan', choices=['lan', 'online', 'relay'])
 A = ap.parse_args()
-ONLINE = A.mode == 'online'
+ONLINE = A.mode in ('online', 'relay')
+RELAYMODE = A.mode == 'relay'
+RELAY_PORT = A.port + 2
+FORCED = {'m1', 'm2', 'm3', 'late'} if RELAYMODE else set()
+NOP2P = {'m4', 'prober'} if RELAYMODE else set()
 if ONLINE: A.raw = 0
 RELAY = r"""
 const http = require('http'), crypto = require('crypto'); const socks = new Set();
@@ -54,7 +65,7 @@ MOCK_PEER = r"""(() => {
   conn(); bc.postMessage = (m) => { const s = JSON.stringify(m); if (ws.readyState === 1) ws.send(s); else pend.push(s); };
   const peers = new Map();
   const delay = () => 3 + Math.random() * 20; const post = (m) => bc.postMessage(m);
-  class Em { constructor() { this._h = {}; } on(e, f) { (this._h[e] ||= []).push(f); return this; } emit(e, ...a) { for (const f of this._h[e] || []) try { f(...a); } catch (err) { console.error(err); } } }
+  class Em { constructor() { this._h = {}; } on(e, f) { (this._h[e] ||= []).push(f); return this; } once(e, f) { const g = (...a) => { this.off(e, g); f(...a); }; return this.on(e, g); } off(e, f) { this._h[e] = (this._h[e] || []).filter(x => x !== f); return this; } emit(e, ...a) { for (const f of this._h[e] || []) try { f(...a); } catch (err) { console.error(err); } } }
   class Conn extends Em {
     constructor(local, remote, cid) { super(); this.local = local; this.peer = remote; this.cid = cid; this.open = false; this.closed = false; this.q = 0; this.dataChannel = { bufferedAmount: 0, onmessage: null }; }
     _deliver(e, d) { const dc = this.dataChannel; if (dc.onmessage) dc.onmessage({ timeStamp: e.timeStamp, data: d }); this.emit('data', d); }
@@ -66,7 +77,9 @@ MOCK_PEER = r"""(() => {
       const q = Math.random().toString(36).slice(2); let taken = false; const on = (e) => { if (e.data.type === 'taken' && e.data.q === q) taken = true; };
       bc.addEventListener('message', on); post({ type: 'who', id: this.id, q });
       setTimeout(() => { bc.removeEventListener('message', on); if (this.destroyed) return; if (taken) { this.emit('error', { type: 'unavailable-id' }); return; } peers.set(this.id, this); this.open = true; this.emit('open', this.id); }, 150); }
-    connect(remote) { const cid = Math.random().toString(36).slice(2); const c = new Conn(this, remote, cid); this.conns.set(cid, c); post({ type: 'conn', to: remote, from: this.id, cid });
+    connect(remote) { const cid = Math.random().toString(36).slice(2); const c = new Conn(this, remote, cid); this.conns.set(cid, c);
+      if (window.__noP2P) return c; // symmetric NAT: signalling works, ICE never connects (no error, no open)
+      post({ type: 'conn', to: remote, from: this.id, cid });
       setTimeout(() => { if (!c.open && !c.closed) { this.conns.delete(cid); this.emit('error', { type: 'peer-unavailable' }); } }, 1500); return c; }
     destroy() { if (this.destroyed) return; this.destroyed = true; for (const c of [...this.conns.values()]) c.close(); if (peers.get(this.id) === this) peers.delete(this.id); this.open = false; }
     reconnect() {}
@@ -121,7 +134,7 @@ def fixture():
     LIB.write_text(json.dumps(lib, ensure_ascii=False, indent=2))
 
 backup = LIB.read_bytes()
-srv = raw = relay = None
+srv = raw = relay = rtsrv = None
 try:
     fixture()
     srv = subprocess.Popen(['node', 'admin/server.mjs'], cwd=ROOT, env={**os.environ, 'BR_CHILD': '1', 'PORT': str(A.port)}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -130,7 +143,12 @@ try:
         line = srv.stdout.readline().decode()
         if 'BandRoom Admin' in line: break
     os.set_blocking(srv.stdout.fileno(), False)
-    relay = subprocess.Popen(['node', '-e', RELAY, str(A.port + 1)]) if ONLINE else None
+    relay = subprocess.Popen(['node', '-e', RELAY, str(A.port + 1)])  # lan mode too: the Live page's show finder probes PeerJS
+    rtsrv = subprocess.Popen(['node', 'tools/mock-realtime.mjs', str(RELAY_PORT), '--lat', '30-100'], cwd=ROOT, stdout=subprocess.DEVNULL)  # every mode: the real Supabase is not reachable from test sandboxes
+    import urllib.request
+    def rtstat(path='stats'):
+        try: return json.loads(urllib.request.urlopen(f'http://127.0.0.1:{RELAY_PORT}/{path}', timeout=3).read())
+        except Exception as e: return {'error': str(e)}
     time.sleep(0.3)
 
     MEASURE = """async () => {
@@ -141,7 +159,7 @@ try:
         else perf = performance.now() + (c - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
         return performance.timeOrigin + perf; };
       const st = L.live.state;
-      const o = { song: ctl?.songId || null, view: document.body.dataset.view, role: st.role, connected: st.connected, primary: st.primary, rtt: st.rtt, track: L.live.track ? Math.round(L.live.track.err * 1e4) / 10 : null, clkErr: st.connected && !(st.role === 'leader' && st.mode !== 'lan') ? Math.round((st.offset - performance.timeOrigin) * 100) / 100 : null, ctx: ctx.state, brk: !!document.getElementById('breakov') };
+      const o = { path: st.path, song: ctl?.songId || null, view: document.body.dataset.view, role: st.role, connected: st.connected, primary: st.primary, rtt: st.rtt, track: L.live.track ? Math.round(L.live.track.err * 1e4) / 10 : null, clkErr: st.connected && !(st.role === 'leader' && st.mode !== 'lan') ? Math.round((st.offset - performance.timeOrigin) * 100) / 100 : null, ctx: ctx.state, brk: !!document.getElementById('breakov') };
       if (p && p.playing && ctx.currentTime >= p.startCtx) { const c = ctx.currentTime; o.kind = 'audio'; o.pos = p.currentPos(); o.anchor = heard(c) - o.pos * 1000; o.rate = p.rate; }
       else if (ctl?.mm?.running && ctl.mm.now() >= 0) { o.kind = 'click'; o.pos = ctl.mm.now(); o.anchor = heard(ctl.mm.ctxOf(0)); }
       else if (p && p.playing) { o.kind = 'countin'; }
@@ -154,7 +172,9 @@ try:
         shared = None
         def open_page(name, url):
             ctx = br.new_context(viewport={'width': 900, 'height': 900}, service_workers='block')
-            if ONLINE: ctx.add_init_script(MOCK_PEER.replace('__RELAY__', str(A.port + 1)))
+            ctx.add_init_script(MOCK_PEER.replace('__RELAY__', str(A.port + 1)))
+            if True:
+                ctx.add_init_script(f"try {{ localStorage.setItem('br.relay.url', 'ws://127.0.0.1:{RELAY_PORT}'); localStorage.setItem('br.live.relay', '{'1' if name in FORCED else '0'}'); }} catch {{}}" + (" window.__noP2P = true;" if name in NOP2P else ''))
             pg = ctx.new_page()
             pg.on('console', lambda m, n=name: errors.append(f'{n}: {m.text}') if m.type == 'error' else None)
             pg.on('pageerror', lambda e, n=name: errors.append(f'{n}: pageerror {e}'))
@@ -200,6 +220,17 @@ try:
                 try: pg.click('#tapaudio', timeout=3000)
                 except Exception: pass
             return pg
+        if RELAYMODE:
+            # --- 1b. show discovery from a phone whose direct path is blocked: the relay answers the probe
+            pr = open_page('prober', BASE + '/app/#/sync')
+            tp = time.time()
+            try:
+                pr.wait_for_selector('#lvfind.open', timeout=15000)
+                R['probe'] = {'found': True, 'secs': round(time.time() - tp, 1), 'text': pr.inner_text('#lvfind')[:80]}
+            except Exception as e:
+                R['probe'] = {'found': False, 'text': pr.inner_text('#lvfind')[:120] if pr.locator('#lvfind').count() else str(e)[:120]}
+            print('probe', R['probe'], flush=True)
+            pr.context.close(); del pages['prober']
         tj = time.time()
         for i in range(A.pages): join_page(f'm{i+1}')
         if A.raw:
@@ -217,6 +248,9 @@ try:
         print('join', R['join'], flush=True)
         members = [n for n in pages if n.startswith('m')]
         wait(lambda: all(v.get('rtt') is not None for v in measure(members).values()), 10)
+        R['paths'] = {k: v.get('path') for k, v in measure(members).items()}
+        print('paths', R['paths'], flush=True)
+        if RELAYMODE: time.sleep(8); rtstat('reset')  # clocks converged (relay pings slow down) → count a steady show
 
         # --- 2. start the setlist from the top; all devices on song lt-a, playing together
         L0.select_option('#lvsl', 'lt-set')
@@ -225,7 +259,7 @@ try:
         time.sleep(1.5)
         m1 = measure(); R['play'] = {**spread(m1, 'audio'), 'allPlaying': bool(ok), 'kinds': {k: v.get('kind') for k, v in m1.items()}}
         time.sleep(3)
-        m2 = measure(); R['play+3s'] = {**spread(m2, 'audio'), 'drift': {k: v.get('track') for k, v in m2.items()}, 'clockErrMs': {k: v.get('clkErr') for k, v in m2.items()}}
+        m2 = measure(); R['play+3s'] = {**spread(m2, 'audio'), 'rtt': {k: v.get('rtt') and round(v['rtt']) for k, v in m2.items()}, 'drift': {k: v.get('track') for k, v in m2.items()}, 'clockErrMs': {k: v.get('clkErr') for k, v in m2.items()}}
         print('play', R['play'], R['play+3s'], flush=True)
 
         # --- 2b. a member switches Hợp âm / Sheet / Lời while the leader plays: chords + sheet follow the leader, Lời is free
@@ -306,6 +340,18 @@ try:
         m5 = measure(); R['lateJoin'] = {'playing': bool(lj), **spread(m5, 'audio')}
         print('lateJoin', R['lateJoin'], flush=True)
 
+        if RELAYMODE:
+            st = rtstat(); R['relayMsgs'] = {k: st.get(k) for k in ('secs', 'total', 'avgAll', 'peak1s', 'byT', 'sockets', 'channels', 'errors')}
+            R['relayMsgs']['relayMembers'] = sum(1 for v in measure().values() if v.get('path') == 'relay')
+            print('relayMsgs', R['relayMsgs'], flush=True)
+            # --- 6b. relay server blip: every socket dropped mid-song → reconnect, rejoin, clocks re-measured, still together
+            rtstat('kill')
+            time.sleep(1)
+            okb = wait(lambda: (lambda m: all(v.get('connected') for v in m.values()) and sum(1 for v in m.values() if v.get('path') == 'relay') >= R['relayMsgs']['relayMembers'])(measure()), 25, 0.3)
+            time.sleep(2)
+            mb = measure(); R['relayBlip'] = {'allBack': bool(okb), 'stillPlaying': sum(1 for v in mb.values() if v.get('kind') == 'audio'), **spread(mb, 'audio'), 'paths': {k: v.get('path') for k, v in mb.items()}}
+            print('relayBlip', R['relayBlip'], flush=True)
+
         # --- 7. auto-advance: let lt-a end → 2-bar break → lt-b → lt-c (click only) — all devices together
         brk = wait(lambda: sum(1 for v in measure().values() if v.get('brk')) >= len(pages) - 1, 50, 0.2)
         R['break'] = {'devicesShowingBreak': sum(1 for v in measure().values() if v.get('brk'))}
@@ -346,9 +392,19 @@ try:
             took = wait(lambda: measure(['leader2'])['leader2'].get('connected') and leader_count(L2) >= len(pages) - 1, 40, 0.5)
             R['handover'] = {'membersKeptPlaying': still, 'leader2OpenedRoom': bool(took), 'membersOnLeader2': leader_count(L2)}
             print('handover', R['handover'], flush=True)
+            if RELAYMODE:
+                # --- 10b. steady show on the new Leader: what a long show costs on the Supabase quota (clocks converged)
+                L2.goto(BASE + '/app/#/sync'); L2.wait_for_selector('#lvstart', timeout=10000)
+                L2.select_option('#lvsl', 'lt-set'); L2.click('#lvstart')
+                time.sleep(40); rtstat('reset'); time.sleep(15); st = rtstat(); ms = measure()  # 40 s: past the 1.5 s ping phase after reconnecting
+                nrel = sum(1 for v in ms.values() if v.get('path') == 'relay')
+                R['relaySteady'] = {'secs': st.get('secs'), 'total': st.get('total'), 'msgsPerSec': st.get('avgAll'), 'relayMembers': nrel, 'perMemberPerSec': round((st.get('avgAll') or 0) / max(1, nrel), 2), 'byT': st.get('byT'), **spread(ms, 'audio')}
+                print('relaySteady', R['relaySteady'], flush=True)
+                R['relayLog'] = {n: pages[n].evaluate("async () => (await import('/app/js/live.js')).live.log.slice(-8)") for n in ('m1', 'm4', 'm5') if n in pages}
+                print('relayLog', R['relayLog'], flush=True)
             L2.context.close(); del pages['leader2']
             bar = lambda: pages['m2'].evaluate("() => document.querySelector('.lb-meta')?.textContent || document.body.dataset.view")
-            tg = time.time(); wait(lambda: 'kết nối' in bar(), 12, 0.3)  # data channel close, or the 6 s ping watchdog
+            tg = time.time(); wait(lambda: 'kết nối' in bar(), 20 if RELAYMODE else 12, 0.3)  # data channel close, or the ping watchdog (relay: ping every 10 s + 6.5 s)
             R['leaderGone'] = {'memberBar': bar(), 'detectedAfterS': round(time.time() - tg, 1)}
             print('leaderGone', R['leaderGone'], flush=True)
         else:
@@ -379,7 +435,8 @@ try:
     print('consoleErrors', len(errors), errors[:10], flush=True)
 finally:
     if raw: raw.terminate()
-    if ONLINE and relay: relay.terminate()
+    if relay: relay.terminate()
+    if rtsrv: rtsrv.terminate()
     if srv: srv.send_signal(signal.SIGTERM)
     if not A.keep:
         LIB.write_bytes(backup)
