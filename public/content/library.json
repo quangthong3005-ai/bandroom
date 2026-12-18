@@ -6453,7 +6453,13 @@
       "notes": "",
       "lyrics": "[Verse 1]\nSomeone told me long ago\nThere's a calm before the storm\nI know, it's been comin' for some time\nWhen it's over, so they say\nIt'll rain a sunny day\nI know, shinin' down like water\n\n[Chorus]\nI wanna know, have you ever seen the rain?\nI wanna know, have you ever seen the rain?\nComin' down on a sunny day\n\n[Verse 2]\nYesterday and days before\nSun is cold and rain is hard\nI know, been that way for all my time\n'Til forever, on it goes\nThrough the circle, fast and slow\nI know, it can't stop, I wonder\n\n[Chorus]\nI wanna know, have you ever seen the rain?\nI wanna know, have you ever seen the rain?\nComin' down on a sunny day\nYeah\nI wanna know, have you ever seen the rain?\nI wanna know, have you ever seen the rain?\nComin' down on a sunny day\n\n\n\n\n",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/have-you-ever-seen-the-rain/scores/score-mxsffxaz.json",
+          "type": "score",
+          "title": "Have you ever seen the rain"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -7057,7 +7063,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T00:30:32.182Z"
+      "updatedAt": "2026-12-18T03:27:02.430Z"
     },
     {
       "id": "sultans-of-swing",
@@ -19536,6 +19542,10 @@
       "size": 24242,
       "hash": "6ad35b2262c426ff"
     },
+    "songs/have-you-ever-seen-the-rain/scores/score-mxsffxaz.json": {
+      "size": 31550,
+      "hash": "74898332a1ae134f"
+    },
     "songs/sultans-of-swing/scores/score-mxqz78vw.json": {
       "size": 56159,
       "hash": "33a48922bf147f3a"
@@ -19597,7 +19607,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-18T03:26:47.404Z",
+  "version": "2026-12-18T03:27:02.494Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
