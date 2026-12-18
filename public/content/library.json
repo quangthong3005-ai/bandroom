@@ -8165,7 +8165,13 @@
       "notes": "",
       "lyrics": "[Verse 1]\nI don't drink coffee, I'll take tea, my dear\nI like my toast done on one side\nAnd you can hear it in my accent when I talk\nI'm an Englishman in New York\nSee me walking down Fifth Avenue\nA walking cane here at my side\nI take it everywhere I walk\nI'm an Englishman in New York\n\n[Chorus]\nWoah\nI'm an alien, I'm a legal alien\nI'm an Englishman in New York\nWoah\nI'm an alien, I'm a legal alien\nI'm an Englishman in New York\n\n[Verse 2]\nIf \"manners maketh man\" as someone said\nThen he's the hero of the day\nIt takes a man to suffer ignorance and smile\nBe yourself, no matter what they say\n\n[Chorus]\nWoah\nI'm an alien, I'm a legal alien\nI'm an Englishman in New York\nWoah\nI'm an alien, I'm a legal alien\nI'm an Englishman in New York\n\n[Bridge]\nModesty, propriety, can lead to notoriety\nYou could end up as the only one\nGentleness, sobriety are rare in this society\nAt night a candle's brighter than the sun\n\n[Instrumental Interlude]\n\n[Verse 3]\nTakes more than combat gear to make a man\nTakes more than a license for a gun\nConfront your enemies, avoid them when you can\nA gentleman will walk but never run\n\n[Verse 2]\nIf \"manners maketh man\" as someone said\nThen he's the hero of the day\nIt takes a man to suffer ignorance and smile\nBe yourself, no matter what they say\n[Chorus]\nWoah\n(Be yourself, no matter what they say)\nI'm an alien, I'm a legal alien\nI'm an Englishman in New York\nWoah\n(Be yourself, no matter what they say)\nI'm an alien, I'm a legal alien\nI'm an Englishman in New York\n[Outro]\nWoah\nI'm an alien, I'm a legal alien\n(Be yourself, no matter what they say)\nWoah\nI'm an Englishman in New York\nWoah\nI'm an alien, I'm a legal alien\n(Be yourself, no matter what they say)\nI'm an Englishman in New York",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/english-man-in-newyork/scores/score-mxsffko1.json",
+          "type": "score",
+          "title": "English man in NewYork"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -8887,7 +8893,7 @@
       },
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T00:25:21.635Z"
+      "updatedAt": "2026-12-18T03:26:47.330Z"
     },
     {
       "id": "as-it-was",
@@ -19534,6 +19540,10 @@
       "size": 56159,
       "hash": "33a48922bf147f3a"
     },
+    "songs/english-man-in-newyork/scores/score-mxsffko1.json": {
+      "size": 27591,
+      "hash": "a8e4f6a1b45ebc01"
+    },
     "songs/as-it-was/scores/score-mxmwop56.json": {
       "size": 22140,
       "hash": "f3e42db234e10871"
@@ -19587,7 +19597,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-18T03:26:28.451Z",
+  "version": "2026-12-18T03:26:47.404Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
