@@ -16920,7 +16920,13 @@
       "notes": "",
       "lyrics": "[Intro]\nShoot me\nShoot me\nShoot me\nShoot me\n\n[Verse 1]\nHere come old flat-top, he come grooving up slowly\nHe got ju-ju eyeball, he one holy roller\nHe got hair down to his knee\nGot to be a joker, he just do what he please\n\n[Interlude]\nShoot me\nShoot me\nShoot me\nShoot me\n\n[Verse 2]\nHe wear no shoeshine, he got toe-jam football\nHe got monkey finger, he shoot Coca-Cola\nHe say, \"I know you, you know me\"\nOne thing I can tell you is you got to be free\n\n[Chorus]\nCome together right now\nOver me\n\n[Interlude]\nShoot me\nShoot me\nShoot me\nShoot me\n\n[Verse 3]\nHe bag production, he got walrus gumboot\nHe got Ono sideboard, he one spinal cracker\nHe got feet down below his knee\nHold you in his armchair, you can feel his disease\n\n[Chorus]\nCome together right now\nOver me\n\n[Interlude]\nShoot me\nRight\nCome, come, come, come, come\n\n[Verse 4]\nHe roller-coaster, he got early warnin'\nHe got muddy water, he one mojo filter\nHe say, \"One and one and one is three\"\nGot to be good-lookin', 'cause he's so hard to see\n[Chorus]\nCome together right now\nOver me\n\n[Interlude]\nShoot me\nShoot me\nShoot me\nOh\n\n[Outro]\nCome together, yeah\nCome together, yeah\nCome together, yeah\nCome together, yeah\nCome together, yeah\nCome together, yeah\nCome together, yeah\nOh\nCome together, yeah\nCome together, yeah",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/come-together/scores/score-mxsff68s.json",
+          "type": "score",
+          "title": "Come Together"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -17230,7 +17236,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T08:27:07.895Z"
+      "updatedAt": "2026-12-18T03:26:28.385Z"
     },
     {
       "id": "ain-t-no-sunshine",
@@ -19568,6 +19574,10 @@
       "size": 27418,
       "hash": "0c92a87bba7e5ed5"
     },
+    "songs/come-together/scores/score-mxsff68s.json": {
+      "size": 18961,
+      "hash": "d02d53d2feceb804"
+    },
     "songs/ain-t-no-sunshine/scores/score-mxrdupgu.json": {
       "size": 19348,
       "hash": "494ed3ad2fad7fa7"
@@ -19577,7 +19587,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-18T03:26:04.517Z",
+  "version": "2026-12-18T03:26:28.451Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
