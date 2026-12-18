@@ -3826,6 +3826,11 @@
           "file": "songs/i-want-it-that-wat/scores/score-mxr16qa1.json",
           "type": "score",
           "title": "I want it that way"
+        },
+        {
+          "file": "songs/i-want-it-that-wat/scores/score-mxsfgonb.json",
+          "type": "score",
+          "title": "I want it that way"
         }
       ],
       "chart": {
@@ -4365,7 +4370,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T04:00:51.684Z"
+      "updatedAt": "2026-12-18T03:27:36.786Z"
     },
     {
       "id": "californication",
@@ -19544,6 +19549,10 @@
       "size": 24550,
       "hash": "4e35915d1f019fb9"
     },
+    "songs/i-want-it-that-wat/scores/score-mxsfgonb.json": {
+      "size": 24550,
+      "hash": "4e35915d1f019fb9"
+    },
     "songs/can-t-stop/scores/score-mxsfeks4.json": {
       "size": 24296,
       "hash": "113081d3429881aa"
@@ -19617,7 +19626,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-18T03:27:18.152Z",
+  "version": "2026-12-18T03:27:36.864Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
