@@ -13585,13 +13585,19 @@
       "key": "C",
       "bpm": 120,
       "timeSig": "4/4",
-      "offset": 0,
-      "preroll": 0,
-      "countIn": 0,
+      "offset": 4,
+      "preroll": 2,
+      "countIn": 2,
       "notes": "",
       "lyrics": "[Verse 1]\nI'm hurtin', baby, I'm broken down\nI need your lovin', lovin', I need it now\nWhen I'm without you, I'm somethin' weak\nYou got me beggin', beggin', I'm on my knees\n\n[Pre-Chorus]\nI don't wanna be needin' your love\nI just wanna be deep in your love\nAnd it's killin' me when you're away\nOoh, baby\n'Cause I really don't care where you are\nI just wanna be there where you are\nAnd I gotta get one little taste\n\n[Chorus]\nYour sugar, yes, please\nWon't you come and put it down on me?\nI'm right here, 'cause I need\nLittle love, a little sympathy\nYeah, you show me good lovin', make it all right\nNeed a little sweetness in my life\nYour sugar, yes, please\nWon't you come and put it down on me?\n\n[Verse 2]\nBabe, my broken pieces, you pick them up\nDon't leave me hangin', hangin', come give me some\nWhen I'm without you, I'm so insecure\nYou are the one thing, one thing I'm livin' for\n\n[Pre-Chorus]\nI don't wanna be needin' your love\nI just wanna be deep in your love\nAnd it's killin' me when you're away\nOoh, baby\n'Cause I really don't care where you are\nI just wanna be there where you are\nAnd I gotta get one little taste\n\n[Chorus]\nSugar, yes, please\nWon't you come and put it down on me?\nI'm right here, 'cause I need\nLittle love, a little sympathy\nYeah, you show me good lovin', make it all right\nNeed a little sweetness in my life\nYour sugar, yes, please (Your sugar, yes, please)\nWon't you come and put it down on me?\n\n[Bridge]\nYeah\nI want that red velvet, I want that sugar sweet\nDon't let nobody touch it unless that somebody's me\nI gotta be a man, there ain't no other way\n'Cause, girl, you're hotter than a Southern California day\nAnd I wanna play no games, you don't gotta be afraid\nDon't give me all that shy shit\nNo makeup on, that's my\n[Chorus]\nSugar, yes, please (Please)\nWon't you come and put it down on me? (Down on me)\nI'm right here (Right here), 'cause I need ('Cause I need)\nLittle love, a little sympathy\nSo baby, you show me good lovin', make it all right\nNeed a little sweetness in my life (Yeah)\nYour sugar, yes, please (Your sugar, yes, please)\nWon't you come and put it down on me? (Down on me)\nSugar, yes, please\nWon't you come and put it down on me? (Down on me)\nI'm right here (Right here), 'cause I need ('Cause I need)\nLittle love, a little sympathy\nYeah, you show me good lovin', make it all right\nNeed a little sweetness in my life\nYour sugar (Sugar), yes, please (Yes, please)\nWon't you come and put it down on me?\n(Down on me, down on me, ooh)",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/sugar/scores/score-mxsfqvv2.json",
+          "type": "score",
+          "title": "Sugar"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -14077,7 +14083,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T00:55:40.286Z"
+      "updatedAt": "2026-12-18T03:35:34.332Z"
     },
     {
       "id": "greatest-love-of-all-4kro",
@@ -20152,6 +20158,10 @@
       "size": 31176,
       "hash": "2176da0186893cc7"
     },
+    "songs/sugar/scores/score-mxsfqvv2.json": {
+      "size": 25983,
+      "hash": "15ed449b8e13385c"
+    },
     "songs/iris-rk9w/scores/score-mxobelkl.json": {
       "size": 48825,
       "hash": "4cf2c2261cf5f120"
@@ -20177,7 +20187,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-18T03:35:03.780Z",
+  "version": "2026-12-18T03:35:34.372Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
