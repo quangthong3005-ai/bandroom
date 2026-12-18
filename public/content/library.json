@@ -2565,7 +2565,13 @@
       "notes": "",
       "lyrics": "[Verse 1]\nWhen I find myself in times of trouble\nMother Mary comes to me\nSpeaking words of wisdom\nLet it be\nAnd in my hour of darkness\nShe is standing right in front of me\nSpeaking words of wisdom\nLet it be\n\n[Chorus]\nLet it be, let it be (Ooh-ooh)\nLet it be, let it be (Ooh-ooh)\nWhisper words of wisdom (Ooh)\nLet it be (Ooh)\n\n[Verse 2]\nAnd when the broken-hearted people\nLiving in the world agree\nThere will be an answer\nLet it be\nFor though they may be parted\nThere is still a chance that they will see\nThere will be an answer\nLet it be\n\n[Chorus]\nLet it be, let it be (Ooh-ooh)\nLet it be, let it be (Ooh-ooh)\nYeah, there will be an answer (Ooh)\nLet it be (Ooh-ooh)\nLet it be, let it be (Ooh-ooh)\nLet it be, let it be (Ooh-ooh)\nWhisper words of wisdom\nLet it be\n\n[Guitar Solo]\n\n[Chorus]\nLet it be, let it be (Ah-ah)\nLet it be, yeah, let it be (Ah-ah)\nWhisper words of wisdom (Ah)\nLet it be (Ah)\n\n[Verse 3]\nAnd when the night is cloudy\nThere is still a light that shines on me\nShine until tomorrow\nLet it be\nI wake up to the sound of music\nMother Mary comes to me\nSpeaking words of wisdom\nLet it be, yeah\n[Outro]\nLet it be, let it be (Ah-ah)\nLet it be, yeah, let it be (Ah-ah)\nOh, there will be an answer (Ah)\nLet it be (Ah)\nLet it be, let it be (Ah)\nLet it be, yeah, let it be (Ah)\nOh, there will be an answer (Ah)\nLet it be (Ah-ah)\nLet it be, let it be (Ah-ah)\nLet it be, yeah, let it be (Ah-ah)\nWhisper words of wisdom (Ah)\nLet it be (Ah)",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/let-it-be/scores/score-mxsfh352.json",
+          "type": "score",
+          "title": "Let it be"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -3457,7 +3463,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T03:41:48.473Z"
+      "updatedAt": "2026-12-18T03:28:00.263Z"
     },
     {
       "id": "country-road",
@@ -19541,6 +19547,10 @@
       "size": 19715,
       "hash": "1362b30f293ded3d"
     },
+    "songs/let-it-be/scores/score-mxsfh352.json": {
+      "size": 34524,
+      "hash": "a40b6f9cde2bf6f1"
+    },
     "songs/country-road/scores/score-mxr0s3v5.json": {
       "size": 31142,
       "hash": "ce8f88fb37ec59b3"
@@ -19626,7 +19636,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-18T03:27:36.864Z",
+  "version": "2026-12-18T03:28:00.332Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
