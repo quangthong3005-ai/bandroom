@@ -2106,7 +2106,13 @@
       "notes": "",
       "lyrics": "[Verse 1]\nA hundred days have made me older\nSince the last time that I saw your pretty face\nA thousand lies have made me colder\nAnd I don't think I can look at this the same\nBut all the miles that separate\nThey disappear now when I'm dreaming of your face\n\n[Chorus]\nI'm here without you, baby\nBut you're still on my lonely mind\nI think about you, baby\nAnd I dream about you all the time\nI'm here without you, baby\nBut you're still with me in my dreams\nAnd tonight, it's only you and me, yeah\n\n[Verse 2]\nThe miles just keep rolling\nAs the people leave their way to say hello\nI've heard this life is overrated\nBut I hope that it gets better as we go\nOh yeah, yeah\n\n[Chorus]\nI'm here without you, baby\nBut you're still on my lonely mind\nI think about you, baby\nAnd I dream about you all the time\nI'm here without you, baby\nBut you're still with me in my dreams\nAnd tonight, girl, it's only you and me, yeah\n\n[Bridge]\nEverything I know, and anywhere I go (Yeah)\nIt gets hard, but it won't take away my love (Yeah, yeah, yeah, yeah, yeah)\nAnd when the last one falls (Woah)\nWhen it's all said and done\nIt gets hard, but it won't take away my love\nWoah, oh, woah, oh, woah, woah, woah\n\n[Chorus]\nI'm here without you, baby\nBut you're still on my lonely mind\nI think about you, baby\nAnd I dream about you all the time\nI'm here without you, baby\nBut you're still with me in my dreams\nAnd tonight, girl, it's only you and me\nYeah, oh, yeah\nOh, oh, woah",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/here-without-tou/scores/score-mxsfg7i0.json",
+          "type": "score",
+          "title": "Here without tou"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -2544,7 +2550,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T03:22:50.557Z"
+      "updatedAt": "2026-12-18T03:27:18.096Z"
     },
     {
       "id": "let-it-be",
@@ -19526,6 +19532,10 @@
       "size": 28184,
       "hash": "e7cf0aaab02221c2"
     },
+    "songs/here-without-tou/scores/score-mxsfg7i0.json": {
+      "size": 19715,
+      "hash": "1362b30f293ded3d"
+    },
     "songs/country-road/scores/score-mxr0s3v5.json": {
       "size": 31142,
       "hash": "ce8f88fb37ec59b3"
@@ -19607,7 +19617,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-18T03:27:02.494Z",
+  "version": "2026-12-18T03:27:18.152Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
