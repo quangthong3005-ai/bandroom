@@ -12046,13 +12046,19 @@
       "key": "A",
       "bpm": 80,
       "timeSig": "6/8",
-      "offset": 0,
-      "preroll": 0,
-      "countIn": 0,
+      "offset": 4.5,
+      "preroll": 2,
+      "countIn": 2,
       "notes": "",
       "lyrics": "[Verse 1]\nUsed to spend my nights out in a barroom\nLiquor was the only love I'd known\nBut you rescued me from reachin' for the bottom\nAnd brought me back from bein' too far gone\n\n[Chorus]\nYou're as smooth as Tennessee whiskey\nYou're as sweet as strawberry wine\nYou're as warm as a glass of brandy\nAnd honey, I stay stoned on your love all the time\n\n[Verse 2]\nI've looked for love in all the same old places\nFound the bottom of a bottle's always dry\nBut when you poured out your heart, I didn't waste it\n'Cause there's nothin' like your love to get me high\n\n[Chorus]\nAnd you're as smooth as Tennessee whiskey\nYou're as sweet as strawberry wine\nYou're as warm as a glass of brandy\nAnd honey, I stay stoned on your love all the time\n\n[Guitar Solo]\n\n[Chorus]\nYou're as smooth as Tennessee whiskey\nYou're as sweet as strawberry wine\nYou're as warm as a glass of brandy\nAnd honey, I stay stoned on your love all the time\n\n[Outro]\nYou're as smooth as Tennessee whiskey\nTennessee whiskey, Tennessee whiskey\nYou're as smooth as Tennessee whiskey\nTennessee whiskey, Tennessee whiskey",
       "markers": [],
-      "sheets": [],
+      "sheets": [
+        {
+          "file": "songs/tennessee-whiskey/scores/score-mxsfrdw2.json",
+          "type": "score",
+          "title": "Tennessee Whiskey"
+        }
+      ],
       "chart": {
         "pickup": 0,
         "pickupChords": [],
@@ -12290,7 +12296,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T09:41:52.223Z"
+      "updatedAt": "2026-12-18T03:36:29.512Z"
     },
     {
       "id": "stuck-on-you",
@@ -20150,6 +20156,10 @@
       "size": 22269,
       "hash": "80f0487188776502"
     },
+    "songs/tennessee-whiskey/scores/score-mxsfrdw2.json": {
+      "size": 15878,
+      "hash": "171624789163cdc5"
+    },
     "songs/stuck-on-you/scores/score-mxrou3c6.json": {
       "size": 19450,
       "hash": "95923b7d65a0cfc7"
@@ -20187,7 +20197,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-18T03:35:34.372Z",
+  "version": "2026-12-18T03:36:29.564Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
