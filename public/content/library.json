@@ -4485,6 +4485,10 @@
                 "beats": 4
               },
               {
+                "c": "Am",
+                "beats": 4
+              },
+              {
                 "c": "F",
                 "beats": 4
               },
@@ -4519,6 +4523,28 @@
               {
                 "c": "Dm",
                 "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
               }
             ]
           },
@@ -4641,22 +4667,6 @@
               {
                 "c": "F",
                 "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              },
-              {
-                "c": "F",
-                "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              },
-              {
-                "c": "F",
-                "beats": 4
               }
             ]
           },
@@ -4743,6 +4753,28 @@
               {
                 "c": "Dm",
                 "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
               }
             ]
           },
@@ -4967,22 +4999,6 @@
               {
                 "c": "F",
                 "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              },
-              {
-                "c": "F",
-                "beats": 4
-              },
-              {
-                "c": "Am",
-                "beats": 4
-              },
-              {
-                "c": "F",
-                "beats": 4
               }
             ]
           },
@@ -5021,6 +5037,28 @@
               {
                 "c": "Dm",
                 "beats": 2
+              }
+            ]
+          },
+          {
+            "name": "Interlude",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
+              },
+              {
+                "c": "Am",
+                "beats": 4
+              },
+              {
+                "c": "F",
+                "beats": 4
               }
             ]
           },
@@ -5133,7 +5171,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-18T14:20:41.411Z"
+      "updatedAt": "2026-12-19T03:55:13.318Z"
     },
     {
       "id": "can-t-stop",
@@ -5296,6 +5334,38 @@
               {
                 "c": "C",
                 "beats": 2.5
+              },
+              {
+                "c": "G",
+                "beats": 1.5
+              },
+              {
+                "c": "D",
+                "beats": 2.5
+              },
+              {
+                "c": "Bm",
+                "beats": 1.5
+              },
+              {
+                "c": "C",
+                "beats": 2.5
+              },
+              {
+                "c": "G",
+                "beats": 1.5
+              },
+              {
+                "c": "D",
+                "beats": 2.5
+              },
+              {
+                "c": "Bm",
+                "beats": 1.5
+              },
+              {
+                "c": "C",
+                "beats": 2.5
               }
             ]
           },
@@ -5373,6 +5443,38 @@
             "name": "Chorus",
             "bars": 0,
             "chords": [
+              {
+                "c": "G",
+                "beats": 1.5
+              },
+              {
+                "c": "D",
+                "beats": 2.5
+              },
+              {
+                "c": "Bm",
+                "beats": 1.5
+              },
+              {
+                "c": "C",
+                "beats": 2.5
+              },
+              {
+                "c": "G",
+                "beats": 1.5
+              },
+              {
+                "c": "D",
+                "beats": 2.5
+              },
+              {
+                "c": "Bm",
+                "beats": 1.5
+              },
+              {
+                "c": "C",
+                "beats": 2.5
+              },
               {
                 "c": "G",
                 "beats": 1.5
@@ -5604,7 +5706,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-18T03:25:56.529Z"
+      "updatedAt": "2026-12-19T03:55:15.335Z"
     },
     {
       "id": "all-stars",
@@ -8713,7 +8815,7 @@
       "title": "English man in NewYork",
       "artist": "Sting",
       "key": "Bm",
-      "bpm": 102,
+      "bpm": 100,
       "timeSig": "4/4",
       "offset": 4.706,
       "preroll": 2,
@@ -9449,7 +9551,7 @@
       },
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-18T03:26:47.330Z"
+      "updatedAt": "2026-12-19T03:55:11.286Z"
     },
     {
       "id": "as-it-was",
@@ -11268,9 +11370,9 @@
       "title": "Superstition",
       "artist": "Stevie Wonder",
       "key": "Ebm",
-      "bpm": 98,
+      "bpm": 103,
       "timeSig": "4/4",
-      "offset": 4.898,
+      "offset": 4.66,
       "preroll": 2,
       "countIn": 2,
       "notes": "",
@@ -11598,7 +11700,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T03:12:17.306Z"
+      "updatedAt": "2026-12-19T03:59:09.187Z"
     },
     {
       "id": "isn-t-she-lovely",
@@ -20158,6 +20260,24 @@
       "durationManual": 0,
       "duration": 0,
       "updatedAt": "2026-12-18T14:19:50.898Z"
+    },
+    {
+      "id": "dont-stop-believing-hnhk",
+      "title": "Dont stop believing",
+      "artist": "",
+      "key": "",
+      "bpm": 123,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-19T03:55:16.385Z"
     }
   ],
   "setlists": [
@@ -20343,7 +20463,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-19T03:54:31.469Z",
+  "version": "2026-12-19T03:59:09.256Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
