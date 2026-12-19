@@ -4485,10 +4485,6 @@
                 "beats": 4
               },
               {
-                "c": "Am",
-                "beats": 4
-              },
-              {
                 "c": "F",
                 "beats": 4
               },
@@ -5137,7 +5133,7 @@
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-17T00:22:01.444Z"
+      "updatedAt": "2026-12-18T14:20:41.411Z"
     },
     {
       "id": "can-t-stop",
@@ -20126,6 +20122,42 @@
       "durationManual": 0,
       "duration": 0,
       "updatedAt": "2026-12-18T13:19:24.149Z"
+    },
+    {
+      "id": "stay-p6hi",
+      "title": "Stay",
+      "artist": "",
+      "key": "",
+      "bpm": 170,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-18T14:19:49.932Z"
+    },
+    {
+      "id": "valarie-uhcq",
+      "title": "Valarie",
+      "artist": "",
+      "key": "",
+      "bpm": 195,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-18T14:19:50.898Z"
     }
   ],
   "setlists": [
@@ -20311,7 +20343,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-18T14:19:37.288Z",
+  "version": "2026-12-19T03:54:31.469Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
