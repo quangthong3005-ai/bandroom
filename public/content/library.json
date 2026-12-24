@@ -15902,7 +15902,7 @@
       "title": "The reason",
       "artist": "",
       "key": "D",
-      "bpm": 90,
+      "bpm": 88,
       "timeSig": "4/4",
       "offset": 0,
       "preroll": 0,
@@ -15910,10 +15910,80 @@
       "notes": "",
       "markers": [],
       "sheets": [],
+      "chart": {
+        "pickup": 3,
+        "pickupChords": [],
+        "sections": [
+          {
+            "name": "Intro",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              }
+            ]
+          },
+          {
+            "name": "Verse",
+            "bars": 0,
+            "chords": [
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "D",
+                "beats": 4
+              },
+              {
+                "c": "Bm",
+                "beats": 4
+              },
+              {
+                "c": "G",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "Em",
+                "beats": 4
+              },
+              {
+                "c": "A",
+                "beats": 4
+              }
+            ]
+          }
+        ]
+      },
       "stems": [],
       "durationManual": 0,
       "duration": 0,
-      "updatedAt": "2026-12-15T16:40:28.704Z"
+      "updatedAt": "2026-12-22T08:59:54.456Z"
     },
     {
       "id": "angel-y8y6",
@@ -20440,6 +20510,78 @@
       "durationManual": 0,
       "duration": 0,
       "updatedAt": "2026-12-19T10:45:58.177Z"
+    },
+    {
+      "id": "nothing-gonna-stop-us-now-qbyn",
+      "title": "Nothing gonna stop us now",
+      "artist": "",
+      "key": "",
+      "bpm": 100,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-22T08:59:49.770Z"
+    },
+    {
+      "id": "how-deep-is-your-love-tzv6",
+      "title": "How deep is your love",
+      "artist": "",
+      "key": "",
+      "bpm": 100,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-22T08:59:51.269Z"
+    },
+    {
+      "id": "uptown-funk-wy9j",
+      "title": "UpTown Funk",
+      "artist": "Bruno Mars",
+      "key": "",
+      "bpm": 118,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-24T00:13:43.310Z"
+    },
+    {
+      "id": "set-fire-to-the-rain-ptbb",
+      "title": "Set Fire to the Rain",
+      "artist": "Adele",
+      "key": "",
+      "bpm": 108,
+      "timeSig": "4/4",
+      "offset": 0,
+      "preroll": 0,
+      "countIn": 0,
+      "notes": "",
+      "markers": [],
+      "sheets": [],
+      "stems": [],
+      "durationManual": 0,
+      "duration": 0,
+      "updatedAt": "2026-12-24T00:13:45.294Z"
     }
   ],
   "setlists": [
@@ -20625,7 +20767,7 @@
       "hash": "a5a13cb52bad8371"
     }
   },
-  "version": "2026-12-20T05:47:25.549Z",
+  "version": "2026-12-24T00:14:04.902Z",
   "live": {
     "code": "2wef96",
     "url": "http://192.168.1.33:5174"
