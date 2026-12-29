@@ -1182,7 +1182,7 @@ function viewLive(view, slId, i) {
 
 /* ---------------- view: metronome ---------------- */
 function viewMetronome(view, q) {
-  if (q.bpm) metro.bpm = +q.bpm;
+  if (+q.bpm > 0) metro.bpm = Math.max(30, Math.min(300, Math.round(+q.bpm)));
   const SIGS = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'];
   const SUBS = [[1, '♩'], [2, '♪♪'], [3, '3'], [4, '♬♬'], [1 / 3, '÷3 (6/8)']];
   view.innerHTML = `
@@ -1212,9 +1212,10 @@ function viewMetronome(view, q) {
   $('#bpmr', view).addEventListener('input', (e) => setBpm(+e.target.value));
   $('#mvol', view).addEventListener('input', (e) => metro.setVol(+e.target.value));
   // hold-to-repeat +/- buttons
+  const holds = [];
   $$('[data-d]', view).forEach(b => {
     let t1, t2;
-    const stop = () => { clearTimeout(t1); clearInterval(t2); };
+    const stop = () => { clearTimeout(t1); clearInterval(t2); }; holds.push(stop);
     b.addEventListener('pointerdown', () => { setBpm(metro.bpm + +b.dataset.d); t1 = setTimeout(() => { t2 = setInterval(() => setBpm(metro.bpm + +b.dataset.d), 70); }, 400); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
   });
@@ -1228,13 +1229,17 @@ function viewMetronome(view, q) {
     if (t.dataset.sub) { metro.sub = +t.dataset.sub; $$('[data-sub]', view).forEach(x => x.classList.toggle('active', x === t)); }
   });
   let raf = 0;
+  const playBtn = $('[data-act="mtoggle"]', view);
   const frame = () => {
     raf = requestAnimationFrame(frame);
-    for (const b of metro.popBeats()) { const dots = $$('#beats i', view); dots.forEach((d, i) => d.classList.toggle('on', i === b.beat)); }
+    const beats = metro.popBeats(); const b = beats[beats.length - 1];
+    if (b) $$('#beats i', view).forEach((d, i) => d.classList.toggle('on', i === b.beat));
     if (!metro.running) $$('#beats i.on', view).forEach(d => d.classList.remove('on'));
+    // the engine can stop by itself (audio restarted after a call / lock screen): keep ▶ / ❚❚ true
+    if (playBtn.classList.contains('playing') !== metro.running) { playBtn.innerHTML = metro.running ? ICON.pause : ICON.play; playBtn.classList.toggle('playing', metro.running); }
   };
   raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
+  return () => { cancelAnimationFrame(raf); holds.forEach(f => f()); };
 }
 
 /* ---------------- view: settings ---------------- */
@@ -1895,6 +1900,7 @@ window.addEventListener('br-ctx-reset', () => {
   try { player?.dispose?.(); } catch {} player = null; playerSongId = null;
   try { nextUp?.p?.dispose?.(); } catch {} nextUp = null;
   try { liveMm?.stop(); } catch {} liveMm = null;
+  try { metro.stop(); } catch {}
   route(); toast('Âm thanh vừa được khởi động lại — bấm ▶ lần nữa', 3500);
 });
 document.addEventListener('pointerdown', () => unlockAudio(), { once: true });

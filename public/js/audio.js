@@ -523,34 +523,53 @@ export class Metronome {
     this.bpm = 120; this.beats = 4; this.sub = 1; this.rate = 1; this.accent = true; this.vol = 0.9;
     this.running = false; this.queue = []; this.timer = null;
   }
+  // output bus on context c; rebuilt when the audio engine was restarted (a node of an old context can't be used)
+  _bind(c) {
+    if (this.out && this.out.context === c) return;
+    try { this.out?.disconnect(); } catch {}
+    this.out = stereoGain(c); this.out.connect(c.destination); this.out.gain.value = this.vol;
+  }
   start() {
     const c = unlockAudio();
-    this.out = this.out || (() => { const g = stereoGain(c); g.connect(c.destination); return g; })();
+    this._bind(c);
     this.out.gain.value = this.vol;
     this.next = c.currentTime + 0.06; this.t0 = this.next; this.step = 0; this.running = true; this.queue = [];
-    this.timer = setInterval(() => this._tick(), 25); this._tick();
+    clearInterval(this.timer); this.timer = setInterval(() => this._tick(), 25); this._tick();
   }
-  stop() { this.running = false; clearInterval(this.timer); this.queue = []; }
+  stop() { this.running = false; clearInterval(this.timer); this.timer = null; this.queue = []; }
   toggle() { this.running ? this.stop() : this.start(); }
   setVol(v) { this.vol = v; if (this.out) this.out.gain.value = v; }
   _tick() {
-    const c = getCtx();
-    while (this.next < c.currentTime + 0.12) {
+    if (!this.running) return;
+    try {
+      const c = getCtx();
+      if (this.out?.context !== c) { this._bind(c); this.next = c.currentTime + 0.06; this.step = 0; this.queue = []; } // engine rebuilt: carry on on the new one
       // rate: clicks per song beat (2 = double-time, 0.5 = half-time); sub: subdivision ticks
       const perBeat = this.sub * (this.rate || 1);
-      const sb = this.step / perBeat;
-      const isBeat = Math.abs(sb - Math.round(sb)) < 1e-6;
-      const beatIdx = Math.round(sb) % this.beats;
-      const comp = isCompound({ beats: this.beats, unit: +this.unit || 4 });
-      if (isBeat) scheduleClick(c, this.out, this.next, this.accent && beatIdx === 0, comp && beatIdx % 3 ? 0.7 : 1);
-      else scheduleClick(c, this.out, this.next, false, this.sub === 1 ? 0.75 : 0.35);
-      if (isBeat) this.queue.push({ t: this.next, beat: beatIdx });
-      this.next += beatSec({ beats: this.beats, unit: +this.unit || 4 }, this.bpm) / perBeat;
-      this.step++;
-    }
+      const ts = { beats: this.beats, unit: +this.unit || 4 };
+      const dt = beatSec(ts, this.bpm) / perBeat;
+      if (!(dt > 0.01) || !(perBeat > 0)) return; // bad tempo: never spin forever
+      // timers were paused (screen off, app in background) while the audio clock kept going:
+      // skip the missed clicks instead of firing all of them at once
+      if (this.next < c.currentTime - 0.05) { const miss = Math.ceil((c.currentTime + 0.03 - this.next) / dt); this.next += miss * dt; this.step += miss; this.queue = []; }
+      const comp = isCompound(ts);
+      let guard = 0;
+      while (this.next < c.currentTime + 0.12 && guard++ < 64) {
+        const sb = this.step / perBeat;
+        const isBeat = Math.abs(sb - Math.round(sb)) < 1e-6;
+        const beatIdx = Math.round(sb) % this.beats;
+        if (isBeat) scheduleClick(c, this.out, this.next, this.accent && beatIdx === 0, comp && beatIdx % 3 ? 0.7 : 1);
+        else scheduleClick(c, this.out, this.next, false, this.sub === 1 ? 0.75 : 0.35);
+        if (isBeat) this.queue.push({ t: this.next, beat: beatIdx });
+        this.next += dt;
+        this.step++;
+      }
+      if (this.queue.length > 32) this.queue.splice(0, this.queue.length - 32);
+    } catch (e) { console.warn('metronome', e); this.stop(); } // never leave a dead "running" timer behind; ▶ starts it fresh
   }
   popBeats() {
-    const now = getCtx().currentTime; const out = [];
+    if (!this.queue.length) return [];
+    const now = this.out?.context?.currentTime ?? 0; const out = [];
     while (this.queue.length && this.queue[0].t <= now) out.push(this.queue.shift());
     return out;
   }
@@ -579,6 +598,7 @@ export class GridMetronome {
   // start so that timeline time `fromT` (0 = bar 1 downbeat) is heard at ctx time `atCtx` (default: now)
   start(fromT = 0, atCtx = null) {
     const c = unlockAudio();
+    if (this.out && this.out.context !== c) { this._unroute?.(); window.removeEventListener('br-routing', this._wire); this.out = null; } // engine was rebuilt
     if (!this.out) {
       this.out = stereoGain(c);
       this._wire = () => { this._unroute?.(); this._unroute = connectRoute(this.out, routingOn() ? routeFor('click') : '1-2'); };
@@ -589,7 +609,7 @@ export class GridMetronome {
     this.schedT = fromT - 1e-4; this.running = true; this.queue = [];
     clearInterval(this.timer); this.timer = setInterval(() => this._tick(), 25); this._tick();
   }
-  stop() { this.running = false; clearInterval(this.timer); this.queue = []; }
+  stop() { this.running = false; clearInterval(this.timer); this.timer = null; this.queue = []; }
   setVol(v) { this.vol = v; if (this.out) this.out.gain.value = this.silent ? 0 : v; }
   // current timeline time
   now() { return this.t0 + (getCtx().currentTime - this.t0Ctx) * this.scale; }
@@ -599,8 +619,10 @@ export class GridMetronome {
   // change subdivision without restarting (keeps Live sync)
   setRate(r) { this.rate = r; if (this.running) { this.schedT = this.now() + 0.13 * this.scale; } }
   _tick() {
+    if (!this.running) return;
     const c = getCtx(); let guard = 0;
-    while (guard++ < 64) {
+    if (this.out?.context !== c) { this.stop(); return; } // engine was rebuilt under us: its clock is gone, ▶ restarts on the new one
+    try { while (guard++ < 64) {
       const ev = this._next(this.schedT);
       if (this.endT != null && ev.t >= this.endT - 1e-6) break;
       const at = this.ctxOf(ev.t);
@@ -610,9 +632,10 @@ export class GridMetronome {
         if (ev.whole) this.queue.push({ t: at, beat: ev.beat, beats: ev.beats, bpm: ev.bpm, bar: ev.bar });
       }
       this.schedT = ev.t + 1e-4;
-    }
+    } } catch (e) { console.warn('metronome', e); this.stop(); }
+    if (this.queue.length > 64) this.queue.splice(0, this.queue.length - 64);
   }
-  popBeats() { const now = getCtx().currentTime; const out = []; while (this.queue.length && this.queue[0].t <= now) out.push(this.queue.shift()); return out; }
+  popBeats() { if (!this.queue.length) return []; const now = this.out?.context?.currentTime ?? 0; const out = []; while (this.queue.length && this.queue[0].t <= now) out.push(this.queue.shift()); return out; }
 }
 
 export class TapTempo {
